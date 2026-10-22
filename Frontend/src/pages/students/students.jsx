@@ -6,6 +6,8 @@ function Students() {
   const [yearFilter, setYearFilter] = useState("All Years");
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingStudent, setEditingStudent] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null);
 
 const [newStudent, setNewStudent] = useState({
   name: "",
@@ -187,6 +189,115 @@ const [newStudent, setNewStudent] = useState({
 
   </div>
 )}
+
+      {editingStudent && (
+  <div className="student-form-card">
+
+    <h2>Edit Student</h2>
+
+    <div className="student-form-grid">
+
+      <input
+        type="text"
+        placeholder="Student Name"
+        value={editingStudent.name}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            name: e.target.value,
+          })
+        }
+      />
+
+      <input
+        type="email"
+        placeholder="Email Address"
+        value={editingStudent.email}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            email: e.target.value,
+          })
+        }
+      />
+
+      <select
+        value={editingStudent.course}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            course: e.target.value,
+          })
+        }
+      >
+        <option>MCA</option>
+        <option>BCA</option>
+        <option>B.Tech</option>
+      </select>
+
+      <select
+        value={editingStudent.year}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            year: e.target.value,
+          })
+        }
+      >
+        <option>1st Year</option>
+        <option>2nd Year</option>
+        <option>3rd Year</option>
+        <option>4th Year</option>
+      </select>
+
+      <select
+        value={editingStudent.status}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            status: e.target.value,
+          })
+        }
+      >
+        <option>Active</option>
+        <option>Inactive</option>
+      </select>
+
+    </div>
+
+    <div className="student-form-actions">
+
+      <button
+        onClick={() => setEditingStudent(null)}
+      >
+        Cancel
+      </button>
+
+      <button
+        onClick={() => {
+          if (!editingStudent.name.trim() || !editingStudent.email.trim()) {
+            alert("Please enter student name and email.");
+            return;
+          }
+
+          setStudents(
+            students.map((student) =>
+              student.id === editingStudent.id
+                ? editingStudent
+                : student
+            )
+          );
+
+          setEditingStudent(null);
+        }}
+      >
+        Save Changes
+      </button>
+
+    </div>
+
+  </div>
+)}
       {/* SEARCH & FILTER */}
       <div className="students-toolbar">
 
@@ -304,18 +415,14 @@ const [newStudent, setNewStudent] = useState({
 
                       <button
                         title="Edit Student"
-                        onClick={() =>
-                          alert(`Editing ${student.name}`)
-                        }
+                        onClick={() => setEditingStudent(student)}
                       >
                         ✏
                       </button>
 
                       <button
                         title="Delete Student"
-                        onClick={() =>
-                          alert(`Delete ${student.name}`)
-                        }
+                        onClick={() => setDeleteConfirmation(student)}
                       >
                         🗑
                       </button>
@@ -333,6 +440,26 @@ const [newStudent, setNewStudent] = useState({
           </table>
 
         </div>
+
+        {filteredStudents.length === 0 && (
+          <div className="students-empty-state">
+            <div className="empty-icon">📋</div>
+            <h3>No Students Found</h3>
+            <p>
+              {search || courseFilter !== "All Courses" || yearFilter !== "All Years"
+                ? "Try adjusting your search or filters."
+                : "No students have been added yet."}
+            </p>
+            {!search && courseFilter === "All Courses" && yearFilter === "All Years" && (
+              <button
+                className="students-add-btn"
+                onClick={() => setShowForm(true)}
+              >
+                ＋ Add First Student
+              </button>
+            )}
+          </div>
+        )}
 
       </div>
       {selectedStudent && (
@@ -375,6 +502,58 @@ const [newStudent, setNewStudent] = useState({
           <span>Status</span>
           <strong>{selectedStudent.status}</strong>
         </div>
+      </div>
+
+    </div>
+  </div>
+)}
+
+      {deleteConfirmation && (
+  <div className="student-modal-overlay">
+    <div className="student-modal confirm-modal">
+
+      <button
+        className="student-modal-close"
+        onClick={() => setDeleteConfirmation(null)}
+      >
+        ×
+      </button>
+
+      <div className="student-modal-avatar warning">
+        !
+      </div>
+
+      <h2>Delete Student?</h2>
+      <p className="student-modal-id">
+        {deleteConfirmation.name}
+      </p>
+
+      <p className="confirm-message">
+        Are you sure you want to delete this student? This action cannot be undone.
+      </p>
+
+      <div className="student-form-actions">
+
+        <button
+          onClick={() => setDeleteConfirmation(null)}
+        >
+          Cancel
+        </button>
+
+        <button
+          className="delete-btn"
+          onClick={() => {
+            setStudents(
+              students.filter(
+                (student) => student.id !== deleteConfirmation.id
+              )
+            );
+            setDeleteConfirmation(null);
+          }}
+        >
+          Delete
+        </button>
+
       </div>
 
     </div>

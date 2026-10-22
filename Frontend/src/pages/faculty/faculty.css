@@ -1,0 +1,608 @@
+/* ================================
+   FACULTY PAGE
+================================ */
+
+.faculty-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding: 32px;
+  color: #1f2937;
+}
+
+/* ================================
+   HEADER
+================================ */
+
+.faculty-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.faculty-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #2563eb;
+  margin-bottom: 8px;
+}
+
+.faculty-header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.faculty-header p {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+/* ================================
+   ADD BUTTON
+================================ */
+
+.faculty-add-btn {
+  border: none;
+  background: #2563eb;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.faculty-add-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   TOOLBAR
+================================ */
+
+.faculty-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.faculty-search {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+}
+
+.faculty-search span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 18px;
+}
+
+.faculty-search input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 42px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  outline: none;
+  font-size: 14px;
+}
+
+.faculty-search input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.faculty-filter {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  color: #374151;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ================================
+   FACULTY CARD
+================================ */
+
+.faculty-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.faculty-card-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.faculty-card-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.faculty-card-header p {
+  margin: 5px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+/* ================================
+   TABLE
+================================ */
+
+.faculty-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.faculty-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+}
+
+.faculty-table th {
+  padding: 14px 20px;
+  text-align: left;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.faculty-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 14px;
+  color: #374151;
+}
+
+.faculty-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.faculty-table tbody tr:hover {
+  background: #f9fbff;
+}
+
+.faculty-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ================================
+   FACULTY NAME
+================================ */
+
+.faculty-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.faculty-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+/* ================================
+   STATUS
+================================ */
+
+.faculty-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.faculty-status.active {
+  background: #ecfdf3;
+  color: #15803d;
+}
+
+.faculty-status.inactive {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* ================================
+   ACTION BUTTONS
+================================ */
+
+.faculty-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.faculty-actions button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.faculty-actions button:hover {
+  background: #f3f4f6;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 768px) {
+  .faculty-page {
+    padding: 20px;
+  }
+
+  .faculty-header {
+    flex-direction: column;
+  }
+
+  .faculty-add-btn {
+    width: 100%;
+  }
+
+  .faculty-toolbar {
+    flex-direction: column;
+  }
+
+  .faculty-search {
+    width: 100%;
+  }
+
+  .faculty-filter {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .faculty-page {
+    padding: 14px;
+  }
+
+  .faculty-header h1 {
+    font-size: 26px;
+  }
+
+  .faculty-header p {
+    font-size: 13px;
+  }
+
+  .faculty-card-header {
+    padding: 16px;
+  }
+}
+
+/* ================================
+   ADD FACULTY FORM
+================================ */
+
+.faculty-form-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.faculty-form-card h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  color: #1f2937;
+}
+
+/* Form fields */
+
+.faculty-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+
+.faculty-form-grid input,
+.faculty-form-grid select {
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.faculty-form-grid input::placeholder {
+  color: #9ca3af;
+}
+
+.faculty-form-grid input:focus,
+.faculty-form-grid select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Form buttons */
+
+.faculty-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.faculty-form-actions button {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+/* Cancel */
+
+.faculty-form-actions button:first-child {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.faculty-form-actions button:first-child:hover {
+  background: #f3f4f6;
+}
+
+/* Add Faculty */
+
+.faculty-form-actions button:last-child {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+
+.faculty-form-actions button:last-child:hover {
+  background: #1d4ed8;
+}
+
+/* ================================
+   MOBILE
+================================ */
+
+@media (max-width: 700px) {
+  .faculty-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .faculty-form-actions {
+    justify-content: stretch;
+  }
+
+  .faculty-form-actions button {
+    flex: 1;
+  }
+}
+
+/* =========================
+   FACULTY VIEW MODAL
+========================= */
+
+.faculty-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.faculty-modal {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 32px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
+  animation: facultyModalIn 0.2s ease-out;
+}
+
+.faculty-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.faculty-modal-close:hover {
+  background: #e2e8f0;
+}
+
+.faculty-modal-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.faculty-modal h2 {
+  margin: 0;
+  font-size: 26px;
+  color: #0f172a;
+}
+
+.faculty-modal-id {
+  margin: 5px 0 25px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.faculty-modal-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.faculty-modal-details div {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.faculty-modal-details span {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.faculty-modal-details strong {
+  display: block;
+  color: #0f172a;
+  font-size: 14px;
+  word-break: break-word;
+}
+
+@keyframes facultyModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 600px) {
+  .faculty-modal {
+    padding: 24px;
+  }
+
+  .faculty-modal-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================================
+   EMPTY STATE
+================================ */
+
+.faculty-empty-state {
+  padding: 60px 40px;
+  text-align: center;
+  background: #ffffff;
+  border-top: 1px solid #eef0f3;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 20px;
+  opacity: 0.5;
+}
+
+.faculty-empty-state h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: #1f2937;
+}
+
+.faculty-empty-state p {
+  margin: 0 0 25px;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.faculty-empty-state .faculty-add-btn {
+  margin: 0 auto;
+}
+
+/* ================================
+   DELETE CONFIRMATION MODAL
+================================ */
+
+.confirm-modal {
+  max-width: 480px;
+  text-align: center;
+}
+
+.faculty-modal-avatar.warning {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.confirm-message {
+  margin: 15px 0 25px;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.faculty-form-actions .delete-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+}
+
+.faculty-form-actions .delete-btn:hover {
+  background: #b91c1c;
+}
