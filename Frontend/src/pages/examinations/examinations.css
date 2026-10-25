@@ -1,0 +1,515 @@
+/* ================================
+   EXAMINATIONS PAGE
+================================ */
+
+.examinations-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding: 32px;
+  color: #1f2937;
+}
+
+/* ================================
+   HEADER
+================================ */
+
+.examinations-header {
+  margin-bottom: 28px;
+}
+
+.examinations-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #2563eb;
+  margin-bottom: 8px;
+}
+
+.examinations-header h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.examinations-header p {
+  margin: 8px 0 0;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+/* ================================
+   TABS
+================================ */
+
+.examinations-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0;
+}
+
+.examinations-tab {
+  padding: 12px 20px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: 0.2s ease;
+}
+
+.examinations-tab:hover {
+  color: #2563eb;
+}
+
+.examinations-tab.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+/* ================================
+   CONTENT
+================================ */
+
+.examinations-content {
+  margin-top: 24px;
+}
+
+.examinations-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.examinations-section-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #1f2937;
+}
+
+.examinations-add-btn {
+  border: none;
+  background: #2563eb;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.examinations-add-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   FORM CARD
+================================ */
+
+.examinations-form-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.examinations-form-card h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  color: #1f2937;
+}
+
+.examinations-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.examinations-form-grid input,
+.examinations-form-grid select {
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.examinations-form-grid input::placeholder {
+  color: #9ca3af;
+}
+
+.examinations-form-grid input:focus,
+.examinations-form-grid select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.examinations-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.examinations-form-actions button {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.examinations-form-actions button:first-child {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+.examinations-form-actions button:first-child:hover {
+  background: #f3f4f6;
+}
+
+.examinations-form-actions button:last-child {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+
+.examinations-form-actions button:last-child:hover {
+  background: #1d4ed8;
+}
+
+/* ================================
+   TABLE CARD
+================================ */
+
+.examinations-table-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.examinations-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+}
+
+.examinations-table th {
+  padding: 14px 20px;
+  text-align: left;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.examinations-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f2f5;
+  font-size: 14px;
+  color: #374151;
+}
+
+.examinations-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.examinations-table tbody tr:hover {
+  background: #f9fbff;
+}
+
+.examinations-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.examinations-table small {
+  display: block;
+  color: #6b7280;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* ================================
+   STATUS BADGES
+================================ */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-badge.scheduled {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-badge.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge.cancelled {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* ================================
+   GRADE BADGES
+================================ */
+
+.grade-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grade-badge.grade-a {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.grade-badge.grade-b {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.grade-badge.grade-c {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.grade-badge.grade-f {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* ================================
+   RANK BADGE
+================================ */
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ================================
+   ACTION BUTTONS
+================================ */
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.action-buttons button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.action-buttons button:hover {
+  background: #f3f4f6;
+  transform: translateY(-1px);
+}
+
+/* ================================
+   MODAL
+================================ */
+
+.examinations-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.examinations-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 32px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
+  animation: examinationsModalIn 0.2s ease-out;
+}
+
+.examinations-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.examinations-modal-close:hover {
+  background: #e2e8f0;
+}
+
+.examinations-modal-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 auto 18px;
+}
+
+.examinations-modal-avatar.warning {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.examinations-modal h2 {
+  margin: 0;
+  font-size: 24px;
+  color: #0f172a;
+  text-align: center;
+}
+
+.examinations-modal-id {
+  margin: 5px 0 15px;
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.confirm-message {
+  margin: 15px 0 25px;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.examinations-form-actions .delete-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+}
+
+.examinations-form-actions .delete-btn:hover {
+  background: #b91c1c;
+}
+
+@keyframes examinationsModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ================================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 768px) {
+  .examinations-page {
+    padding: 20px;
+  }
+
+  .examinations-header h1 {
+    font-size: 26px;
+  }
+
+  .examinations-tabs {
+    flex-wrap: wrap;
+  }
+
+  .examinations-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .examinations-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .examinations-form-actions {
+    justify-content: stretch;
+  }
+
+  .examinations-form-actions button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .examinations-page {
+    padding: 14px;
+  }
+
+  .examinations-header h1 {
+    font-size: 22px;
+  }
+
+  .examinations-tab {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}
