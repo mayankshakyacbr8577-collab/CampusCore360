@@ -1,0 +1,72 @@
+const mongoose = require('mongoose');
+
+const facultySchema = new mongoose.Schema({
+  facultyId: {
+    type: String,
+    required: [true, 'Please add a faculty ID'],
+    unique: true,
+    trim: true
+  },
+  name: {
+    type: String,
+    required: [true, 'Please add a name'],
+    trim: true
+  },
+  email: {
+    type: String,
+    required: [true, 'Please add an email'],
+    unique: true,
+    lowercase: true,
+    trim: true
+  },
+  phone: {
+    type: String,
+    default: ''
+  },
+  department: {
+    type: String,
+    required: [true, 'Please add a department'],
+    enum: ['Computer Science', 'Electronics', 'Mathematics', 'Physics', 'Chemistry', 'Civil', 'Mechanical', 'Electrical', 'Other']
+  },
+  designation: {
+    type: String,
+    required: [true, 'Please add a designation'],
+    enum: ['Professor', 'Associate Professor', 'Assistant Professor', 'Lecturer', 'HOD']
+  },
+  qualification: {
+    type: String,
+    default: ''
+  },
+  joiningDate: {
+    type: Date,
+    default: Date.now
+  },
+  address: {
+    type: String,
+    default: ''
+  },
+  dateOfBirth: {
+    type: Date,
+    default: null
+  },
+  gender: {
+    type: String,
+    enum: ['Male', 'Female', 'Other'],
+    default: 'Other'
+  },
+  avatar: {
+    type: String,
+    default: ''
+  },
+  status: {
+    type: String,
+    enum: ['Active', 'Inactive'],
+    default: 'Active'
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+});
+
+module.exports = mongoose.model('Faculty', facultySchema);
