@@ -9,13 +9,24 @@ const {
 } = require('../controllers/facultyController');
 const { protect } = require('../middleware/auth');
 
-router.route('/')
-  .get(protect, getFaculty)
-  .post(protect, createFaculty);
+console.log('Faculty routes file loaded');
 
-router.route('/:id')
-  .get(protect, getFacultyMember)
-  .put(protect, updateFaculty)
-  .delete(protect, deleteFaculty);
+// All faculty routes require login
+router.use(protect);
+
+// Get all faculty
+router.get('/', getFaculty);
+
+// Get single faculty
+router.get('/:id', getFacultyMember);
+
+// Create faculty
+router.post('/', createFaculty);
+
+// Update faculty
+router.put('/:id', updateFaculty);
+
+// Delete faculty
+router.delete('/:id', deleteFaculty);
 
 module.exports = router;

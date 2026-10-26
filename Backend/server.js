@@ -7,6 +7,15 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const testRoutes = require("./routes/testRoutes");
 
+// Import additional routes
+const facultyRoutes = require("./routes/faculty");
+const academicsRoutes = require("./routes/academics");
+const coursesRoutes = require("./routes/courses");
+const attendanceRoutes = require("./routes/attendance");
+const examinationsRoutes = require("./routes/examinations");
+const resultsRoutes = require("./routes/results");
+const reportsRoutes = require("./routes/reports");
+
 const app = express();
 
 // ===============================
@@ -14,17 +23,6 @@ const app = express();
 // ===============================
 app.use(cors());
 app.use(express.json());
-app.use("/api/students", studentRoutes);
-
-// ===============================
-// Authentication Routes
-// ===============================
-app.use("/api/auth", authRoutes);
-
-// ===============================
-// Protected Test Routes
-// ===============================
-app.use("/api/test", testRoutes);
 
 // ===============================
 // Test Route
@@ -35,6 +33,46 @@ app.get("/", (req, res) => {
     message: "CampusCore360 Backend is running successfully!",
   });
 });
+
+// ===============================
+// Authentication Routes
+// ===============================
+app.use("/api/auth", authRoutes);
+
+// ===============================
+// Student Routes
+// ===============================
+app.use("/api/students", studentRoutes);
+
+// ===============================
+// Module Routes
+// ===============================
+
+// Faculty routes
+app.use("/api/faculty", facultyRoutes);
+
+// Academics routes
+app.use("/api/academics", academicsRoutes);
+
+// Courses routes
+app.use("/api/courses", coursesRoutes);
+
+// Attendance routes
+app.use("/api/attendance", attendanceRoutes);
+
+// Examinations routes
+app.use("/api/examinations", examinationsRoutes);
+
+// Results routes
+app.use("/api/results", resultsRoutes);
+
+// Reports routes
+app.use("/api/reports", reportsRoutes);
+
+// ===============================
+// Protected Test Routes
+// ===============================
+app.use("/api/test", testRoutes);
 
 // ===============================
 // Server Port
