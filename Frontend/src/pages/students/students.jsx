@@ -1,5 +1,47 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  getStudents,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+} from "../../services/studentService";
 import "./students.css";
+
+const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
+const COURSE_OPTIONS = ["MCA", "BCA", "B.Tech"];
+
+const yearToNumber = (label) => {
+  const map = { "1st Year": 1, "2nd Year": 2, "3rd Year": 3, "4th Year": 4 };
+  return map[label] || 1;
+};
+
+const numberToYear = (num) => {
+  const map = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+  return map[num] || "1st Year";
+};
+
+// Map API student document to the shape used by the UI
+const mapStudent = (s) => ({
+  _id: s._id,
+  id: s.studentId,
+  name: s.name,
+  email: s.email,
+  phone: s.phone || "",
+  course: s.course,
+  year: numberToYear(s.year),
+  department: s.department || "",
+  status: s.status || "Active",
+});
+
+const emptyForm = {
+  name: "",
+  email: "",
+  phone: "",
+  course: "MCA",
+  year: "1st Year",
+  status: "Active",
+};
+
 function Students() {
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("All Courses");
@@ -8,65 +50,124 @@ function Students() {
   const [showForm, setShowForm] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-const [newStudent, setNewStudent] = useState({
-  name: "",
-  email: "",
-  course: "MCA",
-  year: "1st Year",
-  status: "Active",
-});
-  const [students, setStudents] = useState([
-    {
-      id: "STU001",
-      name: "Mayank Shakya",
-      email: "mayank@campuscore360.com",
-      course: "MCA",
-      year: "2nd Year",
-      status: "Active",
-    },
-    {
-      id: "STU002",
-      name: "Ankit Kumar",
-      email: "ankit@campuscore360.com",
-      course: "BCA",
-      year: "2nd Year",
-      status: "Active",
-    },
-    {
-      id: "STU003",
-      name: "Priya Singh",
-      email: "priya@campuscore360.com",
-      course: "MCA",
-      year: "2nd Year",
-      status: "Active",
-    },
-    {
-      id: "STU004",
-      name: "Babulal Yadav",
-      email: "babulal@campuscore360.com",
-      course: "B.Tech",
-      year: "3rd Year",
-      status: "Inactive",
-    },
-  ]);
+  const [newStudent, setNewStudent] = useState(emptyForm);
 
- const filteredStudents = students.filter((student) => {
-  const matchesSearch =
-    `${student.name} ${student.email} ${student.id} ${student.course}`
-      .toLowerCase()
-      .includes(search.toLowerCase());
+  const loadStudents = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await getStudents();
+      setStudents((data.students || []).map(mapStudent));
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load students."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const matchesCourse =
-    courseFilter === "All Courses" ||
-    student.course === courseFilter;
+  useEffect(() => {
+    loadStudents();
+  }, [loadStudents]);
 
-  const matchesYear =
-    yearFilter === "All Years" ||
-    student.year === yearFilter;
+  const filteredStudents = students.filter((student) => {
+    const matchesSearch =
+      `${student.name} ${student.email} ${student.id} ${student.course}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
-  return matchesSearch && matchesCourse && matchesYear;
-});
+    const matchesCourse =
+      courseFilter === "All Courses" ||
+      student.course === courseFilter;
+
+    const matchesYear =
+      yearFilter === "All Years" ||
+      student.year === yearFilter;
+
+    return matchesSearch && matchesCourse && matchesYear;
+  });
+
+  const handleAddStudent = async () => {
+    if (!newStudent.name.trim() || !newStudent.email.trim()) {
+      alert("Please enter student name and email.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await createStudent({
+        name: newStudent.name.trim(),
+        email: newStudent.email.trim(),
+        phone: newStudent.phone.trim(),
+        course: newStudent.course,
+        year: yearToNumber(newStudent.year),
+        status: newStudent.status,
+      });
+
+      setNewStudent(emptyForm);
+      setShowForm(false);
+      await loadStudents();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to create student."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingStudent.name.trim() || !editingStudent.email.trim()) {
+      alert("Please enter student name and email.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateStudent(editingStudent._id, {
+        name: editingStudent.name.trim(),
+        email: editingStudent.email.trim(),
+        phone: editingStudent.phone?.trim() || "",
+        course: editingStudent.course,
+        year: yearToNumber(editingStudent.year),
+        status: editingStudent.status,
+      });
+
+      setEditingStudent(null);
+      await loadStudents();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to update student."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteConfirmation) return;
+
+    setSaving(true);
+    try {
+      await deleteStudent(deleteConfirmation._id);
+      setDeleteConfirmation(null);
+      await loadStudents();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to delete student."
+      );
+      setDeleteConfirmation(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="students-page">
 
@@ -87,6 +188,38 @@ const [newStudent, setNewStudent] = useState({
           ＋ Add Student
         </button>
       </div>
+
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadStudents}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {showForm && (
   <div className="student-form-card">
 
@@ -118,6 +251,18 @@ const [newStudent, setNewStudent] = useState({
         }
       />
 
+      <input
+        type="text"
+        placeholder="Phone (optional)"
+        value={newStudent.phone}
+        onChange={(e) =>
+          setNewStudent({
+            ...newStudent,
+            phone: e.target.value,
+          })
+        }
+      />
+
       <select
         value={newStudent.course}
         onChange={(e) =>
@@ -127,9 +272,9 @@ const [newStudent, setNewStudent] = useState({
           })
         }
       >
-        <option>MCA</option>
-        <option>BCA</option>
-        <option>B.Tech</option>
+        {COURSE_OPTIONS.map((c) => (
+          <option key={c}>{c}</option>
+        ))}
       </select>
 
       <select
@@ -141,10 +286,9 @@ const [newStudent, setNewStudent] = useState({
           })
         }
       >
-        <option>1st Year</option>
-        <option>2nd Year</option>
-        <option>3rd Year</option>
-        <option>4th Year</option>
+        {YEAR_OPTIONS.map((y) => (
+          <option key={y}>{y}</option>
+        ))}
       </select>
 
     </div>
@@ -158,31 +302,10 @@ const [newStudent, setNewStudent] = useState({
       </button>
 
       <button
-        onClick={() => {
-          if (!newStudent.name.trim() || !newStudent.email.trim()) {
-            alert("Please enter student name and email.");
-            return;
-          }
-
-          const student = {
-            id: `STU${String(students.length + 1).padStart(3, "0")}`,
-            ...newStudent,
-          };
-
-          setStudents([...students, student]);
-
-          setNewStudent({
-            name: "",
-            email: "",
-            course: "MCA",
-            year: "1st Year",
-            status: "Active",
-          });
-
-          setShowForm(false);
-        }}
+        onClick={handleAddStudent}
+        disabled={saving}
       >
-        Add Student
+        {saving ? "Adding..." : "Add Student"}
       </button>
 
     </div>
@@ -221,6 +344,18 @@ const [newStudent, setNewStudent] = useState({
         }
       />
 
+      <input
+        type="text"
+        placeholder="Phone (optional)"
+        value={editingStudent.phone || ""}
+        onChange={(e) =>
+          setEditingStudent({
+            ...editingStudent,
+            phone: e.target.value,
+          })
+        }
+      />
+
       <select
         value={editingStudent.course}
         onChange={(e) =>
@@ -230,9 +365,9 @@ const [newStudent, setNewStudent] = useState({
           })
         }
       >
-        <option>MCA</option>
-        <option>BCA</option>
-        <option>B.Tech</option>
+        {COURSE_OPTIONS.map((c) => (
+          <option key={c}>{c}</option>
+        ))}
       </select>
 
       <select
@@ -244,10 +379,9 @@ const [newStudent, setNewStudent] = useState({
           })
         }
       >
-        <option>1st Year</option>
-        <option>2nd Year</option>
-        <option>3rd Year</option>
-        <option>4th Year</option>
+        {YEAR_OPTIONS.map((y) => (
+          <option key={y}>{y}</option>
+        ))}
       </select>
 
       <select
@@ -274,24 +408,10 @@ const [newStudent, setNewStudent] = useState({
       </button>
 
       <button
-        onClick={() => {
-          if (!editingStudent.name.trim() || !editingStudent.email.trim()) {
-            alert("Please enter student name and email.");
-            return;
-          }
-
-          setStudents(
-            students.map((student) =>
-              student.id === editingStudent.id
-                ? editingStudent
-                : student
-            )
-          );
-
-          setEditingStudent(null);
-        }}
+        onClick={handleSaveEdit}
+        disabled={saving}
       >
-        Save Changes
+        {saving ? "Saving..." : "Save Changes"}
       </button>
 
     </div>
@@ -318,9 +438,9 @@ const [newStudent, setNewStudent] = useState({
   onChange={(e) => setCourseFilter(e.target.value)}
 >
           <option>All Courses</option>
-          <option>MCA</option>
-          <option>BCA</option>
-          <option>B.Tech</option>
+          {COURSE_OPTIONS.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
         </select>
 
         <select
@@ -329,9 +449,9 @@ const [newStudent, setNewStudent] = useState({
   onChange={(e) => setYearFilter(e.target.value)}
 >
           <option>All Years</option>
-          <option>1st Year</option>
-          <option>2nd Year</option>
-          <option>3rd Year</option>
+          {YEAR_OPTIONS.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
         </select>
 
       </div>
@@ -368,7 +488,7 @@ const [newStudent, setNewStudent] = useState({
 
               {filteredStudents.map((student) => (
 
-                <tr key={student.id}>
+                <tr key={student._id}>
 
                   <td>
                     <strong>{student.id}</strong>
@@ -441,7 +561,7 @@ const [newStudent, setNewStudent] = useState({
 
         </div>
 
-        {filteredStudents.length === 0 && (
+        {!loading && filteredStudents.length === 0 && (
           <div className="students-empty-state">
             <div className="empty-icon">📋</div>
             <h3>No Students Found</h3>
@@ -458,6 +578,14 @@ const [newStudent, setNewStudent] = useState({
                 ＋ Add First Student
               </button>
             )}
+          </div>
+        )}
+
+        {loading && (
+          <div className="students-empty-state">
+            <div className="empty-icon">⏳</div>
+            <h3>Loading Students...</h3>
+            <p>Fetching records from the server.</p>
           </div>
         )}
 
@@ -487,6 +615,13 @@ const [newStudent, setNewStudent] = useState({
           <span>Email</span>
           <strong>{selectedStudent.email}</strong>
         </div>
+
+        {selectedStudent.phone && (
+          <div>
+            <span>Phone</span>
+            <strong>{selectedStudent.phone}</strong>
+          </div>
+        )}
 
         <div>
           <span>Course</span>
@@ -542,16 +677,10 @@ const [newStudent, setNewStudent] = useState({
 
         <button
           className="delete-btn"
-          onClick={() => {
-            setStudents(
-              students.filter(
-                (student) => student.id !== deleteConfirmation.id
-              )
-            );
-            setDeleteConfirmation(null);
-          }}
+          onClick={handleDelete}
+          disabled={saving}
         >
-          Delete
+          {saving ? "Deleting..." : "Delete"}
         </button>
 
       </div>

@@ -53,7 +53,15 @@ const getStudentById = async (req, res) => {
 // ===============================
 const createStudent = async (req, res) => {
   try {
-    const student = await Student.create(req.body);
+    const data = { ...req.body };
+
+    // Auto-generate studentId when not provided
+    if (!data.studentId) {
+      const count = await Student.countDocuments();
+      data.studentId = `STU${String(count + 1).padStart(3, "0")}`;
+    }
+
+    const student = await Student.create(data);
 
     res.status(201).json({
       success: true,
@@ -61,6 +69,12 @@ const createStudent = async (req, res) => {
       student,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: "Student ID or email already exists",
+      });
+    }
     res.status(400).json({
       success: false,
       message: "Failed to create student",
@@ -96,6 +110,12 @@ const updateStudent = async (req, res) => {
       student,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: "Student ID or email already exists",
+      });
+    }
     res.status(400).json({
       success: false,
       message: "Failed to update student",

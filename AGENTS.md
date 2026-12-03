@@ -99,8 +99,8 @@ Frontend/src/
 - `middleware/errorHandler.js` is registered as the last middleware in `server.js` — errors return consistent `{success:false, message}` JSON.
 
 ### Known backend issues
-- `reportsController.getStudentReports` filters `status: 'Active'` but `Student.status` enum is `'active'/'inactive'` (lowercase) → student reports always return empty. **BUG.**
-- `Student.year` is `Number`; frontend uses strings like `"2nd Year"` — schema/UI mismatch to resolve during Student module work.
+- ~~`reportsController` status bug~~ ✅ FIXED — `Student.status` now uses `'Active'/'Inactive'` like all other models; verified reports return students
+- ~~`Student.year` Number vs "Nth Year" strings~~ ✅ resolved — DB stores 1-4, frontend maps labels
 - Inconsistent response shapes: studentController uses `{students}` / `{student}`; other controllers use `{data}` / `{count}`.
 - Role `authorize` is only on student routes; other modules still allow any authenticated role to mutate data.
 - `services/`, `utils/`, `validators/` folders are empty.
@@ -143,7 +143,7 @@ Models (all in `Backend/models/`):
 |---|--------|----------|---------|----------|-------------|--------|
 | 1 | Authentication & Users | Complete (login/logout/guard) | Complete (register/login/me/logout) | Working | Working | **COMPLETE** |
 | 2 | Dashboard | Static dummy UI | No dashboard API | N/A | None | PARTIAL |
-| 3 | Students | Full UI, local state | Complete CRUD | Working | None | PARTIAL |
+| 3 | Students | Complete (API-wired, loading/error states) | Complete CRUD + auto studentId | Working | Working | **COMPLETE** |
 | 4 | Faculty | Full UI, local state | Complete CRUD + search | Working | None | PARTIAL |
 | 5 | Academics | Full UI, local state | Complete CRUD (4 entities) | Working | None | PARTIAL |
 | 6 | Courses | Full UI, local state | Complete CRUD + populate | Working | None | PARTIAL |
@@ -162,6 +162,7 @@ Models (all in `Backend/models/`):
 - ~~errorHandler registered in server.js~~ ✅
 - ~~Dead route files removed~~ ✅ (`routes/auth.js`, `routes/students.js` deleted)
 - Student CRUD API verified end-to-end via curl
+- ✅ Student Management module COMPLETE: frontend wired to real API, auto studentId, duplicate handling, status enum unified, reports bug fixed
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -224,13 +225,17 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 1 – Authentication & User Management: COMPLETE (2026-12-03).**
+**Module 2 – Student Management: COMPLETE (2026-12-03).**
+
+Done: `students.jsx` fully wired to `studentService.js` — real fetch on mount, add/edit/delete via API, loading + error(retry) + empty states, phone field added to forms. Backend: `Student.status` enum changed to `['Active','Inactive']` (matches all other models AND fixes the reportsController `'Active'` bug — verified reports now return students). `createStudent` auto-generates `studentId` (`STU###`) when absent and returns friendly 400 on duplicate email/ID; `updateStudent` same duplicate handling. `year` stays `Number` in DB; frontend maps `"Nth Year"` labels ↔ 1-4.
+
+Verified via curl: create (auto-ID), list, update, duplicate-email 400, delete, reports integration.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 2: Student Management** — wire `students.jsx` to `studentService.js` (already written), add loading/empty/error states, map frontend fields ↔ `Student` schema (note: `year` is Number, `status` is lowercase enum — decide mapping, e.g. store year as number 1-4 and status `active`/`inactive`), test full CRUD in browser, update this file, commit.
+**Awaiting user approval → Module 3: Faculty Management** — create `services/facultyService.js`, wire `faculty.jsx` (697 lines, local state) to `/api/faculty` (CRUD + search/department/designation filters already in backend), add loading/error states, map fields (facultyId auto-generation may be needed — check Faculty model), test CRUD in browser, update this file, commit.
 
-Also pending small backend cleanups (can fold into Student module): consistent response shape, role `authorize` on remaining module routes, fix `reportsController` `'Active'`→`'active'` bug.
+Still pending backend cleanups: role `authorize` on faculty/courses/attendance/exams/results/reports routes, consistent `{data}` response shapes.
 
 ## 17. Testing Requirements
 
