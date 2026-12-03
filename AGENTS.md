@@ -134,16 +134,65 @@ Frontend/src/
 
 ## 6a. AI Features Status (SRS §13)
 
-**0% — nothing implemented. AI-Service folder does not exist.**
+**Phase 1 done (2026-12-04) — see §6c. Gemini/context wiring pending (Phase 2).**
 
 | SRS AI feature | Status |
 |---|---|
-| Campus AI Assistant (§13.1) | NOT STARTED |
-| PDF/Document RAG — FAISS + embeddings + Gemini (§13.2) | NOT STARTED |
+| Campus AI Assistant (§13.1) | **IMPLEMENTED & LIVE-VERIFIED** — real Gemini answers via secure proxy for all 3 roles (multi-turn works); ERP-data context still pending (Phase 3) |
+| PDF/Document RAG — FAISS + embeddings + Gemini (§13.2) | NOT STARTED (skeleton stubs only) |
 | AI Resume Analyzer (§13.3) | NOT STARTED |
 | AI Insights / trend explanations (§13.4) | NOT STARTED |
 
 SRS requires: separate Python AI service, server-side API keys only, permission-checked context retrieval. Planned for after core ERP stabilization.
+
+## 6c. Campus AI — Phases 1–2C COMPLETE & LIVE-VERIFIED (2026-12-04 checkpoint)
+
+**Status: REAL Gemini answers working end-to-end for all 3 roles. Architecture: React → Node `/api/ai/*` (JWT + server-side UserContext) → Python FastAPI (shared-secret `X-AI-Internal-Key`) → Gemini `gemini-3.5-flash-lite`. Live ERP database context is NOT implemented yet — AI answers are general/knowledge-based and explicitly forbidden from inventing records.**
+
+### Frontend (`Frontend/src/`)
+- `services/aiService.js` — axios wrapper: `sendChatMessage()` → `POST /api/ai/chat`, `getAIHealth()` → `GET /api/ai/health` (JWT forwarded).
+- `components/ai/` — modular chat system:
+  - `CampusAIChat.jsx` — reusable chat panel: messages, typing indicator, error bubbles, role-aware welcome + suggested prompt chips, clear-conversation.
+  - `CampusAIWidget.jsx` — floating action button (bottom-right, gradient, open/close animation) + slide-up panel; mounted once in `ERPLayout` on every ERP page.
+  - `ChatMessage.jsx`, `ChatInput.jsx`, `SuggestedPrompts.jsx`, `icons.jsx` (inline SVG — project has no icon library), `ai.css`.
+- `pages/ai/AIAssistant.jsx` — full-page chat at route `/ai-assistant` (all roles).
+- `ERPLayout.jsx` — "Campus AI" sidebar item (all roles) + floating widget.
+- `Dashboard.jsx` + `student/StudentDashboard.jsx` — gradient "Campus AI" promo card → `/ai-assistant`.
+
+### Backend (`Backend/`)
+- `routes/ai.js` mounted at `/api/ai` — `router.use(protect)` so JWT is mandatory (verified: no token → 401).
+- **Phase 2A proxy (verified live):** `POST /chat` builds `UserContext` server-side via `roleAccess` helpers (student→linked Student._id, faculty→linked Faculty._id + `allowed_course_ids`, admin→unscoped), sanitizes history (last 20 msgs, 4k chars), forwards ONLY `{message, history, user_context}` to `AI_SERVICE_URL` (env, default `http://localhost:8000`) with `AI_TIMEOUT_MS` (default 30s). Client-sent `role`/`user_context`/IDs are ignored. Timeout→502, unreachable→502, upstream non-OK→502 passthrough (422→400). `GET /health` proxies Python `/health` (5s timeout) reporting `connected|unreachable|unavailable` + `geminiConfigured`.
+- Verified: 401 unauth; student/faculty/admin all proxy correctly; AI-down → clean 502s; malicious body fields cannot override identity.
+- **Phase 2B service auth (verified live):** shared secret `AI_INTERNAL_SECRET` (random hex, in `Backend/.env` + `AI-Service/.env` only — never frontend). Node sends `X-AI-Internal-Key` header on `/chat`; Python `verify_internal_key` dependency rejects missing/wrong secret with **401** (constant-time `hmac.compare_digest`, fail-closed if unconfigured). `/health` stays open for monitoring (no secrets exposed). Direct Python `/chat` without secret → 401 verified; via Node → reaches handler. `ChatRequest.history` capped at 20 messages; message ≤2000 chars.
+
+### AI-Service/ (new — Python FastAPI skeleton, NOT yet runnable end-to-end)
+```
+AI-Service/
+├── app/
+│   ├── main.py               # FastAPI app, CORS, /health, mounts chat router
+│   ├── routes/chat.py        # POST /api/ai/chat → 501 stub (Phase 2)
+│   ├── services/gemini_service.py  # Gemini client wrapper (stub)
+│   ├── rag/retriever.py      # FAISS/document RAG retriever (stub)
+│   ├── models/schemas.py     # ChatRequest/ChatResponse/UserContext (role-scoped)
+│   └── utils/config.py       # env settings (GEMINI_API_KEY server-side only)
+├── requirements.txt          # fastapi/uvicorn/pydantic/dotenv (+ Phase-2 deps commented)
+├── .env.example              # GEMINI_API_KEY placeholder — real .env gitignored
+└── .gitignore
+```
+Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service receives a backend-resolved `UserContext` (role, student_id, allowed_course_ids) — never raw client role claims; Gemini key stays in AI-Service/.env only.
+
+### Pending (Phase 3+)
+1. Permission-scoped ERP data tools — backend-resolved context → `generate(context=...)` (student→own records only; faculty→assigned courses only). Node-side scoped context endpoint needed.
+3. Document upload + RAG pipeline (PyMuPDF → embeddings → FAISS).
+4. Resume analyzer + AI insights endpoints.
+5. Chat history persistence (currently in-memory UI state only).
+
+### Phase 2C implementation notes
+- `services/gemini_service.py` — google-genai SDK, lazy client, `generate(prompt, role, context, history)`; role system instructions (student/faculty/admin) forbid inventing records; maps history user/assistant→user/model; `asyncio.to_thread` for sync SDK; errors mapped: 401/403→PermissionError, 429→quota, 404→model unavailable, timeout→TimeoutError, other→generic (no key/secret leakage).
+- `routes/chat.py` — 501 stub replaced: checks `is_configured()` → 503 if no key; calls generate with `ctx.role` + history; returns `ChatResponse{reply}`.
+- `requirements.txt` — `google-genai>=1.0` added (installed in `.venv`).
+- `GEMINI_MODEL` configurable via env — **current working value `gemini-3.5-flash-lite`** (gemini-2.0-flash doesn't exist; gemini-2.5-flash deprecated for new users per Google error message).
+- **Live-verified 2026-12-04:** real Gemini replies end-to-end (Node JWT → shared-secret → Python → Gemini → ChatResponse) for student/faculty/admin; multi-turn history works; missing-key → 503, bad model → clean error passthrough.
 
 ## 6b. Testing & Deployment Status
 
@@ -283,16 +332,16 @@ Test seed: `Backend/seed-rbac-test.js` creates `rbac.admin|faculty|student@test.
 
 ## 16. Current Next Task
 
-**All 12 modules COMPLETE. Latest commit: `d3f33f8` (UI redesign).**
+**All 12 modules COMPLETE. Latest commit: `d3f33f8` (UI redesign). AI Phase 1 done (uncommitted).**
 
 Recommended priority order for remaining work:
-1. **Security hardening for demo** — strong JWT_SECRET, restrict CORS to frontend origin, helmet, rate limiting.
-2. **Audit log (FR-10)** — Activity model + logging on create/update/delete/auth; surface in dashboard.
-3. **Response-shape normalization** — `{success, count?, data}` everywhere.
-4. **Validation layer** — express-validator on write endpoints.
+1. **AI Phase 2** — wire Node `/api/ai/chat` proxy → AI-Service Gemini call with role-scoped context (makes chat actually answer).
+2. **Security hardening for demo** — strong JWT_SECRET, restrict CORS, helmet, rate limiting.
+3. **Audit log (FR-10)** — Activity model + logging; surface in dashboard.
+4. **Response-shape normalization** + express-validator on write endpoints.
 5. **Deployment** — MongoDB Atlas, env vars, CORS lockdown, HTTPS hosting.
-6. **Nice-to-have ERP polish** — avatar upload, real 2FA, pagination, PDF export, notifications, topbar search, reusable components.
-7. **AI features (SRS Phase 9–10)** — only after 1–6 stable.
+6. **ERP polish** — avatar upload, real 2FA, pagination, PDF export, notifications, topbar search.
+7. AI Phase 3+ — document RAG (FAISS), resume analyzer, AI insights.
 8. "Management" role (SRS) + student↔course enrollment model (optional scope).
 
 ## 17. Testing Requirements

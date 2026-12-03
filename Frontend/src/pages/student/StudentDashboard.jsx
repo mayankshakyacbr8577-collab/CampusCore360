@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { getStudentDashboard } from "../../services/dashboardService";
+import { SparklesIcon } from "../../components/ai/icons";
+import { useNavigate } from "react-router-dom";
 import "../../App.css";
+import "../../components/ai/ai.css";
 import "./student.css";
 
 const formatDate = (d) =>
@@ -9,6 +12,7 @@ const formatDate = (d) =>
 
 function StudentDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -101,6 +105,20 @@ function StudentDashboard() {
           <div className="erp-stat-label">Upcoming Exams</div>
           <div className="erp-stat-footer"><span>For your courses</span></div>
         </div>
+      </div>
+
+      {/* CAMPUS AI PROMO */}
+      <div className="ai-promo">
+        <div className="ai-promo-icon">
+          <SparklesIcon size={22} />
+        </div>
+        <div className="ai-promo-text">
+          <strong>Campus AI Assistant</strong>
+          <span>Ask about your attendance, results and upcoming exams.</span>
+        </div>
+        <button className="ai-promo-btn" onClick={() => navigate("/ai-assistant")}>
+          Open Assistant →
+        </button>
       </div>
 
       <div className="erp-bottom-grid">

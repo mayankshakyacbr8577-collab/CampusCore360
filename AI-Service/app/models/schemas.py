@@ -1,0 +1,34 @@
+"""Pydantic schemas for the AI service API."""
+
+from pydantic import BaseModel, Field
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
+class UserContext(BaseModel):
+    """Permission context resolved by the Node backend AFTER JWT + RBAC checks.
+
+    The AI service trusts this payload because it is only reachable through
+    the backend's authenticated proxy — it must never be built from raw
+    client input.
+    """
+
+    user_id: str
+    role: str = Field(..., pattern="^(admin|faculty|student)$")
+    student_id: str | None = None
+    faculty_id: str | None = None
+    allowed_course_ids: list[str] = []
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=20)
+    user_context: UserContext
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    sources: list[dict] = []

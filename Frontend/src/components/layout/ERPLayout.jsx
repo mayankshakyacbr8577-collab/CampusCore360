@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import CampusAIWidget from "../ai/CampusAIWidget";
 import "../../App.css";
 
 function ERPLayout() {
@@ -27,10 +28,12 @@ function ERPLayout() {
   const activeMenu =
     location.pathname === "/dashboard"
       ? "Dashboard"
-      : location.pathname
-          .replace("/", "")
-          .replace("-", " ")
-          .replace(/\b\w/g, (char) => char.toUpperCase());
+      : location.pathname === "/ai-assistant"
+        ? "Campus AI"
+        : location.pathname
+            .replace("/", "")
+            .replace("-", " ")
+            .replace(/\b\w/g, (char) => char.toUpperCase());
 
   const role = user?.role;
 
@@ -46,6 +49,7 @@ function ERPLayout() {
     { name: "Courses", icon: "▣" },
     { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
     { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
+    { name: "Campus AI", icon: "✦", path: "/ai-assistant" },
   ].filter((item) => !item.roles || item.roles.includes(role));
 
   const handleMenuClick = (item) => {
@@ -206,6 +210,9 @@ function ERPLayout() {
           <Outlet />
         </section>
       </main>
+
+      {/* Floating Campus AI assistant */}
+      <CampusAIWidget />
     </div>
   );
 }

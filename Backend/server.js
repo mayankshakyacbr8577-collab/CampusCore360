@@ -17,6 +17,7 @@ const resultsRoutes = require("./routes/results");
 const reportsRoutes = require("./routes/reports");
 const dashboardRoutes = require("./routes/dashboard");
 const settingsRoutes = require("./routes/settings");
+const aiRoutes = require("./routes/ai");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -77,6 +78,9 @@ app.use("/api/dashboard", dashboardRoutes);
 
 // Settings routes
 app.use("/api/settings", settingsRoutes);
+
+// Campus AI routes (stub until AI service is configured)
+app.use("/api/ai", aiRoutes);
 
 // ===============================
 // Protected Test Routes

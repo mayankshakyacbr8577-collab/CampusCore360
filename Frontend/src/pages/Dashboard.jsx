@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardStats } from "../services/dashboardService";
+import { SparklesIcon } from "../components/ai/icons";
+import "../components/ai/ai.css";
 import "../App.css";
 
 const ACTIVITY_META = {
@@ -225,6 +227,21 @@ function Dashboard() {
           </div>
         </button>
 
+      </div>
+
+
+      {/* CAMPUS AI PROMO */}
+      <div className="ai-promo">
+        <div className="ai-promo-icon">
+          <SparklesIcon size={22} />
+        </div>
+        <div className="ai-promo-text">
+          <strong>Campus AI Assistant</strong>
+          <span>Ask questions about attendance, results, exams and campus insights.</span>
+        </div>
+        <button className="ai-promo-btn" onClick={() => navigate("/ai-assistant")}>
+          Open Assistant →
+        </button>
       </div>
 
 

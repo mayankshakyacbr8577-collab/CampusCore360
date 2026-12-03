@@ -1,0 +1,139 @@
+const express = require("express");
+const { protect } = require("../middleware/auth");
+const {
+  getLinkedStudent,
+  getLinkedFaculty,
+  getFacultyCourseIds,
+} = require("../utils/roleAccess");
+
+const router = express.Router();
+
+// All AI endpoints require a valid JWT — role/identity is resolved from the
+// database user, NEVER from client-supplied fields.
+router.use(protect);
+
+// Internal Python AI service (FastAPI). Server-side only — never exposed to React.
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || "http://localhost:8000").replace(/\/$/, "");
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 30000);
+const HEALTH_TIMEOUT_MS = 5000;
+
+// Shared secret authenticating Node -> Python calls. Server-side only;
+// NEVER sent to or stored in the frontend.
+const AI_INTERNAL_SECRET = process.env.AI_INTERNAL_SECRET || "";
+const internalHeaders = () => ({
+  "Content-Type": "application/json",
+  "X-AI-Internal-Key": AI_INTERNAL_SECRET,
+});
+
+// Build the permission-scoped context from VERIFIED database records.
+const buildUserContext = async (user) => {
+  const ctx = {
+    user_id: user._id.toString(),
+    role: user.role,
+    name: user.name,
+    student_id: null,
+    faculty_id: null,
+    allowed_course_ids: [],
+  };
+
+  if (user.role === "student") {
+    const student = await getLinkedStudent(user);
+    ctx.student_id = student ? student._id.toString() : null;
+  } else if (user.role === "faculty") {
+    const faculty = await getLinkedFaculty(user);
+    ctx.faculty_id = faculty ? faculty._id.toString() : null;
+    ctx.allowed_course_ids = await getFacultyCourseIds(user);
+  }
+  // admin: no record scoping — full permitted context handled by AI service
+
+  return ctx;
+};
+
+// Whitelist + clamp conversation history coming from the client.
+const sanitizeHistory = (history) => {
+  if (!Array.isArray(history)) return [];
+  return history
+    .slice(-20)
+    .map((m) => ({
+      role: m && m.role === "assistant" ? "assistant" : "user",
+      content: String(m?.content || "").slice(0, 4000),
+    }))
+    .filter((m) => m.content.trim().length > 0);
+};
+
+// AI service connectivity check
+router.get("/health", async (req, res) => {
+  try {
+    const r = await fetch(`${AI_SERVICE_URL}/health`, {
+      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+    });
+    const data = await r.json().catch(() => ({}));
+    res.status(200).json({
+      success: true,
+      aiService: r.ok ? "connected" : "unavailable",
+      status: r.status,
+      geminiConfigured: !!data.gemini_configured,
+    });
+  } catch (error) {
+    res.status(200).json({
+      success: true,
+      aiService: "unreachable",
+      message: "AI service is not running.",
+    });
+  }
+});
+
+// Chat proxy: JWT user -> verified UserContext -> Python AI service
+router.post("/chat", async (req, res) => {
+  try {
+    const { message, history } = req.body || {};
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({ success: false, message: "Message is required." });
+    }
+    if (message.length > 2000) {
+      return res.status(400).json({ success: false, message: "Message is too long." });
+    }
+
+    const userContext = await buildUserContext(req.user);
+
+    let aiResponse;
+    try {
+      aiResponse = await fetch(`${AI_SERVICE_URL}/api/ai/chat`, {
+        method: "POST",
+        headers: internalHeaders(),
+        body: JSON.stringify({
+          message: message.trim(),
+          history: sanitizeHistory(history),
+          user_context: userContext,
+        }),
+        signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+      });
+    } catch (error) {
+      const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+      return res.status(502).json({
+        success: false,
+        message: timedOut
+          ? "Campus AI took too long to respond. Please try again."
+          : "Campus AI service is unreachable. Please try again later.",
+      });
+    }
+
+    const data = await aiResponse.json().catch(() => ({}));
+
+    if (!aiResponse.ok) {
+      // Pass through meaningful upstream errors (e.g. 501 not-implemented, 422)
+      return res.status(aiResponse.status === 422 ? 400 : 502).json({
+        success: false,
+        message: data.detail || data.message || "Campus AI returned an error.",
+        upstreamStatus: aiResponse.status,
+      });
+    }
+
+    res.status(200).json({ success: true, ...data });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+module.exports = router;

@@ -16,6 +16,7 @@ import Settings from "./pages/settings/settings";
 import StudentDashboard from "./pages/student/StudentDashboard";
 import MyAttendance from "./pages/student/MyAttendance";
 import MyResults from "./pages/student/MyResults";
+import AIAssistant from "./pages/ai/AIAssistant";
 
 // Redirect logged-in users away from /login
 function LoginRoute() {
@@ -65,6 +66,9 @@ function App() {
 
               {/* Course catalog – all roles (read-only enforced per page) */}
               <Route path="/courses" element={<Courses />} />
+
+              {/* Campus AI – all roles (backend enforces data permissions) */}
+              <Route path="/ai-assistant" element={<AIAssistant />} />
 
               {/* Student self-service */}
               <Route element={<RoleRoute roles={["student"]} />}>
