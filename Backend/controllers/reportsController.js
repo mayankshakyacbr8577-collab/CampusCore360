@@ -42,7 +42,8 @@ const getStudentReports = async (req, res) => {
             studentId: student.studentId,
             email: student.email,
             course: student.course,
-            year: student.year
+            year: student.year,
+            status: student.status
           },
           attendance: {
             total: totalAttendance,
@@ -172,7 +173,7 @@ const getExaminationReports = async (req, res) => {
     const results = await Result.find(query)
       .populate('student', 'name studentId course year')
       .populate('course', 'courseCode name')
-      .populate('examination', 'name examType totalMarks passingMarks')
+      .populate('examination', 'name examType totalMarks passingMarks date')
       .sort({ createdAt: -1 });
 
     // Group by course

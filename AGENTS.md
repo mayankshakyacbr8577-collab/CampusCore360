@@ -150,7 +150,7 @@ Models (all in `Backend/models/`):
 | 7 | Attendance | Complete (bulk marking + records + % ) | Complete + markedBy fix | Working | Working | **COMPLETE** |
 | 8 | Examinations | Complete (schedule + marks + results tabs) | Complete + Results API | Working | Working | **COMPLETE** |
 | 9 | Results | Aggregated in Examinations page (live) | Complete CRUD + auto grade | Working | Working | **COMPLETE** |
-| 10 | Reports | Full UI, local state | 3 report endpoints (1 has status bug) | Working | None | PARTIAL |
+| 10 | Reports | Complete (3 tabs, real data + CSV export) | Complete (3 endpoints + tweaks) | Working | Working | **COMPLETE** |
 | 11 | Settings | UI shell only | None | N/A | None | NOT STARTED |
 
 ## 10. Completed Features
@@ -169,6 +169,7 @@ Models (all in `Backend/models/`):
 - ✅ Attendance module COMPLETE: bulk marking API-wired, markedBy→User ref fixed, % calculations live
 - ✅ Examinations module COMPLETE: schedule/marks/results tabs API-wired
 - ✅ Results COMPLETE: marks entry via /api/results with auto grade/status, aggregated results view
+- ✅ Reports COMPLETE: 3 tabs API-wired, real filters, working CSV export
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -231,22 +232,23 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Modules 7+8 – Examinations & Results: COMPLETE (2026-12-03).**
+**Module 9 – Reports: COMPLETE (2026-12-03).**
 
-Done: created `services/examinationService.js` + `resultService.js`; rewrote `examinations.jsx` — all 3 tabs live:
-- **Exam Schedule** → `/api/examinations`: course dropdown (ObjectId), examType enum, start/end time combined into `time` string, populated course display.
-- **Marks Entry** → `/api/results`: student + examination dropdowns (exam determines course/totalMarks/passingMarks), backend auto-calculates percentage/grade/status; edit only updates marksObtained.
-- **Results** → aggregated per-student view (Σ marks, %, grade, rank) computed client-side from populated results.
+Done: created `services/reportService.js`; rewrote `reports.jsx` — all 3 tabs consume `/api/reports/*`:
+- **Student Reports** → per-student attendance%/avg marks/grade (grade derived client-side from avg %).
+- **Attendance Reports** → raw records grouped client-side by course+date (backend returns per-course aggregates; UI needs per-date rows).
+- **Exam Reports** → results grouped client-side by examination (pass/fail/avg/high/low).
+- Filter dropdowns derive from real data; **CSV export implemented** for all 3 tabs; loading/error states.
 
-Backend tweaks: `getResults` student populate now includes `course year` (needed for Results tab); `createExamination` returns 400 on validation errors.
+Backend tweaks: student report now includes `status`; exam report populates `examination.date`.
 
-Verified: exam create (course populate, "HH:MM - HH:MM" time), result create auto grade A/Pass, marks update recalculates to F/Fail, duplicate result → 400, bad examType → 400, deletes.
+Verified: seeded student+course+exam+attendance+result → all 3 endpoints return populated data; cleanup done.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 9: Reports** — wire `reports.jsx` to `/api/reports/*` (students/faculty/courses/attendance summaries). Read page, create `services/reportService.js`, loading/error states, test, update AGENTS.md, commit.
+**Awaiting user approval → Module 10: Dashboard integration** — `dashboard.jsx` is static dummy UI; needs live stats (student/faculty/course counts, today's attendance %, upcoming exams). Either compose from existing endpoints client-side or add a `/api/dashboard/stats` endpoint. Decide, implement, test, update AGENTS.md, commit.
 
-Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
+Still pending: Settings module (UI shell only, no backend), role `authorize` cleanup on module routes, response-shape normalization.
 
 ## 17. Testing Requirements
 

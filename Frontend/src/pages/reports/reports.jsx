@@ -1,117 +1,221 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  getStudentReports,
+  getAttendanceReports,
+  getExaminationReports,
+} from "../../services/reportService";
 import "./reports.css";
+
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return isNaN(date) ? "" : date.toISOString().slice(0, 10);
+};
+
+const numberToYear = (num) => {
+  const map = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+  return map[num] || "";
+};
+
+const gradeFromPercentage = (pct) => {
+  const n = parseFloat(pct) || 0;
+  if (n >= 90) return "A+";
+  if (n >= 80) return "A";
+  if (n >= 70) return "B+";
+  if (n >= 60) return "B";
+  if (n >= 50) return "C";
+  if (n >= 40) return "D";
+  return "F";
+};
+
+const gradeBadgeClass = (grade) =>
+  grade.startsWith("A") ? "grade-a" : grade.startsWith("B") ? "grade-b" : grade === "F" ? "grade-f" : "grade-c";
+
+const downloadCsv = (filename, headers, rows) => {
+  const escape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [headers.map(escape).join(","), ...rows.map((r) => r.map(escape).join(","))].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+};
 
 function Reports() {
   const [activeTab, setActiveTab] = useState("students");
 
-  // Student Reports State
-  const [studentReports, setStudentReports] = useState([
-    {
-      id: "STU001",
-      name: "Mayank Shakya",
-      email: "mayank@campuscore360.com",
-      course: "MCA",
-      year: "2nd Year",
-      status: "Active",
-      attendance: 92.5,
-      averageMarks: 85.6,
-      grade: "A",
-    },
-    {
-      id: "STU002",
-      name: "Ankit Kumar",
-      email: "ankit@campuscore360.com",
-      course: "BCA",
-      year: "2nd Year",
-      status: "Active",
-      attendance: 88.2,
-      averageMarks: 75.4,
-      grade: "B",
-    },
-    {
-      id: "STU003",
-      name: "Priya Singh",
-      email: "priya@campuscore360.com",
-      course: "MCA",
-      year: "2nd Year",
-      status: "Active",
-      attendance: 95.8,
-      averageMarks: 91.2,
-      grade: "A+",
-    },
-  ]);
-
-  // Attendance Reports State
-  const [attendanceReports, setAttendanceReports] = useState([
-    {
-      id: "ATT001",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-10-22",
-      totalStudents: 3,
-      present: 2,
-      absent: 1,
-      percentage: 66.7,
-    },
-    {
-      id: "ATT002",
-      courseCode: "CS102",
-      courseName: "Data Structures",
-      date: "2026-10-21",
-      totalStudents: 3,
-      present: 3,
-      absent: 0,
-      percentage: 100,
-    },
-  ]);
-
-  // Exam Reports State
-  const [examReports, setExamReports] = useState([
-    {
-      id: "EXM001",
-      examName: "Mid Semester Exam",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-11-15",
-      totalStudents: 3,
-      passed: 2,
-      failed: 1,
-      averageMarks: 78.5,
-      highestMarks: 92,
-      lowestMarks: 65,
-    },
-    {
-      id: "EXM002",
-      examName: "Mid Semester Exam",
-      courseCode: "CS102",
-      courseName: "Data Structures",
-      date: "2026-11-16",
-      totalStudents: 3,
-      passed: 3,
-      failed: 0,
-      averageMarks: 85.2,
-      highestMarks: 95,
-      lowestMarks: 72,
-    },
-  ]);
+  const [studentReports, setStudentReports] = useState([]);
+  const [attendanceReports, setAttendanceReports] = useState([]);
+  const [examReports, setExamReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   // Filter States
   const [studentFilter, setStudentFilter] = useState("All Courses");
   const [attendanceFilter, setAttendanceFilter] = useState("All Courses");
   const [examFilter, setExamFilter] = useState("All Courses");
 
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [studentsRes, attendanceRes, examsRes] = await Promise.all([
+        getStudentReports(),
+        getAttendanceReports(),
+        getExaminationReports(),
+      ]);
+
+      // ---- Student reports ----
+      setStudentReports(
+        (studentsRes.data || []).map((r) => {
+          const avg = parseFloat(r.results?.averagePercentage) || 0;
+          return {
+            id: r.student?.studentId || "",
+            name: r.student?.name || "",
+            email: r.student?.email || "",
+            course: r.student?.course || "",
+            year: numberToYear(r.student?.year),
+            status: r.student?.status || "Active",
+            attendance: parseFloat(r.attendance?.percentage) || 0,
+            averageMarks: avg,
+            grade: gradeFromPercentage(avg),
+          };
+        })
+      );
+
+      // ---- Attendance reports: group raw records by course + date ----
+      const attGroups = {};
+      (attendanceRes.data || []).forEach((rec) => {
+        const courseCode = rec.course?.courseCode || "";
+        const date = toDateInput(rec.date);
+        const key = `${rec.course?._id || courseCode}-${date}`;
+        if (!attGroups[key]) {
+          attGroups[key] = {
+            id: key,
+            courseCode,
+            courseName: rec.course?.name || "",
+            date,
+            totalStudents: 0,
+            present: 0,
+            absent: 0,
+          };
+        }
+        attGroups[key].totalStudents += 1;
+        if (rec.status === "Present") {
+          attGroups[key].present += 1;
+        } else {
+          attGroups[key].absent += 1;
+        }
+      });
+      setAttendanceReports(
+        Object.values(attGroups)
+          .map((g) => ({
+            ...g,
+            percentage:
+              g.totalStudents > 0
+                ? ((g.present / g.totalStudents) * 100).toFixed(1)
+                : "0.0",
+          }))
+          .sort((a, b) => (a.date < b.date ? 1 : -1))
+      );
+
+      // ---- Exam reports: group results by examination ----
+      const examGroups = {};
+      (examsRes.data || []).forEach((res) => {
+        const examId = res.examination?._id || "";
+        if (!examId) return;
+        if (!examGroups[examId]) {
+          examGroups[examId] = {
+            id: examId,
+            examName: res.examination?.name || "",
+            examType: res.examination?.examType || "",
+            courseCode: res.course?.courseCode || "",
+            courseName: res.course?.name || "",
+            date: toDateInput(res.examination?.date),
+            totalStudents: 0,
+            passed: 0,
+            failed: 0,
+            pctSum: 0,
+            highestMarks: 0,
+            lowestMarks: 100,
+          };
+        }
+        const g = examGroups[examId];
+        const pct = parseFloat(res.percentage) || 0;
+        g.totalStudents += 1;
+        if (res.status === "Pass") g.passed += 1;
+        else g.failed += 1;
+        g.pctSum += pct;
+        if (pct > g.highestMarks) g.highestMarks = pct;
+        if (pct < g.lowestMarks) g.lowestMarks = pct;
+      });
+      setExamReports(
+        Object.values(examGroups).map((g) => ({
+          ...g,
+          averageMarks:
+            g.totalStudents > 0 ? (g.pctSum / g.totalStudents).toFixed(1) : "0.0",
+        }))
+      );
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load reports.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  // Filter options derived from real data
+  const studentCourseOptions = useMemo(
+    () => [...new Set(studentReports.map((s) => s.course).filter(Boolean))],
+    [studentReports]
+  );
+  const courseCodeOptions = useMemo(
+    () => [...new Set([...attendanceReports, ...examReports].map((r) => r.courseCode).filter(Boolean))],
+    [attendanceReports, examReports]
+  );
+
   // Filtered Data
-  const filteredStudentReports = studentReports.filter((student) =>
-    studentFilter === "All Courses" || student.course === studentFilter
+  const filteredStudentReports = studentReports.filter(
+    (student) => studentFilter === "All Courses" || student.course === studentFilter
   );
 
-  const filteredAttendanceReports = attendanceReports.filter((report) =>
-    attendanceFilter === "All Courses" || report.courseCode === attendanceFilter
+  const filteredAttendanceReports = attendanceReports.filter(
+    (report) => attendanceFilter === "All Courses" || report.courseCode === attendanceFilter
   );
 
-  const filteredExamReports = examReports.filter((report) =>
-    examFilter === "All Courses" || report.courseCode === examFilter
+  const filteredExamReports = examReports.filter(
+    (report) => examFilter === "All Courses" || report.courseCode === examFilter
   );
+
+  // Export handlers
+  const exportStudents = () =>
+    downloadCsv(
+      "student_reports.csv",
+      ["Student ID", "Name", "Email", "Course", "Year", "Status", "Attendance %", "Avg Marks", "Grade"],
+      filteredStudentReports.map((s) => [s.id, s.name, s.email, s.course, s.year, s.status, s.attendance, s.averageMarks, s.grade])
+    );
+
+  const exportAttendance = () =>
+    downloadCsv(
+      "attendance_reports.csv",
+      ["Course Code", "Course Name", "Date", "Total Students", "Present", "Absent", "Attendance %"],
+      filteredAttendanceReports.map((r) => [r.courseCode, r.courseName, r.date, r.totalStudents, r.present, r.absent, r.percentage])
+    );
+
+  const exportExams = () =>
+    downloadCsv(
+      "exam_reports.csv",
+      ["Exam", "Type", "Course Code", "Course Name", "Date", "Total Students", "Passed", "Failed", "Avg %", "Highest %", "Lowest %"],
+      filteredExamReports.map((r) => [r.examName, r.examType, r.courseCode, r.courseName, r.date, r.totalStudents, r.passed, r.failed, r.averageMarks, r.highestMarks, r.lowestMarks])
+    );
+
+  const avgOrZero = (arr, fn) =>
+    arr.length > 0 ? (arr.reduce((acc, x) => acc + fn(x), 0) / arr.length).toFixed(1) : "0.0";
 
   return (
     <div className="reports-page">
@@ -126,6 +230,37 @@ function Reports() {
           </p>
         </div>
       </div>
+
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadAll}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* TABS */}
       <div className="reports-tabs">
@@ -154,10 +289,7 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Student Performance Reports</h2>
-            <button
-              className="reports-export-btn"
-              onClick={() => alert("Export functionality coming soon with backend integration")}
-            >
+            <button className="reports-export-btn" onClick={exportStudents}>
               📥 Export CSV
             </button>
           </div>
@@ -169,9 +301,9 @@ function Reports() {
               onChange={(e) => setStudentFilter(e.target.value)}
             >
               <option>All Courses</option>
-              <option>MCA</option>
-              <option>BCA</option>
-              <option>B.Tech</option>
+              {studentCourseOptions.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
             </select>
           </div>
 
@@ -213,12 +345,26 @@ function Reports() {
                       <strong>{student.averageMarks}</strong>
                     </td>
                     <td>
-                      <span className={`grade-badge ${student.grade.startsWith("A") ? "grade-a" : student.grade.startsWith("B") ? "grade-b" : "grade-c"}`}>
+                      <span className={`grade-badge ${gradeBadgeClass(student.grade)}`}>
                         {student.grade}
                       </span>
                     </td>
                   </tr>
                 ))}
+                {!loading && filteredStudentReports.length === 0 && (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No student reports available.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading reports...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -235,18 +381,14 @@ function Reports() {
             <div className="reports-summary-card">
               <div className="summary-icon green">✓</div>
               <div>
-                <strong>
-                  {(filteredStudentReports.reduce((acc, s) => acc + s.attendance, 0) / filteredStudentReports.length).toFixed(1)}%
-                </strong>
+                <strong>{avgOrZero(filteredStudentReports, (s) => s.attendance)}%</strong>
                 <span>Avg Attendance</span>
               </div>
             </div>
             <div className="reports-summary-card">
               <div className="summary-icon orange">▣</div>
               <div>
-                <strong>
-                  {(filteredStudentReports.reduce((acc, s) => acc + s.averageMarks, 0) / filteredStudentReports.length).toFixed(1)}
-                </strong>
+                <strong>{avgOrZero(filteredStudentReports, (s) => s.averageMarks)}</strong>
                 <span>Avg Marks</span>
               </div>
             </div>
@@ -254,7 +396,7 @@ function Reports() {
               <div className="summary-icon purple">A+</div>
               <div>
                 <strong>
-                  {filteredStudentReports.filter(s => s.grade.startsWith("A")).length}
+                  {filteredStudentReports.filter((s) => s.grade.startsWith("A")).length}
                 </strong>
                 <span>A Grade Students</span>
               </div>
@@ -268,10 +410,7 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Attendance Reports</h2>
-            <button
-              className="reports-export-btn"
-              onClick={() => alert("Export functionality coming soon with backend integration")}
-            >
+            <button className="reports-export-btn" onClick={exportAttendance}>
               📥 Export CSV
             </button>
           </div>
@@ -283,9 +422,9 @@ function Reports() {
               onChange={(e) => setAttendanceFilter(e.target.value)}
             >
               <option>All Courses</option>
-              <option>CS101</option>
-              <option>CS102</option>
-              <option>EC101</option>
+              {courseCodeOptions.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
             </select>
           </div>
 
@@ -325,6 +464,20 @@ function Reports() {
                     </td>
                   </tr>
                 ))}
+                {!loading && filteredAttendanceReports.length === 0 && (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No attendance records yet.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading reports...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -360,7 +513,7 @@ function Reports() {
               <div className="summary-icon orange">%</div>
               <div>
                 <strong>
-                  {(filteredAttendanceReports.reduce((acc, r) => acc + r.percentage, 0) / filteredAttendanceReports.length).toFixed(1)}%
+                  {avgOrZero(filteredAttendanceReports, (r) => parseFloat(r.percentage))}%
                 </strong>
                 <span>Avg Attendance</span>
               </div>
@@ -374,10 +527,7 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Examination Reports</h2>
-            <button
-              className="reports-export-btn"
-              onClick={() => alert("Export functionality coming soon with backend integration")}
-            >
+            <button className="reports-export-btn" onClick={exportExams}>
               📥 Export CSV
             </button>
           </div>
@@ -389,9 +539,9 @@ function Reports() {
               onChange={(e) => setExamFilter(e.target.value)}
             >
               <option>All Courses</option>
-              <option>CS101</option>
-              <option>CS102</option>
-              <option>EC101</option>
+              {courseCodeOptions.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
             </select>
           </div>
 
@@ -416,6 +566,7 @@ function Reports() {
                     <td>
                       <div>
                         <strong>{report.examName}</strong>
+                        <small>{report.examType}</small>
                       </div>
                     </td>
                     <td>
@@ -443,6 +594,20 @@ function Reports() {
                     </td>
                   </tr>
                 ))}
+                {!loading && filteredExamReports.length === 0 && (
+                  <tr>
+                    <td colSpan="9" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No exam results yet.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="9" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading reports...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -478,9 +643,11 @@ function Reports() {
               <div className="summary-icon orange">%</div>
               <div>
                 <strong>
-                  {filteredExamReports.length > 0
-                    ? ((filteredExamReports.reduce((acc, r) => acc + r.passed, 0) / filteredExamReports.reduce((acc, r) => acc + r.totalStudents, 0)) * 100).toFixed(1)
-                    : 0}%
+                  {filteredExamReports.length > 0 &&
+                  filteredExamReports.reduce((acc, r) => acc + r.totalStudents, 0) > 0
+                    ? ((filteredExamReports.reduce((acc, r) => acc + r.passed, 0) /
+                        filteredExamReports.reduce((acc, r) => acc + r.totalStudents, 0)) * 100).toFixed(1)
+                    : "0.0"}
                 </strong>
                 <span>Pass Rate</span>
               </div>
