@@ -47,11 +47,11 @@ CampusCore360/
 Backend/
 ├── server.js               # Express app, mounts ALL module routes
 ├── config/db.js            # mongoose connect (connectDB)
-├── middleware/auth.js      # protect + authorize(...roles)
-├── middleware/errorHandler.js  # exists but NOT yet registered in server.js
-├── models/                 # 11 Mongoose models (see §7)
-├── controllers/            # 9 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports)
-├── routes/                 # authRoutes.js (mounted), studentRoutes.js (mounted), + one file per module
+├── middleware/auth.js      # protect + authorize(...roles) + optionalProtect
+├── middleware/errorHandler.js  # registered LAST in server.js
+├── models/                 # 12 Mongoose models (see §7)
+├── controllers/            # 11 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports, dashboard, settings)
+├── routes/                 # authRoutes.js, studentRoutes.js, dashboard.js, settings.js + one file per module
 ├── services/ utils/ validators/  # EMPTY – reserved for future use
 └── .env                    # PORT, MONGO_URI, JWT_SECRET (never commit)
 ```
@@ -61,10 +61,13 @@ Backend/
 Frontend/src/
 ├── main.jsx, App.jsx       # Routes; / → /login; ERPLayout wraps all ERP pages
 ├── App.css, index.css      # Global + ERP styles
-├── components/layout/ERPLayout.jsx  # Sidebar + topbar shell
+├── components/
+│   ├── layout/ERPLayout.jsx    # Sidebar + topbar shell
+│   └── ProtectedRoute.jsx      # Auth guard for ERP routes
+├── context/AuthContext.jsx     # Session state, login/logout, updateUser
 ├── pages/
-│   ├── Login.jsx           # Login page (UI complete)
-│   ├── Dashboard.jsx       # Static dashboard (dummy stats)
+│   ├── Login.jsx           # Login page (API-wired)
+│   ├── Dashboard.jsx       # API-wired dashboard
 │   ├── ModulePage.jsx      # Unused generic placeholder
 │   ├── students/students.jsx (+ .css)
 │   ├── faculty/faculty.jsx (+ .css)
@@ -74,48 +77,46 @@ Frontend/src/
 │   ├── examinations/examinations.jsx (+ .css)
 │   ├── reports/reports.jsx (+ .css)
 │   └── settings/settings.jsx (+ .css)
-└── services/studentService.js  # Axios wrapper for /api/students (currently UNUSED by pages)
+└── services/               # 10 axios wrappers — one per module + auth + dashboard + settings
 ```
 
 ## 5. Current Frontend Status
 
-**UI: ~95% built. Auth integration: DONE. Module APIs: ~5%.**
+**UI: 100% built. ALL modules API-wired.**
 
-- All module pages render with professional styling, search/filters, modals, forms — but **every module page still uses local `useState` dummy data only**.
-- ✅ `Login.jsx` calls real `/api/auth/login` (done in Module 1).
-- ✅ `services/authService.js` + `context/AuthContext.jsx` + `components/ProtectedRoute.jsx` exist and are wired in `App.jsx`.
+- Every ERP page consumes real backend data via axios services in `Frontend/src/services/` (auth, student, faculty, academics, course, attendance, examination, result, report, dashboard, settings).
+- ✅ `Login.jsx` calls real `/api/auth/login` with server error messages + loading state.
+- ✅ `services/authService.js` + `context/AuthContext.jsx` (session validation via `/me`, `updateUser`) + `components/ProtectedRoute.jsx` wired in `App.jsx`.
 - ✅ `ERPLayout.jsx` logout clears session; topbar shows real user name/role.
-- ❌ `studentService.js` exists but is still never imported by `students.jsx`.
-- ❌ No service files for faculty/academics/courses/attendance/exams/results/reports.
-- ❌ Dashboard stats are still hardcoded dummy numbers.
+- ✅ Dashboard shows live stats/attendance/exams/activity from `/api/dashboard/stats`.
+- ✅ Settings page: profile, system, preferences, password — all API-wired.
+- All pages have loading/error states; no module page relies on dummy data anymore.
 
 ## 6. Current Backend Status
 
-**~80% functional — verified live on 2026-12-03.**
+**~95% functional — all 11 modules implemented and verified live.**
 
-- `server.js` mounts ALL routes: `/api/auth`, `/api/students`, `/api/faculty`, `/api/academics`, `/api/courses`, `/api/attendance`, `/api/examinations`, `/api/results`, `/api/reports`, `/api/test`. ✅ (The old audit claim "routes not mounted" is now FIXED.)
-- Verified working via curl: register, login (JWT issued), `GET /api/students` CRUD, `GET /api/faculty`, `GET /api/academics/departments`, `GET /api/courses`, `GET /api/reports/students`, `GET /api/test/profile`.
-- `middleware/auth.js`: `protect` (JWT verify + user lookup + isActive) and `authorize(...roles)` both work.
+- `server.js` mounts ALL routes: `/api/auth`, `/api/students`, `/api/faculty`, `/api/academics`, `/api/courses`, `/api/attendance`, `/api/examinations`, `/api/results`, `/api/reports`, `/api/dashboard`, `/api/settings`, `/api/test`.
+- `middleware/auth.js`: `protect` (JWT verify + user lookup + isActive), `authorize(...roles)`, `optionalProtect` all work.
 - `middleware/errorHandler.js` is registered as the last middleware in `server.js` — errors return consistent `{success:false, message}` JSON.
+- New in Settings module: `PUT /api/settings/password` (bcrypt verify), `PUT /api/settings/system` admin-only via `authorize('admin')`.
 
 ### Known backend issues
-- ~~`reportsController` status bug~~ ✅ FIXED — `Student.status` now uses `'Active'/'Inactive'` like all other models; verified reports return students
-- ~~`Student.year` Number vs "Nth Year" strings~~ ✅ resolved — DB stores 1-4, frontend maps labels
 - Inconsistent response shapes: studentController uses `{students}` / `{student}`; other controllers use `{data}` / `{count}`.
-- Role `authorize` is only on student routes; other modules still allow any authenticated role to mutate data.
+- Role `authorize` enforced on: student routes, `PUT /api/settings/system`. Other module routes still allow any authenticated role to mutate.
 - `services/`, `utils/`, `validators/` folders are empty.
 - JWT_SECRET in `.env` is a weak placeholder — fine for dev, must change for deployment.
 - CORS allows all origins — acceptable for dev.
 
 ## 7. Database Status
 
-**~85% — MongoDB connects and persists; all models exist.**
+**~100% — MongoDB connects and persists; all models exist and are in use.**
 
 Models (all in `Backend/models/`):
-`User` (name,email,password,role[admin|faculty|student],isActive), `Student` (studentId,email unique; course,year:Number,department,attendance,status[active|inactive]), `Faculty` (facultyId,email unique; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course,Faculty; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status enums), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique).
+`User` (name,email,password,role[admin|faculty|student],isActive,phone,department,avatar,preferences{theme,notifications,emailAlerts,twoFactorAuth,sessionTimeout,dateFormat,timeFormat}), `Student` (studentId,email unique; course,year:Number,department,attendance,status['Active'|'Inactive']), `Faculty` (facultyId,email unique; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course; markedBy→User; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status Scheduled|Completed|Cancelled), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique), `SystemSettings` (singleton: institution name/code/address/contact/academicYear/timezone/language).
 
 - Verified: documents persist and are returned correctly.
-- Inconsistency: `Student.status` is lowercase enum while most other models use `'Active'/'Inactive'` — pick one convention when wiring the frontend.
+- Convention: entity `status` fields use `'Active'/'Inactive'` (Student unified during Module 3). `Student.year` stores Number 1-4; frontend maps to "Nth Year" labels.
 
 ## 8. Authentication Status
 
@@ -203,19 +204,9 @@ Models (all in `Backend/models/`):
 
 ## 14. Development Roadmap
 
-Order (adjust only for real dependencies):
+~~1–11: All core ERP modules~~ ✅ COMPLETE (Auth, Students, Faculty, Academics, Courses, Attendance, Examinations, Results, Reports, Dashboard, Settings)
 
-1. **Authentication & User Management** ← CURRENT
-2. Student Management (frontend ↔ `/api/students`)
-3. Faculty Management
-4. Academics
-5. Courses
-6. Attendance
-7. Examinations
-8. Results
-9. Reports (+ fix status bug)
-10. Dashboard integration (real stats)
-11. Settings
+Remaining:
 12. Final integration & testing pass
 13. AI features (per SRS, separate service)
 14. Deployment hardening
@@ -239,7 +230,6 @@ Verified: curl-tested profile update, preferences update, system GET (auto-creat
 - A module is NOT complete until both sides are tested with real data.
 
 ## 18. GitHub Workflow
-
 - Repo: local git, branch `main`. Remote workflow TBD.
 - Commit after each completed+tested module with a meaningful message.
 - NEVER commit `.env`, secrets, tokens. `.gitignore` already covers basics — verify before committing.
