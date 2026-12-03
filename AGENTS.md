@@ -86,21 +86,29 @@ Frontend/src/
 
 ## 5. Current Frontend Status
 
-**UI: 100% built. ALL modules API-wired.**
+**UI: 100% built. ALL modules API-wired. Audited 2026-12-04.**
 
 - Every ERP page consumes real backend data via axios services in `Frontend/src/services/` (auth, student, faculty, academics, course, attendance, examination, result, report, dashboard, settings).
-- ✅ `Login.jsx` calls real `/api/auth/login` with server error messages + loading state.
-- ✅ `services/authService.js` + `context/AuthContext.jsx` (session validation via `/me`, `updateUser`) + `components/ProtectedRoute.jsx` wired in `App.jsx`.
-- ✅ `ERPLayout.jsx` logout clears session; topbar shows real user name/role.
-- ✅ Dashboard shows live stats/attendance/exams/activity from `/api/dashboard/stats`.
+- ✅ `Login.jsx` calls real `/api/auth/login` with server error messages + loading state (navy/royal theme).
+- ✅ `services/authService.js` + `context/AuthContext.jsx` (session validation via `/me`, `updateUser`) + `components/ProtectedRoute.jsx` + `components/RoleRoute.jsx` wired in `App.jsx`.
+- ✅ `ERPLayout.jsx`: role-filtered sidebar (dark navy, collapse + tooltips), sticky topbar (search, notifications, profile dropdown → Settings/Logout), mobile overlay.
+- ✅ Dashboard: staff variant (`/api/dashboard/stats`) + student variant (`/api/dashboard/student` personal stats).
+- ✅ Student portal: `pages/student/` — StudentDashboard, MyAttendance (`/api/attendance/me`), MyResults (`/api/results/me`).
 - ✅ Settings page: profile, system (admin-only tab), preferences, password — all API-wired.
-- ✅ **Role-based UI**: `RoleRoute` guards routes per role; `ERPLayout` sidebar filters menu items by `user.role`; CRUD pages hide Add/Edit/Delete buttons for non-admin (`canManage`); faculty course dropdowns filtered to assigned courses; Reports hides Student tab + CSV export for faculty; Settings hides System tab for non-admin.
-- Student portal pages: `StudentDashboard` (personal stats via `/api/dashboard/student`), `MyAttendance` (`/api/attendance/me`), `MyResults` (`/api/results/me`).
-- All pages have loading/error states; no module page relies on dummy data anymore.
+- ✅ Role-based UI: `RoleRoute` guards, sidebar menu filtered by `user.role`, CRUD pages hide Add/Edit/Delete for non-admin, faculty course dropdowns filtered to assigned courses, Reports hides Student tab + CSV for faculty.
+- All pages have loading/error states; no module page relies on dummy data.
+
+### Known frontend gaps (audit-verified)
+- Topbar search input is decorative (no handler/backend search endpoint).
+- Notification bell shows a static "no notifications" alert — no real notification system.
+- No reusable component library (Button/Modal/Table are duplicated per page).
+- No pagination on any list; CSV export only (no PDF); no chart library (CSS conic chart only).
+- No avatar upload UI; 2FA is a stored preference flag only.
+- Student "Courses" page shows full catalog, not enrollment-scoped (Student.course is free-text, not a Course ref).
 
 ## 6. Current Backend Status
 
-**~95% functional — all 11 modules implemented and verified live.**
+**~90% functional — all 11 modules implemented; RBAC verified live 2026-12-04.**
 
 - `server.js` mounts ALL routes: `/api/auth`, `/api/students`, `/api/faculty`, `/api/academics`, `/api/courses`, `/api/attendance`, `/api/examinations`, `/api/results`, `/api/reports`, `/api/dashboard`, `/api/settings`, `/api/test`.
 - `middleware/auth.js`: `protect` (JWT verify + user lookup + isActive), `authorize(...roles)`, `optionalProtect` all work.
@@ -119,6 +127,31 @@ Frontend/src/
 - JWT_SECRET in `.env` is a weak placeholder — fine for dev, must change for deployment.
 - CORS allows all origins — acceptable for dev.
 - SRS "Management" role not implemented (User.role enum: admin|faculty|student only).
+- Students can `GET /api/examinations` and see ALL institution exams (read-only catalog; no per-course scoping for students).
+- No audit/activity log collection — dashboard "recent activity" is derived from `createdAt` only; updates/deletes/auth actions are NOT traced (FR-10 partial).
+- No express-validator/validation middleware — controllers do ad-hoc checks; `validators/` folder empty.
+- `services/` folder empty — business logic lives in controllers.
+
+## 6a. AI Features Status (SRS §13)
+
+**0% — nothing implemented. AI-Service folder does not exist.**
+
+| SRS AI feature | Status |
+|---|---|
+| Campus AI Assistant (§13.1) | NOT STARTED |
+| PDF/Document RAG — FAISS + embeddings + Gemini (§13.2) | NOT STARTED |
+| AI Resume Analyzer (§13.3) | NOT STARTED |
+| AI Insights / trend explanations (§13.4) | NOT STARTED |
+
+SRS requires: separate Python AI service, server-side API keys only, permission-checked context retrieval. Planned for after core ERP stabilization.
+
+## 6b. Testing & Deployment Status
+
+- **Automated tests: NONE** — no test framework, no `npm test` script, no CI.
+- Verification so far is manual: curl-based API checks per module + RBAC matrix re-verified live 2026-12-04 (student/faculty/admin allowed+denied cases all correct).
+- `npm run build` (Vite production build) passes.
+- Backend starts cleanly (`node server.js`), MongoDB connects, all mounted routes respond.
+- **Deployment: NOT configured** — local MongoDB URI, open CORS (`app.use(cors())`), weak placeholder JWT_SECRET, no Dockerfile, no HTTPS, no hosting config.
 
 ## 7. Database Status
 
@@ -217,12 +250,24 @@ Models (all in `Backend/models/`):
 
 ## 14. Development Roadmap
 
-~~1–11: All core ERP modules~~ ✅ COMPLETE (Auth, Students, Faculty, Academics, Courses, Attendance, Examinations, Results, Reports, Dashboard, Settings)
+~~Phases 1–8 (SRS §21): frontend, backend, integration, auth/RBAC~~ ✅ COMPLETE
 
 Remaining:
-12. Final integration & testing pass
-13. AI features (per SRS, separate service)
-14. Deployment hardening
+- **Phase 9–10: AI features** (assistant, RAG, resume analyzer, insights) — NOT STARTED, after core stabilization
+- **Phase 11: Testing, security, deployment, documentation** — IN PROGRESS (manual verification done; no automation; no deploy config)
+
+## 14a. SRS Completion Audit (2026-12-04, verified against code + live API)
+
+| Area | Completion | Basis |
+|---|---|---|
+| Frontend | ~90% | All modules UI + API-wired; gaps: decorative search, fake notifications, no pagination/PDF/charts, no reusable components |
+| Backend | ~90% | All CRUD + auth + RBAC + scoping verified; gaps: no audit log, no validation layer, empty services/validators, inconsistent response shapes |
+| Database | ~95% | 12 models + relations working; gaps: no activities/audit collection, Student.course not a Course ref |
+| Auth & RBAC | ~95% | JWT + bcrypt + role scoping verified live ×3 roles; gaps: weak dev secret, open CORS, no token invalidation, no Management role |
+| AI Features | 0% | Nothing implemented (SRS §13 all pending) |
+| Testing | ~30% | Manual curl + build verification only; zero automated tests |
+| Deployment | ~5% | Prod build works; no Docker/hosting/HTTPS/CORS lockdown |
+| **Overall SRS compliance** | **~70%** | Core ERP (FR-01–09, FR-12) done; FR-10 partial; FR-11 + all AI pending; NFR security/deployment partial |
 
 ## 15. Current Active Module
 
@@ -238,7 +283,17 @@ Test seed: `Backend/seed-rbac-test.js` creates `rbac.admin|faculty|student@test.
 
 ## 16. Current Next Task
 
-**All 12 modules COMPLETE.** Remaining backlog: response-shape normalization (`{students}` vs `{data}`), avatar upload, real 2FA, "Management" role (SRS), student↔course enrollment model, JWT_SECRET hardening + CORS restriction, final integration & testing pass, then AI features.
+**All 12 modules COMPLETE. Latest commit: `d3f33f8` (UI redesign).**
+
+Recommended priority order for remaining work:
+1. **Security hardening for demo** — strong JWT_SECRET, restrict CORS to frontend origin, helmet, rate limiting.
+2. **Audit log (FR-10)** — Activity model + logging on create/update/delete/auth; surface in dashboard.
+3. **Response-shape normalization** — `{success, count?, data}` everywhere.
+4. **Validation layer** — express-validator on write endpoints.
+5. **Deployment** — MongoDB Atlas, env vars, CORS lockdown, HTTPS hosting.
+6. **Nice-to-have ERP polish** — avatar upload, real 2FA, pagination, PDF export, notifications, topbar search, reusable components.
+7. **AI features (SRS Phase 9–10)** — only after 1–6 stable.
+8. "Management" role (SRS) + student↔course enrollment model (optional scope).
 
 ## 17. Testing Requirements
 

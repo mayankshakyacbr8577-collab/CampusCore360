@@ -1,11 +1,37 @@
 # CampusCore360 - Future Work Plan & Development Roadmap
 
-**Last Updated:** October 22, 2026  
-**Current Phase:** Frontend Development (Module-by-Module)
+**Last Updated:** December 4, 2026 (audit-verified)  
+**Current Phase:** Post-core-ERP hardening → AI features → deployment
+
+> ⚠️ **AUDIT NOTE (2026-12-04):** Everything below the "CURRENT PROJECT STATE" section is the ORIGINAL October 2026 plan and is OBSOLETE — it predates the backend, API integration, RBAC and all modules 3–11. Verified current status: frontend ~90%, backend ~90%, DB ~95%, Auth/RBAC ~95%, AI 0%, Testing ~30%, Deployment ~5%, overall SRS compliance ~70%. See `AGENTS.md` §14a for the authoritative audit matrix and §16 for the recommended next-task priority order.
 
 ---
 
-## 📊 CURRENT PROJECT STATE
+## 📊 CURRENT PROJECT STATE (VERIFIED 2026-12-04)
+
+### ✅ COMPLETED
+- Full MERN stack: React/Vite frontend + Express/MongoDB backend, all API-wired
+- All 11 ERP modules + student portal + role-based access (admin/faculty/student)
+- JWT auth, bcrypt, RBAC route guards + controller-level data scoping (verified live)
+- Enterprise UI redesign (navy/royal theme, collapsible sidebar, profile dropdown)
+
+### ❌ REMAINING (priority order — see AGENTS.md §16)
+1. Security hardening (JWT secret, CORS, helmet, rate limit)
+2. Audit log / activity tracking (FR-10)
+3. Response-shape normalization + validation layer
+4. Deployment (Atlas, env, HTTPS, hosting)
+5. ERP polish (avatar upload, 2FA, pagination, PDF export, notifications, search)
+6. AI features (SRS Phase 9–10): assistant, RAG, resume analyzer, insights — NOT STARTED
+7. Optional: Management role, student-course enrollment model
+
+### 📊 PROGRESS TRACKING (VERIFIED)
+- Frontend: ~90% | Backend: ~90% | Database: ~95% | Auth/RBAC: ~95%
+- AI: 0% | Testing: ~30% (manual only, no automation) | Deployment: ~5%
+- **Overall SRS compliance: ~70%**
+
+---
+
+## 📊 ORIGINAL PROJECT STATE (October 2026 — HISTORICAL, SUPERSEDED)
 
 ### ✅ COMPLETED FEATURES
 
