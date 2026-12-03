@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getAttendance,
   markAttendance,
 } from "../../services/attendanceService";
 import { getCourses } from "../../services/courseService";
 import { getStudents } from "../../services/studentService";
+import { getMyFaculty } from "../../services/facultyService";
 import "./attendance.css";
 
 const toDateInput = (value) => {
@@ -34,6 +36,8 @@ const mapRecord = (r) => ({
 });
 
 function Attendance() {
+  const { user } = useAuth();
+  const isFaculty = user?.role === "faculty";
   const [selectedCourse, setSelectedCourse] = useState("All Courses");
   const [selectedDate, setSelectedDate] = useState(today());
   const [showMarking, setShowMarking] = useState(false);
@@ -60,8 +64,20 @@ function Attendance() {
         getAttendance(),
       ]);
 
+      // Faculty only sees/marks their assigned courses
+      let courseList = coursesData.data || [];
+      if (isFaculty) {
+        const myFacultyRes = await getMyFaculty();
+        const myId = myFacultyRes?.data?._id;
+        courseList = courseList.filter((c) => {
+          const f = c.faculty;
+          const fid = f && typeof f === "object" ? f._id : f;
+          return fid === myId;
+        });
+      }
+
       setCourses(
-        (coursesData.data || []).map((c) => ({
+        courseList.map((c) => ({
           _id: c._id,
           code: c.courseCode,
           name: c.name,
@@ -86,7 +102,7 @@ function Attendance() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isFaculty]);
 
   useEffect(() => {
     loadAll();

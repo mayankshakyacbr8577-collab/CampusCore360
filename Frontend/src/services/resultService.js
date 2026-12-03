@@ -19,6 +19,12 @@ export const getResults = async (params = {}) => {
   return response.data;
 };
 
+// Get own results (student self-service, includes summary)
+export const getMyResults = async () => {
+  const response = await axios.get(`${API_URL}/me`, getConfig());
+  return response.data;
+};
+
 // Get results for a specific student (includes summary)
 export const getStudentResults = async (studentId) => {
   const response = await axios.get(`${API_URL}/student/${studentId}`, getConfig());

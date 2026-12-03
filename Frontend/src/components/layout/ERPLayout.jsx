@@ -19,18 +19,23 @@ function ERPLayout() {
           .replace("-", " ")
           .replace(/\b\w/g, (char) => char.toUpperCase());
 
+  const role = user?.role;
+
+  // role = undefined shows the item to everyone; otherwise only listed roles
   const menuItems = [
     { name: "Dashboard", icon: "▦" },
-    { name: "Students", icon: "♙" },
-    { name: "Faculty", icon: "♟" },
-    { name: "Academics", icon: "▤" },
-    { name: "Attendance", icon: "✓" },
+    { name: "Students", icon: "♙", roles: ["admin", "faculty"] },
+    { name: "Faculty", icon: "♟", roles: ["admin", "faculty"] },
+    { name: "Academics", icon: "▤", roles: ["admin", "faculty"] },
+    { name: "Attendance", icon: "✓", roles: ["admin", "faculty"] },
+    { name: "My Attendance", icon: "✓", path: "/my-attendance", roles: ["student"] },
+    { name: "My Results", icon: "▤", path: "/my-results", roles: ["student"] },
     { name: "Courses", icon: "▣" },
-    { name: "Examinations", icon: "▤" },
-    { name: "Reports", icon: "◫" },
-  ];
+    { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
+    { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
+  ].filter((item) => !item.roles || item.roles.includes(role));
 
-  const handleMenuClick = (name) => {
+  const handleMenuClick = (item) => {
     setSidebarOpen(false);
 
     const routes = {
@@ -44,7 +49,7 @@ function ERPLayout() {
       Reports: "/reports",
     };
 
-    navigate(routes[name]);
+    navigate(item.path || routes[item.name]);
   };
 
   const handleLogout = async () => {
@@ -95,7 +100,7 @@ function ERPLayout() {
               className={`erp-nav-item ${
                 activeMenu === item.name ? "active" : ""
               }`}
-              onClick={() => handleMenuClick(item.name)}
+              onClick={() => handleMenuClick(item)}
               data-tooltip={item.name}
             >
               <span className="erp-nav-icon">

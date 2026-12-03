@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getCourses,
   createCourse,
@@ -49,6 +50,8 @@ const emptyForm = {
 };
 
 function Courses() {
+  const { user } = useAuth();
+  const canManage = user?.role === "admin";
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
   const [semesterFilter, setSemesterFilter] = useState("All Semesters");
@@ -69,18 +72,22 @@ function Courses() {
     setLoading(true);
     setError("");
     try {
-      const [coursesData, facultyData, deptData] = await Promise.all([
+      const [coursesData, deptData] = await Promise.all([
         getCourses(),
-        getFaculty(),
         getDepartments(),
       ]);
       setCourses((coursesData.data || []).map(mapCourse));
-      setFacultyOptions(
-        (facultyData.data || []).map((f) => ({ _id: f._id, name: f.name }))
-      );
       setDepartmentOptions(
         (deptData.data || []).map((d) => d.name)
       );
+
+      // Faculty list is admin/faculty-only on the backend – skip for students
+      if (canManage || user?.role === "faculty") {
+        const facultyData = await getFaculty();
+        setFacultyOptions(
+          (facultyData.data || []).map((f) => ({ _id: f._id, name: f.name }))
+        );
+      }
     } catch (err) {
       setError(
         err.response?.data?.message || "Failed to load courses."
@@ -88,7 +95,7 @@ function Courses() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canManage, user?.role]);
 
   useEffect(() => {
     loadCourses();
@@ -195,12 +202,14 @@ function Courses() {
           </p>
         </div>
 
-        <button
-          className="courses-add-btn"
-          onClick={() => setShowForm(true)}
-        >
-          ＋ Add Course
-        </button>
+        {canManage && (
+          <button
+            className="courses-add-btn"
+            onClick={() => setShowForm(true)}
+          >
+            ＋ Add Course
+          </button>
+        )}
       </div>
 
       {/* ERROR */}
@@ -597,19 +606,23 @@ function Courses() {
                         👁
                       </button>
 
-                      <button
-                        title="Edit Course"
-                        onClick={() => setEditingCourse(course)}
-                      >
-                        ✏
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            title="Edit Course"
+                            onClick={() => setEditingCourse(course)}
+                          >
+                            ✏
+                          </button>
 
-                      <button
-                        title="Delete Course"
-                        onClick={() => setDeleteConfirmation(course)}
-                      >
-                        🗑
-                      </button>
+                          <button
+                            title="Delete Course"
+                            onClick={() => setDeleteConfirmation(course)}
+                          >
+                            🗑
+                          </button>
+                        </>
+                      )}
 
                     </div>
 
@@ -634,7 +647,7 @@ function Courses() {
                 ? "Try adjusting your search or filters."
                 : "No courses have been added yet."}
             </p>
-            {!search && departmentFilter === "All Departments" && semesterFilter === "All Semesters" && (
+            {!search && departmentFilter === "All Departments" && semesterFilter === "All Semesters" && canManage && (
               <button
                 className="courses-add-btn"
                 onClick={() => setShowForm(true)}

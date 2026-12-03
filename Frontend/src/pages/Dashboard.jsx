@@ -32,6 +32,7 @@ const formatExamDate = (dateStr) =>
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -109,13 +110,15 @@ function Dashboard() {
           </p>
         </div>
 
-        <button
-          className="erp-primary-btn"
-          onClick={() => navigate("/students")}
-        >
-          <span>＋</span>
-          Add Student
-        </button>
+        {isAdmin && (
+          <button
+            className="erp-primary-btn"
+            onClick={() => navigate("/students")}
+          >
+            <span>＋</span>
+            Add Student
+          </button>
+        )}
 
       </div>
 
@@ -309,16 +312,18 @@ function Dashboard() {
 
           <div className="quick-actions">
 
-            <button
-              onClick={() => navigate("/students")}
-            >
-              <span className="quick-icon blue">＋</span>
-              <div>
-                <strong>Add Student</strong>
-                <small>Create student record</small>
-              </div>
-              <span>→</span>
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => navigate("/students")}
+              >
+                <span className="quick-icon blue">＋</span>
+                <div>
+                  <strong>Add Student</strong>
+                  <small>Create student record</small>
+                </div>
+                <span>→</span>
+              </button>
+            )}
 
             <button
               onClick={() => navigate("/faculty")}

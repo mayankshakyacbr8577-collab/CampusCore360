@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getFaculty,
   createFaculty,
@@ -59,6 +60,8 @@ const emptyForm = {
 };
 
 function Faculty() {
+  const { user } = useAuth();
+  const canManage = user?.role === "admin";
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
   const [designationFilter, setDesignationFilter] = useState("All Designations");
@@ -194,12 +197,14 @@ function Faculty() {
           </p>
         </div>
 
-        <button
-          className="faculty-add-btn"
-          onClick={() => setShowForm(true)}
-        >
-          ＋ Add Faculty
-        </button>
+        {canManage && (
+          <button
+            className="faculty-add-btn"
+            onClick={() => setShowForm(true)}
+          >
+            ＋ Add Faculty
+          </button>
+        )}
       </div>
 
       {/* ERROR */}
@@ -608,19 +613,23 @@ function Faculty() {
                         👁
                       </button>
 
-                      <button
-                        title="Edit Faculty"
-                        onClick={() => setEditingFaculty(facultyMember)}
-                      >
-                        ✏
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            title="Edit Faculty"
+                            onClick={() => setEditingFaculty(facultyMember)}
+                          >
+                            ✏
+                          </button>
 
-                      <button
-                        title="Delete Faculty"
-                        onClick={() => setDeleteConfirmation(facultyMember)}
-                      >
-                        🗑
-                      </button>
+                          <button
+                            title="Delete Faculty"
+                            onClick={() => setDeleteConfirmation(facultyMember)}
+                          >
+                            🗑
+                          </button>
+                        </>
+                      )}
 
                     </div>
 
@@ -645,7 +654,7 @@ function Faculty() {
                 ? "Try adjusting your search or filters."
                 : "No faculty have been added yet."}
             </p>
-            {!search && departmentFilter === "All Departments" && designationFilter === "All Designations" && (
+            {!search && departmentFilter === "All Departments" && designationFilter === "All Designations" && canManage && (
               <button
                 className="faculty-add-btn"
                 onClick={() => setShowForm(true)}

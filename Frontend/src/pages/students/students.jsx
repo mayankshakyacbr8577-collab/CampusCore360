@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getStudents,
   createStudent,
@@ -43,6 +44,8 @@ const emptyForm = {
 };
 
 function Students() {
+  const { user } = useAuth();
+  const canManage = user?.role === "admin";
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("All Courses");
   const [yearFilter, setYearFilter] = useState("All Years");
@@ -181,12 +184,14 @@ function Students() {
           </p>
         </div>
 
-        <button
-          className="students-add-btn"
-          onClick={() => setShowForm(true)}
-        >
-          ＋ Add Student
-        </button>
+        {canManage && (
+          <button
+            className="students-add-btn"
+            onClick={() => setShowForm(true)}
+          >
+            ＋ Add Student
+          </button>
+        )}
       </div>
 
       {/* ERROR */}
@@ -533,19 +538,23 @@ function Students() {
                         👁
                       </button>
 
-                      <button
-                        title="Edit Student"
-                        onClick={() => setEditingStudent(student)}
-                      >
-                        ✏
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            title="Edit Student"
+                            onClick={() => setEditingStudent(student)}
+                          >
+                            ✏
+                          </button>
 
-                      <button
-                        title="Delete Student"
-                        onClick={() => setDeleteConfirmation(student)}
-                      >
-                        🗑
-                      </button>
+                          <button
+                            title="Delete Student"
+                            onClick={() => setDeleteConfirmation(student)}
+                          >
+                            🗑
+                          </button>
+                        </>
+                      )}
 
                     </div>
 
@@ -570,7 +579,7 @@ function Students() {
                 ? "Try adjusting your search or filters."
                 : "No students have been added yet."}
             </p>
-            {!search && courseFilter === "All Courses" && yearFilter === "All Years" && (
+            {!search && courseFilter === "All Courses" && yearFilter === "All Years" && canManage && (
               <button
                 className="students-add-btn"
                 onClick={() => setShowForm(true)}

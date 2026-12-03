@@ -1,4 +1,5 @@
 const Examination = require('../models/Examination');
+const { getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
 
 // @desc    Get all examinations
 // @route   GET /api/examinations
@@ -19,6 +20,12 @@ const getExaminations = async (req, res) => {
 
     if (examType) {
       query.examType = examType;
+    }
+
+    // Faculty sees only exams of their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
     }
 
     const examinations = await Examination.find(query)
@@ -47,6 +54,11 @@ const getExamination = async (req, res) => {
       return res.status(404).json({ message: 'Examination not found' });
     }
 
+    // Faculty may only view exams of their assigned courses
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, examination.course._id))) {
+      return res.status(403).json({ message: 'Access denied. This exam belongs to a course not assigned to you.' });
+    }
+
     res.status(200).json({
       success: true,
       data: examination
@@ -61,6 +73,11 @@ const getExamination = async (req, res) => {
 // @access  Private
 const createExamination = async (req, res) => {
   try {
+    // Faculty may only schedule exams for their assigned courses
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, req.body.course))) {
+      return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
+    }
+
     const examination = await Examination.create(req.body);
     const populatedExamination = await Examination.findById(examination._id)
       .populate('course', 'courseCode name department');
@@ -83,6 +100,16 @@ const updateExamination = async (req, res) => {
 
     if (!examination) {
       return res.status(404).json({ message: 'Examination not found' });
+    }
+
+    if (req.user.role === 'faculty') {
+      if (!(await facultyOwnsCourse(req.user, examination.course))) {
+        return res.status(403).json({ message: 'Access denied. This exam belongs to a course not assigned to you.' });
+      }
+      // If re-assigning to another course, that course must also be theirs
+      if (req.body.course && !(await facultyOwnsCourse(req.user, req.body.course))) {
+        return res.status(403).json({ message: 'Access denied. Target course is not assigned to you.' });
+      }
     }
 
     examination = await Examination.findByIdAndUpdate(req.params.id, req.body, {
@@ -108,6 +135,10 @@ const deleteExamination = async (req, res) => {
 
     if (!examination) {
       return res.status(404).json({ message: 'Examination not found' });
+    }
+
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, examination.course))) {
+      return res.status(403).json({ message: 'Access denied. This exam belongs to a course not assigned to you.' });
     }
 
     await examination.deleteOne();

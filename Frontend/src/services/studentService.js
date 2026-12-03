@@ -20,6 +20,12 @@ export const getStudents = async () => {
   return response.data;
 };
 
+// Get own linked student profile
+export const getMyStudent = async () => {
+  const response = await axios.get(`${API_URL}/me`, getConfig());
+  return response.data;
+};
+
 // Get single student
 export const getStudentById = async (id) => {
   const response = await axios.get(`${API_URL}/${id}`, getConfig());

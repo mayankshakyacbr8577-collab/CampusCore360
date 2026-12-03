@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getExaminations,
   createExamination,
@@ -13,6 +14,7 @@ import {
 } from "../../services/resultService";
 import { getCourses } from "../../services/courseService";
 import { getStudents } from "../../services/studentService";
+import { getMyFaculty } from "../../services/facultyService";
 import "./examinations.css";
 
 const EXAM_TYPES = ["Mid-term", "Final", "Assignment", "Quiz", "Practical"];
@@ -111,6 +113,8 @@ const emptyMarks = {
 };
 
 function Examinations() {
+  const { user } = useAuth();
+  const isFaculty = user?.role === "faculty";
   const [activeTab, setActiveTab] = useState("schedule");
 
   const [examSchedules, setExamSchedules] = useState([]);
@@ -149,8 +153,21 @@ function Examinations() {
 
       setExamSchedules((examsData.data || []).map(mapExam));
       setMarksEntries((resultsData.data || []).map(mapResult));
+
+      // Faculty only sees/schedules exams for their assigned courses
+      let courseList = coursesData.data || [];
+      if (isFaculty) {
+        const myFacultyRes = await getMyFaculty();
+        const myId = myFacultyRes?.data?._id;
+        courseList = courseList.filter((c) => {
+          const f = c.faculty;
+          const fid = f && typeof f === "object" ? f._id : f;
+          return fid === myId;
+        });
+      }
+
       setCourses(
-        (coursesData.data || []).map((c) => ({
+        courseList.map((c) => ({
           _id: c._id,
           code: c.courseCode,
           name: c.name,
@@ -172,7 +189,7 @@ function Examinations() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isFaculty]);
 
   useEffect(() => {
     loadAll();

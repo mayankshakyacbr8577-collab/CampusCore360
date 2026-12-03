@@ -1,5 +1,6 @@
 const Result = require('../models/Result');
 const Examination = require('../models/Examination');
+const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
 
 // Helper function to calculate grade
 const calculateGrade = (percentage) => {
@@ -39,6 +40,12 @@ const getResults = async (req, res) => {
       query.examination = examination;
     }
 
+    // Faculty can only see results of their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+    }
+
     const results = await Result.find(query)
       .populate('student', 'name studentId email course year')
       .populate('course', 'courseCode name')
@@ -55,15 +62,53 @@ const getResults = async (req, res) => {
   }
 };
 
+// @desc    Get own results (student self-service)
+// @route   GET /api/results/me
+// @access  Private
+const getMyResults = async (req, res) => {
+  try {
+    const student = await getLinkedStudent(req.user);
+
+    if (!student) {
+      return res.status(404).json({ message: 'No student record is linked to your account' });
+    }
+
+    req.params.studentId = student._id.toString();
+    return getStudentResults(req, res);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Get results for a specific student
 // @route   GET /api/results/student/:studentId
-// @access  Private
+// @access  Private (students: own record only; faculty: own courses only)
 const getStudentResults = async (req, res) => {
   try {
-    const results = await Result.find({ student: req.params.studentId })
+    let studentId = req.params.studentId;
+
+    // Students can only ever view their own results
+    if (req.user.role === 'student') {
+      const own = await getLinkedStudent(req.user);
+      if (!own) {
+        return res.status(404).json({ message: 'No student record is linked to your account' });
+      }
+      if (studentId !== own._id.toString()) {
+        return res.status(403).json({ message: 'You can only view your own results' });
+      }
+      studentId = own._id.toString();
+    }
+
+    let results = await Result.find({ student: studentId })
       .populate('course', 'courseCode name')
       .populate('examination', 'name examType totalMarks passingMarks')
       .sort({ createdAt: -1 });
+
+    // Faculty: restrict to their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      results = results.filter(r => courseIds.includes(r.course._id.toString()));
+    }
 
     // Calculate overall statistics
     let totalMarksObtained = 0;
@@ -106,6 +151,11 @@ const createResult = async (req, res) => {
     const exam = await Examination.findById(examination);
     if (!exam) {
       return res.status(404).json({ message: 'Examination not found' });
+    }
+
+    // Faculty may only enter marks for exams of their assigned courses
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, exam.course))) {
+      return res.status(403).json({ message: 'Access denied. This exam belongs to a course not assigned to you.' });
     }
 
     const totalMarks = exam.totalMarks;
@@ -159,6 +209,10 @@ const updateResult = async (req, res) => {
       return res.status(404).json({ message: 'Result not found' });
     }
 
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, result.course))) {
+      return res.status(403).json({ message: 'Access denied. This result belongs to a course not assigned to you.' });
+    }
+
     // If marks are being updated, recalculate grade and status
     if (req.body.marksObtained) {
       const exam = await Examination.findById(result.examination);
@@ -198,6 +252,10 @@ const deleteResult = async (req, res) => {
       return res.status(404).json({ message: 'Result not found' });
     }
 
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, result.course))) {
+      return res.status(403).json({ message: 'Access denied. This result belongs to a course not assigned to you.' });
+    }
+
     await result.deleteOne();
 
     res.status(200).json({
@@ -211,6 +269,7 @@ const deleteResult = async (req, res) => {
 
 module.exports = {
   getResults,
+  getMyResults,
   getStudentResults,
   createResult,
   updateResult,

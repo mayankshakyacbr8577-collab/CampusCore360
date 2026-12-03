@@ -1,4 +1,5 @@
 const Faculty = require('../models/Faculty');
+const { getLinkedFaculty, linkUserByEmail } = require('../utils/roleAccess');
 
 // @desc    Get all faculty
 // @route   GET /api/faculty
@@ -40,6 +41,26 @@ const getFaculty = async (req, res) => {
   }
 };
 
+// @desc    Get own linked faculty profile
+// @route   GET /api/faculty/me
+// @access  Private (admin/faculty)
+const getMyFaculty = async (req, res) => {
+  try {
+    const faculty = await getLinkedFaculty(req.user);
+
+    if (!faculty) {
+      return res.status(404).json({ message: 'No faculty record is linked to your account' });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: faculty
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Get single faculty
 // @route   GET /api/faculty/:id
 // @access  Private
@@ -73,7 +94,8 @@ const createFaculty = async (req, res) => {
       data.facultyId = `FAC${String(count + 1).padStart(3, "0")}`;
     }
 
-    const faculty = await Faculty.create(data);
+    let faculty = await Faculty.create(data);
+    faculty = await linkUserByEmail(Faculty, faculty);
 
     res.status(201).json({
       success: true,
@@ -137,6 +159,7 @@ const deleteFaculty = async (req, res) => {
 module.exports = {
   getFaculty,
   getFacultyMember,
+  getMyFaculty,
   createFaculty,
   updateFaculty,
   deleteFaculty

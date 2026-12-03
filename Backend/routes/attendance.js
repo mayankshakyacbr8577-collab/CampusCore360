@@ -2,28 +2,39 @@ const express = require('express');
 const router = express.Router();
 const {
   getAttendance,
+  getMyAttendance,
   getStudentAttendance,
   getCourseAttendance,
   markAttendance,
   updateAttendance,
   deleteAttendance
 } = require('../controllers/attendanceController');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 
+// All routes require login
+router.use(protect);
+
+// Own attendance (student self-service; must be before /:id)
+router.get('/me', getMyAttendance);
+
+// All records / bulk mark – admin & faculty only
 router.route('/')
-  .get(protect, getAttendance);
+  .get(authorize('admin', 'faculty'), getAttendance);
 
 router.route('/mark')
-  .post(protect, markAttendance);
+  .post(authorize('admin', 'faculty'), markAttendance);
 
+// Specific student – any authenticated role; controller enforces self-access for students
 router.route('/student/:studentId')
-  .get(protect, getStudentAttendance);
+  .get(getStudentAttendance);
 
+// Specific course roster – admin & faculty only
 router.route('/course/:courseId')
-  .get(protect, getCourseAttendance);
+  .get(authorize('admin', 'faculty'), getCourseAttendance);
 
+// Update/delete – admin & faculty (faculty scoped to own courses in controller)
 router.route('/:id')
-  .put(protect, updateAttendance)
-  .delete(protect, deleteAttendance);
+  .put(authorize('admin', 'faculty'), updateAttendance)
+  .delete(authorize('admin', 'faculty'), deleteAttendance);
 
 module.exports = router;

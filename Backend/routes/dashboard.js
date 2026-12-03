@@ -1,8 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { getDashboardStats } = require('../controllers/dashboardController');
-const { protect } = require('../middleware/auth');
+const { getDashboardStats, getStudentDashboard } = require('../controllers/dashboardController');
+const { protect, authorize } = require('../middleware/auth');
 
-router.route('/stats').get(protect, getDashboardStats);
+// Institutional stats – admin & faculty only
+router.route('/stats').get(protect, authorize('admin', 'faculty'), getDashboardStats);
+
+// Personal dashboard – any authenticated user (students get own-data variant)
+router.route('/student').get(protect, getStudentDashboard);
 
 module.exports = router;

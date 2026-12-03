@@ -4,6 +4,8 @@ const Course = require('../models/Course');
 const Department = require('../models/Department');
 const Examination = require('../models/Examination');
 const Attendance = require('../models/Attendance');
+const Result = require('../models/Result');
+const { getLinkedStudent } = require('../utils/roleAccess');
 
 // @desc    Get dashboard stats and recent activity
 // @route   GET /api/dashboard/stats
@@ -116,4 +118,83 @@ const getDashboardStats = async (req, res) => {
   }
 };
 
-module.exports = { getDashboardStats };
+// @desc    Personal dashboard stats for student users (own data only)
+// @route   GET /api/dashboard/student
+// @access  Private
+const getStudentDashboard = async (req, res) => {
+  try {
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ success: false, message: 'This endpoint is for student accounts.' });
+    }
+
+    const student = await getLinkedStudent(req.user);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'No student record is linked to your account.' });
+    }
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    // Own attendance
+    const [attTotal, attPresent, attToday] = await Promise.all([
+      Attendance.countDocuments({ student: student._id }),
+      Attendance.countDocuments({ student: student._id, status: 'Present' }),
+      Attendance.countDocuments({ student: student._id, status: 'Present', date: { $gte: startOfToday } }),
+    ]);
+
+    // Own results
+    const results = await Result.find({ student: student._id })
+      .populate('course', 'courseCode name')
+      .populate('examination', 'name examType date')
+      .sort({ createdAt: -1 });
+
+    const totalMarksObtained = results.reduce((s, r) => s + (r.marksObtained || 0), 0);
+    const totalMarks = results.reduce((s, r) => s + (r.totalMarks || 0), 0);
+    const passed = results.filter(r => r.status === 'Pass').length;
+
+    // Upcoming exams for courses the student has results/attendance in
+    const courseIds = [...new Set(results.map(r => r.course?._id?.toString()).filter(Boolean))];
+    const upcomingExams = await Examination.find({
+      status: 'Scheduled',
+      date: { $gte: startOfToday },
+      ...(courseIds.length ? { course: { $in: courseIds } } : {}),
+    })
+      .populate('course', 'courseCode name')
+      .sort({ date: 1 })
+      .limit(5)
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        student: {
+          id: student._id,
+          name: student.name,
+          studentId: student.studentId,
+          course: student.course,
+          year: student.year,
+          department: student.department,
+          status: student.status,
+        },
+        attendance: {
+          total: attTotal,
+          present: attPresent,
+          percentage: attTotal > 0 ? ((attPresent / attTotal) * 100).toFixed(1) : 0,
+          presentToday: attToday,
+        },
+        results: {
+          total: results.length,
+          passed,
+          failed: results.length - passed,
+          averagePercentage: totalMarks > 0 ? ((totalMarksObtained / totalMarks) * 100).toFixed(1) : 0,
+          recent: results.slice(0, 5),
+        },
+        upcomingExams,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+module.exports = { getDashboardStats, getStudentDashboard };

@@ -18,42 +18,43 @@ const {
   updateSession,
   deleteSession
 } = require('../controllers/academicsController');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
+const adminOnly = authorize('admin');
 
 // Departments
 router.route('/departments')
   .get(protect, getDepartments)
-  .post(protect, createDepartment);
+  .post(protect, adminOnly, createDepartment);
 
 router.route('/departments/:id')
-  .put(protect, updateDepartment)
-  .delete(protect, deleteDepartment);
+  .put(protect, adminOnly, updateDepartment)
+  .delete(protect, adminOnly, deleteDepartment);
 
 // Programs
 router.route('/programs')
   .get(protect, getPrograms)
-  .post(protect, createProgram);
+  .post(protect, adminOnly, createProgram);
 
 router.route('/programs/:id')
-  .put(protect, updateProgram)
-  .delete(protect, deleteProgram);
+  .put(protect, adminOnly, updateProgram)
+  .delete(protect, adminOnly, deleteProgram);
 
 // Semesters
 router.route('/semesters')
   .get(protect, getSemesters)
-  .post(protect, createSemester);
+  .post(protect, adminOnly, createSemester);
 
 router.route('/semesters/:id')
-  .put(protect, updateSemester)
-  .delete(protect, deleteSemester);
+  .put(protect, adminOnly, updateSemester)
+  .delete(protect, adminOnly, deleteSemester);
 
 // Sessions
 router.route('/sessions')
   .get(protect, getSessions)
-  .post(protect, createSession);
+  .post(protect, adminOnly, createSession);
 
 router.route('/sessions/:id')
-  .put(protect, updateSession)
-  .delete(protect, deleteSession);
+  .put(protect, adminOnly, updateSession)
+  .delete(protect, adminOnly, deleteSession);
 
 module.exports = router;

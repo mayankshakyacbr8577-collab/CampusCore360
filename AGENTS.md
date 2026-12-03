@@ -1,6 +1,6 @@
 # CampusCore360 – Agent Guide & Source of Truth
 
-**Last Updated:** December 3, 2026
+**Last Updated:** December 4, 2026
 **Project:** CampusCore360 – Intelligent Campus ERP (MERN major project)
 
 This file is the single source of truth for development sessions. Update it after every completed module.
@@ -52,7 +52,9 @@ Backend/
 ├── models/                 # 12 Mongoose models (see §7)
 ├── controllers/            # 11 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports, dashboard, settings)
 ├── routes/                 # authRoutes.js, studentRoutes.js, dashboard.js, settings.js + one file per module
-├── services/ utils/ validators/  # EMPTY – reserved for future use
+├── services/ validators/  # EMPTY – reserved
+├── utils/roleAccess.js    # RBAC helpers: getLinkedStudent/getLinkedFaculty/getFacultyCourseIds/facultyOwnsCourse/linkUserByEmail
+├── seed-rbac-test.js      # RBAC test seed (test users rbac.*@test.com / Test@123)
 └── .env                    # PORT, MONGO_URI, JWT_SECRET (never commit)
 ```
 
@@ -62,12 +64,14 @@ Frontend/src/
 ├── main.jsx, App.jsx       # Routes; / → /login; ERPLayout wraps all ERP pages
 ├── App.css, index.css      # Global + ERP styles
 ├── components/
-│   ├── layout/ERPLayout.jsx    # Sidebar + topbar shell
-│   └── ProtectedRoute.jsx      # Auth guard for ERP routes
+│   ├── layout/ERPLayout.jsx    # Sidebar + topbar shell; menu filtered by user.role
+│   ├── ProtectedRoute.jsx      # Auth guard for ERP routes
+│   └── RoleRoute.jsx           # Auth + optional role restriction (roles prop)
 ├── context/AuthContext.jsx     # Session state, login/logout, updateUser
 ├── pages/
-│   ├── Login.jsx           # Login page (API-wired)
-│   ├── Dashboard.jsx       # API-wired dashboard
+│   ├── Login.jsx           # Login page (API-wired, indigo/gold theme)
+│   ├── Dashboard.jsx       # Staff dashboard (API-wired); students get StudentDashboard
+│   ├── student/            # Student portal: StudentDashboard.jsx, MyAttendance.jsx, MyResults.jsx (+ student.css)
 │   ├── ModulePage.jsx      # Unused generic placeholder
 │   ├── students/students.jsx (+ .css)
 │   ├── faculty/faculty.jsx (+ .css)
@@ -89,7 +93,9 @@ Frontend/src/
 - ✅ `services/authService.js` + `context/AuthContext.jsx` (session validation via `/me`, `updateUser`) + `components/ProtectedRoute.jsx` wired in `App.jsx`.
 - ✅ `ERPLayout.jsx` logout clears session; topbar shows real user name/role.
 - ✅ Dashboard shows live stats/attendance/exams/activity from `/api/dashboard/stats`.
-- ✅ Settings page: profile, system, preferences, password — all API-wired.
+- ✅ Settings page: profile, system (admin-only tab), preferences, password — all API-wired.
+- ✅ **Role-based UI**: `RoleRoute` guards routes per role; `ERPLayout` sidebar filters menu items by `user.role`; CRUD pages hide Add/Edit/Delete buttons for non-admin (`canManage`); faculty course dropdowns filtered to assigned courses; Reports hides Student tab + CSV export for faculty; Settings hides System tab for non-admin.
+- Student portal pages: `StudentDashboard` (personal stats via `/api/dashboard/student`), `MyAttendance` (`/api/attendance/me`), `MyResults` (`/api/results/me`).
 - All pages have loading/error states; no module page relies on dummy data anymore.
 
 ## 6. Current Backend Status
@@ -100,20 +106,26 @@ Frontend/src/
 - `middleware/auth.js`: `protect` (JWT verify + user lookup + isActive), `authorize(...roles)`, `optionalProtect` all work.
 - `middleware/errorHandler.js` is registered as the last middleware in `server.js` — errors return consistent `{success:false, message}` JSON.
 - New in Settings module: `PUT /api/settings/password` (bcrypt verify), `PUT /api/settings/system` admin-only via `authorize('admin')`.
+- ✅ **RBAC COMPLETE (2026-12-04)** — `authorize()` now enforced on ALL module routes; `utils/roleAccess.js` resolves User→Student/Faculty links (`userId` ref primary, email fallback + lazy migration) and faculty course scope (`Course.faculty` ref).
+
+### RBAC permission summary (enforced server-side)
+- **admin**: full CRUD everywhere + all reports + CSV + system settings.
+- **faculty**: read students/faculty/academics/courses; write ONLY within assigned courses (`Course.faculty` = linked Faculty doc) — attendance mark/update/delete, exam create/update/delete, result entry/update/delete, attendance+exam reports (auto-scoped to own courses). `/api/reports/students` is admin-only.
+- **student**: own data only — `GET /api/students/me`, `/api/attendance/me`, `/api/results/me`, `/api/dashboard/student`; `/api/attendance/student/:id` and `/api/results/student/:id` reject other students' IDs (403); all staff endpoints 403; academics/courses/exams read-only.
 
 ### Known backend issues
 - Inconsistent response shapes: studentController uses `{students}` / `{student}`; other controllers use `{data}` / `{count}`.
-- Role `authorize` enforced on: student routes, `PUT /api/settings/system`. Other module routes still allow any authenticated role to mutate.
-- `services/`, `utils/`, `validators/` folders are empty.
+- `services/`, `validators/` folders are empty.
 - JWT_SECRET in `.env` is a weak placeholder — fine for dev, must change for deployment.
 - CORS allows all origins — acceptable for dev.
+- SRS "Management" role not implemented (User.role enum: admin|faculty|student only).
 
 ## 7. Database Status
 
 **~100% — MongoDB connects and persists; all models exist and are in use.**
 
 Models (all in `Backend/models/`):
-`User` (name,email,password,role[admin|faculty|student],isActive,phone,department,avatar,preferences{theme,notifications,emailAlerts,twoFactorAuth,sessionTimeout,dateFormat,timeFormat}), `Student` (studentId,email unique; course,year:Number,department,attendance,status['Active'|'Inactive']), `Faculty` (facultyId,email unique; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course; markedBy→User; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status Scheduled|Completed|Cancelled), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique), `SystemSettings` (singleton: institution name/code/address/contact/academicYear/timezone/language).
+`User` (name,email,password,role[admin|faculty|student],isActive,phone,department,avatar,preferences{theme,notifications,emailAlerts,twoFactorAuth,sessionTimeout,dateFormat,timeFormat}), `Student` (studentId,email unique; **userId→User** link; course,year:Number,department,attendance,status['Active'|'Inactive']), `Faculty` (facultyId,email unique; **userId→User** link; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course; markedBy→User; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status Scheduled|Completed|Cancelled), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique), `SystemSettings` (singleton: institution name/code/address/contact/academicYear/timezone/language).
 
 - Verified: documents persist and are returned correctly.
 - Convention: entity `status` fields use `'Active'/'Inactive'` (Student unified during Module 3). `Student.year` stores Number 1-4; frontend maps to "Nth Year" labels.
@@ -153,6 +165,7 @@ Models (all in `Backend/models/`):
 | 9 | Results | Aggregated in Examinations page (live) | Complete CRUD + auto grade | Working | Working | **COMPLETE** |
 | 10 | Reports | Complete (3 tabs, real data + CSV export) | Complete (3 endpoints + tweaks) | Working | Working | **COMPLETE** |
 | 11 | Settings | Complete (4 tabs API-wired) | Complete (profile/preferences/password/system) | Working | Working | **COMPLETE** |
+| 12 | Role-Based Access Control | Complete (role menus, route guards, read-only modes, student portal) | Complete (authorize everywhere + own-course/own-data scoping) | Working (userId links) | Working (curl-verified ×3 roles) | **COMPLETE** |
 
 ## 10. Completed Features
 
@@ -180,23 +193,23 @@ Models (all in `Backend/models/`):
 
 ## 11. Partially Completed Features
 
-- Role-based authorization beyond students/settings-system (other module routes still allow any authenticated role to mutate)
 - Response-shape inconsistency across controllers (`{students}`/`{student}` vs `{data}`/`{count}`)
+- Faculty course dropdowns filtered client-side via `getMyFaculty`; backend enforces scope regardless
 
 ## 12. Pending Features
 
-- Add `authorize` roles to remaining module routes (faculty/academics/courses/attendance/examinations/results/reports)
 - Normalize response shapes to `{success, count?, data}`
 - Avatar upload endpoint + UI (profile avatar currently letter-only)
 - Real two-factor authentication (currently a stored preference flag only)
-- Results dedicated UI page (if SRS requires — currently aggregated inside Examinations)
+- "Management" role from SRS (dashboards/reports view-only) — not in User.role enum yet
+- Faculty↔Student enrollment model (currently Student.course is a free-text string, not a Course ref)
 - AI features (only after core ERP done)
 - Deployment, strong JWT_SECRET, CORS restriction, input validation layer
 
 ## 13. Known Issues
 
 1. Mixed response shapes (`{students}`/`{student}` vs `{data}`/`{count}`) across controllers — frontend already handles both, but normalize eventually.
-2. Most module routes lack `authorize` role checks — any authenticated user (incl. students) can mutate faculty/courses/attendance/exams/results/reports.
+2. ~~Most module routes lack `authorize` role checks~~ ✅ FIXED (RBAC module, 2026-12-04).
 3. `faculty.js` route may still have a stray `console.log` (unverified).
 4. JWT_SECRET in `.env` is a weak placeholder — must change for deployment; CORS allows all origins.
 5. 2FA toggle in Settings stores a preference only — no actual second-factor flow.
@@ -213,15 +226,17 @@ Remaining:
 
 ## 15. Current Active Module
 
-**Module 11 – Settings: COMPLETE (2026-12-03).**
+**Module 12 – Role-Based Access Control: COMPLETE (2026-12-04).**
 
-Done: extended `User` model (phone, department, avatar, `preferences` subdoc); new `SystemSettings` singleton model; `controllers/settingsController.js` + `routes/settings.js` mounted at `/api/settings` — `GET/PUT /profile`, `PUT /preferences`, `PUT /password` (bcrypt current-password verify, min 6 chars), `GET /system` (auto-creates defaults), `PUT /system` (`authorize('admin')`). Created `services/settingsService.js`; rewrote `settings.jsx` — all 4 tabs API-wired, theme/date/time format mappings, role labels, `.settings-message` success/error banners, `AuthContext.updateUser` added so profile name/email syncs to topbar. Avatar upload disabled (no upload endpoint).
+Done: `userId` ref added to Student & Faculty models (email fallback + lazy link migration, no data loss); `utils/roleAccess.js` helpers; `authorize()` applied to every module route; controller-level scoping — faculty limited to `Course.faculty`-assigned courses (attendance mark/view/update/delete, exams CRUD, results entry/update/delete, attendance+exam reports auto-scoped), students locked to own records (`/me` endpoints + ID checks on `/student/:id`), `/api/reports/students` + `/api/dashboard/stats` admin/faculty only, new `/api/dashboard/student` personal stats. Frontend: `RoleRoute` component, role-filtered sidebar, per-page `canManage` read-only modes, faculty course dropdowns filtered via `getMyFaculty`, Reports admin-only student tab + CSV, Settings admin-only System tab, new student portal (`StudentDashboard`, `MyAttendance`, `MyResults` + `student.css`). Login page redesigned (indigo/violet + gold theme, email input fix).
 
-Verified: curl-tested profile update, preferences update, system GET (auto-create), password change (wrong→401, correct→200 + re-login works), non-admin system PUT→403. Test data cleaned up.
+Verified: curl-tested all 3 roles — admin full access; faculty 403 on students-write/faculty-write/course-write/reports-students + scoped reads; student 403 on all staff endpoints + own-data only + other-student-ID 403. `npm run build` passes.
+
+Test seed: `Backend/seed-rbac-test.js` creates `rbac.admin|faculty|student@test.com` (password `Test@123`) with linked Student/Faculty/Course/Exam/Attendance/Result records for RBAC testing.
 
 ## 16. Current Next Task
 
-**All 11 modules COMPLETE.** Remaining backlog: role `authorize` cleanup on module routes (only student + settings/system enforce roles), response-shape normalization (`{students}` vs `{data}`), avatar upload, real 2FA implementation (currently a stored preference flag only), JWT_SECRET hardening + CORS restriction for deployment, final integration & testing pass.
+**All 12 modules COMPLETE.** Remaining backlog: response-shape normalization (`{students}` vs `{data}`), avatar upload, real 2FA, "Management" role (SRS), student↔course enrollment model, JWT_SECRET hardening + CORS restriction, final integration & testing pass, then AI features.
 
 ## 17. Testing Requirements
 

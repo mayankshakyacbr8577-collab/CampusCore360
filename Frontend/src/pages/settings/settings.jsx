@@ -34,6 +34,7 @@ const DEFAULT_PREFERENCES = {
 
 function Settings() {
   const { user, updateUser } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [activeTab, setActiveTab] = useState("profile");
 
   const [loading, setLoading] = useState(true);
@@ -223,12 +224,14 @@ function Settings() {
         >
           Profile
         </button>
-        <button
-          className={`settings-tab ${activeTab === "system" ? "active" : ""}`}
-          onClick={() => setActiveTab("system")}
-        >
-          System
-        </button>
+        {isAdmin && (
+          <button
+            className={`settings-tab ${activeTab === "system" ? "active" : ""}`}
+            onClick={() => setActiveTab("system")}
+          >
+            System
+          </button>
+        )}
         <button
           className={`settings-tab ${activeTab === "preferences" ? "active" : ""}`}
           onClick={() => setActiveTab("preferences")}

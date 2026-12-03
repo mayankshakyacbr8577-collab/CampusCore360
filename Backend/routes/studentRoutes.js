@@ -3,6 +3,7 @@ const express = require("express");
 const {
   getStudents,
   getStudentById,
+  getMyStudent,
   createStudent,
   updateStudent,
   deleteStudent,
@@ -17,6 +18,9 @@ router.use(protect);
 
 // Get all students
 router.get("/", authorize("admin", "faculty"), getStudents);
+
+// Get own linked student profile (any authenticated role; students get self only)
+router.get("/me", getMyStudent);
 
 // Get single student
 router.get("/:id", authorize("admin", "faculty"), getStudentById);

@@ -23,6 +23,14 @@ const studentSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Links this academic record to a login account (User.role = 'student')
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+
     phone: {
       type: String,
       trim: true,

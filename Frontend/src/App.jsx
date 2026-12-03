@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import Login from "./pages/Login";
-import ProtectedRoute from "./components/ProtectedRoute";
+import RoleRoute from "./components/RoleRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ERPLayout from "./components/layout/ERPLayout";
 import Dashboard from "./pages/Dashboard";
@@ -13,6 +13,9 @@ import Attendance from "./pages/attendance/attendance";
 import Examinations from "./pages/examinations/examinations";
 import Reports from "./pages/reports/reports";
 import Settings from "./pages/settings/settings";
+import StudentDashboard from "./pages/student/StudentDashboard";
+import MyAttendance from "./pages/student/MyAttendance";
+import MyResults from "./pages/student/MyResults";
 
 // Redirect logged-in users away from /login
 function LoginRoute() {
@@ -29,6 +32,12 @@ function LoginRoute() {
   return <Login />;
 }
 
+// Students get a personal dashboard; staff get the institutional one
+function DashboardRoute() {
+  const { user } = useAuth();
+  return user?.role === "student" ? <StudentDashboard /> : <Dashboard />;
+}
+
 // ================= APP =================
 
 function App() {
@@ -40,16 +49,30 @@ function App() {
           <Route path="/login" element={<LoginRoute />} />
 
           {/* Protected Routes with ERPLayout */}
-          <Route element={<ProtectedRoute />}>
+          <Route element={<RoleRoute />}>
             <Route element={<ERPLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/students" element={<Students />} />
-              <Route path="/faculty" element={<Faculty />} />
-              <Route path="/academics" element={<Academics />} />
+              <Route path="/dashboard" element={<DashboardRoute />} />
+
+              {/* Staff-only modules */}
+              <Route element={<RoleRoute roles={["admin", "faculty"]} />}>
+                <Route path="/students" element={<Students />} />
+                <Route path="/faculty" element={<Faculty />} />
+                <Route path="/academics" element={<Academics />} />
+                <Route path="/attendance" element={<Attendance />} />
+                <Route path="/examinations" element={<Examinations />} />
+                <Route path="/reports" element={<Reports />} />
+              </Route>
+
+              {/* Course catalog – all roles (read-only enforced per page) */}
               <Route path="/courses" element={<Courses />} />
-              <Route path="/attendance" element={<Attendance />} />
-              <Route path="/examinations" element={<Examinations />} />
-              <Route path="/reports" element={<Reports />} />
+
+              {/* Student self-service */}
+              <Route element={<RoleRoute roles={["student"]} />}>
+                <Route path="/my-attendance" element={<MyAttendance />} />
+                <Route path="/my-results" element={<MyResults />} />
+              </Route>
+
+              {/* Settings – all roles */}
               <Route path="/settings" element={<Settings />} />
             </Route>
           </Route>

@@ -1,4 +1,5 @@
 const Student = require("../models/Student");
+const { getLinkedStudent, linkUserByEmail } = require("../utils/roleAccess");
 
 // ===============================
 // Get all students
@@ -49,6 +50,33 @@ const getStudentById = async (req, res) => {
 };
 
 // ===============================
+// Get own linked student profile
+// ===============================
+const getMyStudent = async (req, res) => {
+  try {
+    const student = await getLinkedStudent(req.user);
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "No student record is linked to your account",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      student,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch student profile",
+      error: error.message,
+    });
+  }
+};
+
+// ===============================
 // Create student
 // ===============================
 const createStudent = async (req, res) => {
@@ -61,7 +89,8 @@ const createStudent = async (req, res) => {
       data.studentId = `STU${String(count + 1).padStart(3, "0")}`;
     }
 
-    const student = await Student.create(data);
+    let student = await Student.create(data);
+    student = await linkUserByEmail(Student, student);
 
     res.status(201).json({
       success: true,
@@ -154,6 +183,7 @@ const deleteStudent = async (req, res) => {
 module.exports = {
   getStudents,
   getStudentById,
+  getMyStudent,
   createStudent,
   updateStudent,
   deleteStudent,

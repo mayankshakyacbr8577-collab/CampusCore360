@@ -2,6 +2,7 @@ const Student = require('../models/Student');
 const Attendance = require('../models/Attendance');
 const Result = require('../models/Result');
 const Course = require('../models/Course');
+const { getFacultyCourseIds } = require('../utils/roleAccess');
 
 // @desc    Get student performance report
 // @route   GET /api/reports/students
@@ -102,6 +103,16 @@ const getAttendanceReports = async (req, res) => {
       };
     }
 
+    // Faculty reports are restricted to their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      // A specifically requested course must be one of theirs
+      if (course && !courseIds.includes(course.toString())) {
+        return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
+      }
+      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+    }
+
     const attendanceRecords = await Attendance.find(query)
       .populate('student', 'name studentId course year')
       .populate('course', 'courseCode name')
@@ -168,6 +179,15 @@ const getExaminationReports = async (req, res) => {
 
     if (course) {
       query.course = course;
+    }
+
+    // Faculty reports are restricted to their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      if (course && !courseIds.includes(course.toString())) {
+        return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
+      }
+      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
     }
 
     const results = await Result.find(query)

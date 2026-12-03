@@ -19,6 +19,13 @@ const facultySchema = new mongoose.Schema({
     lowercase: true,
     trim: true
   },
+  // Links this faculty record to a login account (User.role = 'faculty')
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    index: true
+  },
   phone: {
     type: String,
     default: ''

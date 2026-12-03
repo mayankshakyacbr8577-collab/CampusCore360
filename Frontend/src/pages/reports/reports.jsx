@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getStudentReports,
   getAttendanceReports,
@@ -44,7 +45,9 @@ const downloadCsv = (filename, headers, rows) => {
 };
 
 function Reports() {
-  const [activeTab, setActiveTab] = useState("students");
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const [activeTab, setActiveTab] = useState(isAdmin ? "students" : "attendance");
 
   const [studentReports, setStudentReports] = useState([]);
   const [attendanceReports, setAttendanceReports] = useState([]);
@@ -61,8 +64,9 @@ function Reports() {
     setLoading(true);
     setError("");
     try {
+      // Institution-wide student report is admin-only; faculty get scoped attendance/exam reports
       const [studentsRes, attendanceRes, examsRes] = await Promise.all([
-        getStudentReports(),
+        isAdmin ? getStudentReports() : Promise.resolve({ data: [] }),
         getAttendanceReports(),
         getExaminationReports(),
       ]);
@@ -163,7 +167,7 @@ function Reports() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     loadAll();
@@ -264,12 +268,14 @@ function Reports() {
 
       {/* TABS */}
       <div className="reports-tabs">
-        <button
-          className={`reports-tab ${activeTab === "students" ? "active" : ""}`}
-          onClick={() => setActiveTab("students")}
-        >
-          Student Reports
-        </button>
+        {isAdmin && (
+          <button
+            className={`reports-tab ${activeTab === "students" ? "active" : ""}`}
+            onClick={() => setActiveTab("students")}
+          >
+            Student Reports
+          </button>
+        )}
         <button
           className={`reports-tab ${activeTab === "attendance" ? "active" : ""}`}
           onClick={() => setActiveTab("attendance")}
@@ -289,9 +295,11 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Student Performance Reports</h2>
-            <button className="reports-export-btn" onClick={exportStudents}>
-              📥 Export CSV
-            </button>
+            {isAdmin && (
+              <button className="reports-export-btn" onClick={exportStudents}>
+                📥 Export CSV
+              </button>
+            )}
           </div>
 
           <div className="reports-toolbar">
@@ -410,9 +418,11 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Attendance Reports</h2>
-            <button className="reports-export-btn" onClick={exportAttendance}>
-              📥 Export CSV
-            </button>
+            {isAdmin && (
+              <button className="reports-export-btn" onClick={exportAttendance}>
+                📥 Export CSV
+              </button>
+            )}
           </div>
 
           <div className="reports-toolbar">
@@ -527,9 +537,11 @@ function Reports() {
         <div className="reports-content">
           <div className="reports-section-header">
             <h2>Examination Reports</h2>
-            <button className="reports-export-btn" onClick={exportExams}>
-              📥 Export CSV
-            </button>
+            {isAdmin && (
+              <button className="reports-export-btn" onClick={exportExams}>
+                📥 Export CSV
+              </button>
+            )}
           </div>
 
           <div className="reports-toolbar">

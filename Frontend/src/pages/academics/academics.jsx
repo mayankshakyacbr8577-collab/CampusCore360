@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../../context/AuthContext";
 import {
   getDepartments,
   createDepartment,
@@ -75,6 +76,8 @@ const emptySemester = { name: "", number: "", programId: "", status: "Active" };
 const emptySession = { name: "", startDate: "", endDate: "", status: "Active" };
 
 function Academics() {
+  const { user } = useAuth();
+  const canManage = user?.role === "admin";
   const [activeTab, setActiveTab] = useState("departments");
 
   const [departments, setDepartments] = useState([]);
@@ -432,12 +435,14 @@ function Academics() {
         <div className="academics-content">
           <div className="academics-section-header">
             <h2>Departments</h2>
-            <button
-              className="academics-add-btn"
-              onClick={() => setShowDepartmentForm(true)}
-            >
-              ＋ Add Department
-            </button>
+            {canManage && (
+              <button
+                className="academics-add-btn"
+                onClick={() => setShowDepartmentForm(true)}
+              >
+                ＋ Add Department
+              </button>
+            )}
           </div>
 
           {showDepartmentForm && (
@@ -543,10 +548,12 @@ function Academics() {
                       </span>
                     </td>
                     <td>
-                      <div className="action-buttons">
-                        <button onClick={() => setEditingDepartment(dept)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(dept); setDeleteType("department"); }}>🗑</button>
-                      </div>
+                      {canManage && (
+                        <div className="action-buttons">
+                          <button onClick={() => setEditingDepartment(dept)}>✏</button>
+                          <button onClick={() => { setDeleteConfirmation(dept); setDeleteType("department"); }}>🗑</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -575,12 +582,14 @@ function Academics() {
         <div className="academics-content">
           <div className="academics-section-header">
             <h2>Programs</h2>
-            <button
-              className="academics-add-btn"
-              onClick={() => setShowProgramForm(true)}
-            >
-              ＋ Add Program
-            </button>
+            {canManage && (
+              <button
+                className="academics-add-btn"
+                onClick={() => setShowProgramForm(true)}
+              >
+                ＋ Add Program
+              </button>
+            )}
           </div>
 
           {showProgramForm && (
@@ -708,10 +717,12 @@ function Academics() {
                       </span>
                     </td>
                     <td>
-                      <div className="action-buttons">
-                        <button onClick={() => setEditingProgram(prog)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(prog); setDeleteType("program"); }}>🗑</button>
-                      </div>
+                      {canManage && (
+                        <div className="action-buttons">
+                          <button onClick={() => setEditingProgram(prog)}>✏</button>
+                          <button onClick={() => { setDeleteConfirmation(prog); setDeleteType("program"); }}>🗑</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -740,12 +751,14 @@ function Academics() {
         <div className="academics-content">
           <div className="academics-section-header">
             <h2>Semesters</h2>
-            <button
-              className="academics-add-btn"
-              onClick={() => setShowSemesterForm(true)}
-            >
-              ＋ Add Semester
-            </button>
+            {canManage && (
+              <button
+                className="academics-add-btn"
+                onClick={() => setShowSemesterForm(true)}
+              >
+                ＋ Add Semester
+              </button>
+            )}
           </div>
 
           {showSemesterForm && (
@@ -861,10 +874,12 @@ function Academics() {
                       </span>
                     </td>
                     <td>
-                      <div className="action-buttons">
-                        <button onClick={() => setEditingSemester(sem)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(sem); setDeleteType("semester"); }}>🗑</button>
-                      </div>
+                      {canManage && (
+                        <div className="action-buttons">
+                          <button onClick={() => setEditingSemester(sem)}>✏</button>
+                          <button onClick={() => { setDeleteConfirmation(sem); setDeleteType("semester"); }}>🗑</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -893,12 +908,14 @@ function Academics() {
         <div className="academics-content">
           <div className="academics-section-header">
             <h2>Academic Sessions</h2>
-            <button
-              className="academics-add-btn"
-              onClick={() => setShowSessionForm(true)}
-            >
-              ＋ Add Session
-            </button>
+            {canManage && (
+              <button
+                className="academics-add-btn"
+                onClick={() => setShowSessionForm(true)}
+              >
+                ＋ Add Session
+              </button>
+            )}
           </div>
 
           {showSessionForm && (
@@ -1006,10 +1023,12 @@ function Academics() {
                       </span>
                     </td>
                     <td>
-                      <div className="action-buttons">
-                        <button onClick={() => setEditingSession(sess)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(sess); setDeleteType("session"); }}>🗑</button>
-                      </div>
+                      {canManage && (
+                        <div className="action-buttons">
+                          <button onClick={() => setEditingSession(sess)}>✏</button>
+                          <button onClick={() => { setDeleteConfirmation(sess); setDeleteType("session"); }}>🗑</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -1,6 +1,34 @@
 const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
+const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
+
+// Build per-course attendance summary from records
+const buildCourseSummary = (attendance) => {
+  const courseStats = {};
+  attendance.forEach(record => {
+    const courseId = record.course._id.toString();
+    if (!courseStats[courseId]) {
+      courseStats[courseId] = {
+        course: record.course,
+        total: 0,
+        present: 0
+      };
+    }
+    courseStats[courseId].total++;
+    if (record.status === 'Present') {
+      courseStats[courseId].present++;
+    }
+  });
+
+  return Object.values(courseStats).map(stat => ({
+    course: stat.course,
+    total: stat.total,
+    present: stat.present,
+    absent: stat.total - stat.present,
+    percentage: stat.total > 0 ? ((stat.present / stat.total) * 100).toFixed(2) : 0
+  }));
+};
 
 // @desc    Get all attendance records
 // @route   GET /api/attendance
@@ -23,6 +51,12 @@ const getAttendance = async (req, res) => {
       query.student = student;
     }
 
+    // Faculty can only see records of their assigned courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+    }
+
     const attendance = await Attendance.find(query)
       .populate('student', 'name studentId email course year')
       .populate('course', 'courseCode name')
@@ -39,39 +73,54 @@ const getAttendance = async (req, res) => {
   }
 };
 
+// @desc    Get own attendance (student self-service)
+// @route   GET /api/attendance/me
+// @access  Private
+const getMyAttendance = async (req, res) => {
+  try {
+    const student = await getLinkedStudent(req.user);
+
+    if (!student) {
+      return res.status(404).json({ message: 'No student record is linked to your account' });
+    }
+
+    req.params.studentId = student._id.toString();
+    return getStudentAttendance(req, res);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Get attendance for a specific student
 // @route   GET /api/attendance/student/:studentId
-// @access  Private
+// @access  Private (students: own record only; faculty: own courses only)
 const getStudentAttendance = async (req, res) => {
   try {
-    const attendance = await Attendance.find({ student: req.params.studentId })
+    let studentId = req.params.studentId;
+
+    // Students can only ever view their own attendance
+    if (req.user.role === 'student') {
+      const own = await getLinkedStudent(req.user);
+      if (!own) {
+        return res.status(404).json({ message: 'No student record is linked to your account' });
+      }
+      if (studentId !== own._id.toString()) {
+        return res.status(403).json({ message: 'You can only view your own attendance' });
+      }
+      studentId = own._id.toString();
+    }
+
+    let attendance = await Attendance.find({ student: studentId })
       .populate('course', 'courseCode name')
       .sort({ date: -1 });
 
-    // Calculate attendance percentage per course
-    const courseStats = {};
-    attendance.forEach(record => {
-      const courseId = record.course._id.toString();
-      if (!courseStats[courseId]) {
-        courseStats[courseId] = {
-          course: record.course,
-          total: 0,
-          present: 0
-        };
-      }
-      courseStats[courseId].total++;
-      if (record.status === 'Present') {
-        courseStats[courseId].present++;
-      }
-    });
+    // Faculty: restrict to students' records in their own courses
+    if (req.user.role === 'faculty') {
+      const courseIds = await getFacultyCourseIds(req.user);
+      attendance = attendance.filter(a => courseIds.includes(a.course._id.toString()));
+    }
 
-    const summary = Object.values(courseStats).map(stat => ({
-      course: stat.course,
-      total: stat.total,
-      present: stat.present,
-      absent: stat.total - stat.present,
-      percentage: stat.total > 0 ? ((stat.present / stat.total) * 100).toFixed(2) : 0
-    }));
+    const summary = buildCourseSummary(attendance);
 
     res.status(200).json({
       success: true,
@@ -88,6 +137,11 @@ const getStudentAttendance = async (req, res) => {
 // @access  Private
 const getCourseAttendance = async (req, res) => {
   try {
+    // Faculty may only view rosters of their own courses
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, req.params.courseId))) {
+      return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
+    }
+
     const { date } = req.query;
     let query = { course: req.params.courseId };
 
@@ -116,6 +170,11 @@ const markAttendance = async (req, res) => {
   try {
     const { course, date, attendanceData } = req.body;
     const markedBy = req.user._id;
+
+    // Faculty may only mark attendance for their assigned courses
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, course))) {
+      return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
+    }
 
     if (!course || !date || !Array.isArray(attendanceData) || attendanceData.length === 0) {
       return res.status(400).json({ message: 'course, date and attendanceData are required' });
@@ -164,6 +223,15 @@ const markAttendance = async (req, res) => {
 // @access  Private
 const updateAttendance = async (req, res) => {
   try {
+    const existing = await Attendance.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ message: 'Attendance record not found' });
+    }
+
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, existing.course))) {
+      return res.status(403).json({ message: 'Access denied. This record belongs to a course not assigned to you.' });
+    }
+
     const attendance = await Attendance.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true
@@ -193,6 +261,10 @@ const deleteAttendance = async (req, res) => {
       return res.status(404).json({ message: 'Attendance record not found' });
     }
 
+    if (req.user.role === 'faculty' && !(await facultyOwnsCourse(req.user, attendance.course))) {
+      return res.status(403).json({ message: 'Access denied. This record belongs to a course not assigned to you.' });
+    }
+
     await attendance.deleteOne();
 
     res.status(200).json({
@@ -206,6 +278,7 @@ const deleteAttendance = async (req, res) => {
 
 module.exports = {
   getAttendance,
+  getMyAttendance,
   getStudentAttendance,
   getCourseAttendance,
   markAttendance,

@@ -28,8 +28,9 @@ body {
   justify-content: space-between;
 
   background:
-    radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.25), transparent 35%),
-    linear-gradient(145deg, #0f2f75, #1d4ed8);
+    radial-gradient(circle at 15% 20%, rgba(230, 192, 120, 0.16), transparent 35%),
+    radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.35), transparent 40%),
+    linear-gradient(145deg, #0b1020, #1e1b4b 55%, #312e81);
 
   color: white;
 }
@@ -67,6 +68,7 @@ body {
 
 .brand-content h1 span {
   font-weight: 400;
+  color: #e6c178;
 }
 
 .brand-tagline {
@@ -178,8 +180,8 @@ body {
 
   border-radius: 20px;
 
-  background: #eff6ff;
-  color: #2563eb;
+  background: #f7f0dd;
+  color: #8a6d3b;
 
   font-size: 12px;
   font-weight: 700;
@@ -221,21 +223,6 @@ body {
   position: relative;
 }
 
-.input-icon {
-  position: absolute;
-
-  left: 15px;
-  top: 50%;
-
-  transform: translateY(-50%);
-
-  color: #64748b;
-
-  font-size: 17px;
-
-  pointer-events: none;
-}
-
 .input-wrapper input {
   width: 100%;
 
@@ -245,7 +232,7 @@ body {
 
   border-radius: 10px;
 
-  padding: 0 15px 0 43px;
+  padding: 0 15px;
 
   font-size: 14px;
 
@@ -256,13 +243,17 @@ body {
   transition: 0.2s ease;
 }
 
+.input-wrapper input.has-toggle {
+  padding-right: 75px;
+}
+
 .input-wrapper input:focus {
-  border-color: #2563eb;
+  border-color: #4f46e5;
 
   background: white;
 
   box-shadow:
-    0 0 0 4px rgba(37, 99, 235, 0.10);
+    0 0 0 4px rgba(79, 70, 229, 0.10);
 }
 
 .input-wrapper input::placeholder {
@@ -284,7 +275,7 @@ body {
 
   background: transparent;
 
-  color: #2563eb;
+  color: #4f46e5;
 
   font-size: 12px;
 
@@ -343,7 +334,7 @@ body {
   width: 15px;
   height: 15px;
 
-  accent-color: #2563eb;
+  accent-color: #4f46e5;
 }
 
 .forgot-password {
@@ -351,7 +342,7 @@ body {
 
   background: none;
 
-  color: #2563eb;
+  color: #4f46e5;
 
   font-size: 13px;
 
@@ -374,7 +365,7 @@ body {
 
   border-radius: 10px;
 
-  background: #2563eb;
+  background: linear-gradient(135deg, #4f46e5, #6d28d9);
 
   color: white;
 
@@ -396,12 +387,12 @@ body {
 }
 
 .login-btn:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #4338ca, #5b21b6);
 
   transform: translateY(-1px);
 
   box-shadow:
-    0 8px 20px rgba(37, 99, 235, 0.25);
+    0 8px 22px rgba(79, 70, 229, 0.35);
 }
 
 .login-btn:active {
@@ -616,7 +607,7 @@ body {
 
     border-radius: 12px;
 
-    background: #2563eb;
+    background: linear-gradient(135deg, #4f46e5, #6d28d9);
 
     color: white;
 
@@ -630,6 +621,7 @@ body {
 
   .mobile-brand h2 span {
     font-weight: 400;
+    color: #6d28d9;
   }
 
   .mobile-brand p {

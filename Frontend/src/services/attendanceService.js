@@ -19,6 +19,12 @@ export const getAttendance = async (params = {}) => {
   return response.data;
 };
 
+// Get own attendance (student self-service)
+export const getMyAttendance = async () => {
+  const response = await axios.get(`${API_URL}/me`, getConfig());
+  return response.data;
+};
+
 // Get attendance summary for a student
 export const getStudentAttendance = async (studentId) => {
   const response = await axios.get(`${API_URL}/student/${studentId}`, getConfig());

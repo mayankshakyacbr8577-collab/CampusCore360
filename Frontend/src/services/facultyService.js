@@ -19,6 +19,12 @@ export const getFaculty = async (params = {}) => {
   return response.data;
 };
 
+// Get own linked faculty profile
+export const getMyFaculty = async () => {
+  const response = await axios.get(`${API_URL}/me`, getConfig());
+  return response.data;
+};
+
 // Get single faculty member
 export const getFacultyById = async (id) => {
   const response = await axios.get(`${API_URL}/${id}`, getConfig());

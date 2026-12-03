@@ -7,15 +7,16 @@ const {
   updateCourse,
   deleteCourse
 } = require('../controllers/courseController');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
+const adminOnly = authorize('admin');
 
 router.route('/')
   .get(protect, getCourses)
-  .post(protect, createCourse);
+  .post(protect, adminOnly, createCourse);
 
 router.route('/:id')
   .get(protect, getCourse)
-  .put(protect, updateCourse)
-  .delete(protect, deleteCourse);
+  .put(protect, adminOnly, updateCourse)
+  .delete(protect, adminOnly, deleteCourse);
 
 module.exports = router;

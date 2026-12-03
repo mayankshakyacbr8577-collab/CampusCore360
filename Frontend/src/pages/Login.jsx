@@ -146,13 +146,13 @@ function Login() {
 
               <div className="input-wrapper">
 
-                <span className="input-icon">
-                  @
-                </span>
-
                 <input
                   id="email"
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
@@ -173,13 +173,11 @@ function Login() {
 
               <div className="input-wrapper">
 
-                <span className="input-icon">
-                  •
-                </span>
-
                 <input
                   id="password"
+                  className="has-toggle"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
