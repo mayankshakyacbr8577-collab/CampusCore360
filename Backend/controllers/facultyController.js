@@ -65,7 +65,15 @@ const getFacultyMember = async (req, res) => {
 // @access  Private
 const createFaculty = async (req, res) => {
   try {
-    const faculty = await Faculty.create(req.body);
+    const data = { ...req.body };
+
+    // Auto-generate facultyId when not provided
+    if (!data.facultyId) {
+      const count = await Faculty.countDocuments();
+      data.facultyId = `FAC${String(count + 1).padStart(3, "0")}`;
+    }
+
+    const faculty = await Faculty.create(data);
 
     res.status(201).json({
       success: true,

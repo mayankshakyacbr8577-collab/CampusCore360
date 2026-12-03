@@ -1,5 +1,62 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  getFaculty,
+  createFaculty,
+  updateFaculty,
+  deleteFaculty,
+} from "../../services/facultyService";
 import "./faculty.css";
+
+const DEPARTMENT_OPTIONS = [
+  "Computer Science",
+  "Electronics",
+  "Mathematics",
+  "Physics",
+  "Chemistry",
+  "Civil",
+  "Mechanical",
+  "Electrical",
+  "Other",
+];
+
+const DESIGNATION_OPTIONS = [
+  "Professor",
+  "Associate Professor",
+  "Assistant Professor",
+  "Lecturer",
+  "HOD",
+];
+
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return isNaN(date) ? "" : date.toISOString().slice(0, 10);
+};
+
+// Map API faculty document to the shape used by the UI
+const mapFaculty = (f) => ({
+  _id: f._id,
+  id: f.facultyId,
+  name: f.name,
+  email: f.email,
+  phone: f.phone || "",
+  department: f.department,
+  designation: f.designation,
+  qualification: f.qualification || "",
+  joiningDate: toDateInput(f.joiningDate),
+  status: f.status || "Active",
+});
+
+const emptyForm = {
+  name: "",
+  email: "",
+  phone: "",
+  department: "Computer Science",
+  designation: "Professor",
+  qualification: "Ph.D",
+  joiningDate: "",
+  status: "Active",
+};
 
 function Faculty() {
   const [search, setSearch] = useState("");
@@ -9,64 +66,31 @@ function Faculty() {
   const [showForm, setShowForm] = useState(false);
   const [editingFaculty, setEditingFaculty] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [faculty, setFaculty] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const [newFaculty, setNewFaculty] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    department: "Computer Science",
-    designation: "Professor",
-    qualification: "Ph.D",
-    joiningDate: "",
-    status: "Active",
-  });
+  const [newFaculty, setNewFaculty] = useState(emptyForm);
 
-  const [faculty, setFaculty] = useState([
-    {
-      id: "FAC001",
-      name: "Dr. Rajesh Kumar",
-      email: "rajesh@campuscore360.com",
-      phone: "+91 98765 43210",
-      department: "Computer Science",
-      designation: "Professor",
-      qualification: "Ph.D",
-      joiningDate: "2020-01-15",
-      status: "Active",
-    },
-    {
-      id: "FAC002",
-      name: "Dr. Priya Sharma",
-      email: "priya@campuscore360.com",
-      phone: "+91 98765 43211",
-      department: "Computer Science",
-      designation: "Associate Professor",
-      qualification: "Ph.D",
-      joiningDate: "2021-03-20",
-      status: "Active",
-    },
-    {
-      id: "FAC003",
-      name: "Prof. Amit Verma",
-      email: "amit@campuscore360.com",
-      phone: "+91 98765 43212",
-      department: "Electronics",
-      designation: "Professor",
-      qualification: "M.Tech",
-      joiningDate: "2019-07-10",
-      status: "Active",
-    },
-    {
-      id: "FAC004",
-      name: "Dr. Neha Gupta",
-      email: "neha@campuscore360.com",
-      phone: "+91 98765 43213",
-      department: "Mathematics",
-      designation: "Assistant Professor",
-      qualification: "Ph.D",
-      joiningDate: "2022-02-01",
-      status: "Inactive",
-    },
-  ]);
+  const loadFaculty = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await getFaculty();
+      setFaculty((data.data || []).map(mapFaculty));
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load faculty."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFaculty();
+  }, [loadFaculty]);
 
   const filteredFaculty = faculty.filter((facultyMember) => {
     const matchesSearch =
@@ -84,6 +108,78 @@ function Faculty() {
 
     return matchesSearch && matchesDepartment && matchesDesignation;
   });
+
+  const buildPayload = (form) => ({
+    name: form.name.trim(),
+    email: form.email.trim(),
+    phone: form.phone?.trim() || "",
+    department: form.department,
+    designation: form.designation,
+    qualification: form.qualification?.trim() || "",
+    joiningDate: form.joiningDate || undefined,
+    status: form.status,
+  });
+
+  const handleAddFaculty = async () => {
+    if (!newFaculty.name.trim() || !newFaculty.email.trim()) {
+      alert("Please enter faculty name and email.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await createFaculty(buildPayload(newFaculty));
+
+      setNewFaculty(emptyForm);
+      setShowForm(false);
+      await loadFaculty();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to create faculty member."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingFaculty.name.trim() || !editingFaculty.email.trim()) {
+      alert("Please enter faculty name and email.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateFaculty(editingFaculty._id, buildPayload(editingFaculty));
+
+      setEditingFaculty(null);
+      await loadFaculty();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to update faculty member."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteConfirmation) return;
+
+    setSaving(true);
+    try {
+      await deleteFaculty(deleteConfirmation._id);
+      setDeleteConfirmation(null);
+      await loadFaculty();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to delete faculty member."
+      );
+      setDeleteConfirmation(null);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="faculty-page">
@@ -105,6 +201,37 @@ function Faculty() {
           ＋ Add Faculty
         </button>
       </div>
+
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadFaculty}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {showForm && (
         <div className="faculty-form-card">
@@ -158,11 +285,9 @@ function Faculty() {
                 })
               }
             >
-              <option>Computer Science</option>
-              <option>Electronics</option>
-              <option>Mathematics</option>
-              <option>Physics</option>
-              <option>Chemistry</option>
+              {DEPARTMENT_OPTIONS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
             </select>
 
             <select
@@ -174,10 +299,9 @@ function Faculty() {
                 })
               }
             >
-              <option>Professor</option>
-              <option>Associate Professor</option>
-              <option>Assistant Professor</option>
-              <option>Lecturer</option>
+              {DESIGNATION_OPTIONS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
             </select>
 
             <input
@@ -228,34 +352,10 @@ function Faculty() {
             </button>
 
             <button
-              onClick={() => {
-                if (!newFaculty.name.trim() || !newFaculty.email.trim()) {
-                  alert("Please enter faculty name and email.");
-                  return;
-                }
-
-                const facultyMember = {
-                  id: `FAC${String(faculty.length + 1).padStart(3, "0")}`,
-                  ...newFaculty,
-                };
-
-                setFaculty([...faculty, facultyMember]);
-
-                setNewFaculty({
-                  name: "",
-                  email: "",
-                  phone: "",
-                  department: "Computer Science",
-                  designation: "Professor",
-                  qualification: "Ph.D",
-                  joiningDate: "",
-                  status: "Active",
-                });
-
-                setShowForm(false);
-              }}
+              onClick={handleAddFaculty}
+              disabled={saving}
             >
-              Add Faculty
+              {saving ? "Adding..." : "Add Faculty"}
             </button>
 
           </div>
@@ -315,11 +415,9 @@ function Faculty() {
                 })
               }
             >
-              <option>Computer Science</option>
-              <option>Electronics</option>
-              <option>Mathematics</option>
-              <option>Physics</option>
-              <option>Chemistry</option>
+              {DEPARTMENT_OPTIONS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
             </select>
 
             <select
@@ -331,10 +429,9 @@ function Faculty() {
                 })
               }
             >
-              <option>Professor</option>
-              <option>Associate Professor</option>
-              <option>Assistant Professor</option>
-              <option>Lecturer</option>
+              {DESIGNATION_OPTIONS.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
             </select>
 
             <input
@@ -385,24 +482,10 @@ function Faculty() {
             </button>
 
             <button
-              onClick={() => {
-                if (!editingFaculty.name.trim() || !editingFaculty.email.trim()) {
-                  alert("Please enter faculty name and email.");
-                  return;
-                }
-
-                setFaculty(
-                  faculty.map((facultyMember) =>
-                    facultyMember.id === editingFaculty.id
-                      ? editingFaculty
-                      : facultyMember
-                  )
-                );
-
-                setEditingFaculty(null);
-              }}
+              onClick={handleSaveEdit}
+              disabled={saving}
             >
-              Save Changes
+              {saving ? "Saving..." : "Save Changes"}
             </button>
 
           </div>
@@ -430,11 +513,9 @@ function Faculty() {
           onChange={(e) => setDepartmentFilter(e.target.value)}
         >
           <option>All Departments</option>
-          <option>Computer Science</option>
-          <option>Electronics</option>
-          <option>Mathematics</option>
-          <option>Physics</option>
-          <option>Chemistry</option>
+          {DEPARTMENT_OPTIONS.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
         </select>
 
         <select
@@ -443,10 +524,9 @@ function Faculty() {
           onChange={(e) => setDesignationFilter(e.target.value)}
         >
           <option>All Designations</option>
-          <option>Professor</option>
-          <option>Associate Professor</option>
-          <option>Assistant Professor</option>
-          <option>Lecturer</option>
+          {DESIGNATION_OPTIONS.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
         </select>
 
       </div>
@@ -483,7 +563,7 @@ function Faculty() {
 
               {filteredFaculty.map((facultyMember) => (
 
-                <tr key={facultyMember.id}>
+                <tr key={facultyMember._id}>
 
                   <td>
                     <strong>{facultyMember.id}</strong>
@@ -556,7 +636,7 @@ function Faculty() {
 
         </div>
 
-        {filteredFaculty.length === 0 && (
+        {!loading && filteredFaculty.length === 0 && (
           <div className="faculty-empty-state">
             <div className="empty-icon">👨‍🏫</div>
             <h3>No Faculty Found</h3>
@@ -573,6 +653,14 @@ function Faculty() {
                 ＋ Add First Faculty
               </button>
             )}
+          </div>
+        )}
+
+        {loading && (
+          <div className="faculty-empty-state">
+            <div className="empty-icon">⏳</div>
+            <h3>Loading Faculty...</h3>
+            <p>Fetching records from the server.</p>
           </div>
         )}
 
@@ -673,16 +761,10 @@ function Faculty() {
 
               <button
                 className="delete-btn"
-                onClick={() => {
-                  setFaculty(
-                    faculty.filter(
-                      (facultyMember) => facultyMember.id !== deleteConfirmation.id
-                    )
-                  );
-                  setDeleteConfirmation(null);
-                }}
+                onClick={handleDelete}
+                disabled={saving}
               >
-                Delete
+                {saving ? "Deleting..." : "Delete"}
               </button>
 
             </div>

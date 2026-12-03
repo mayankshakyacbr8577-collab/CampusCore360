@@ -144,7 +144,7 @@ Models (all in `Backend/models/`):
 | 1 | Authentication & Users | Complete (login/logout/guard) | Complete (register/login/me/logout) | Working | Working | **COMPLETE** |
 | 2 | Dashboard | Static dummy UI | No dashboard API | N/A | None | PARTIAL |
 | 3 | Students | Complete (API-wired, loading/error states) | Complete CRUD + auto studentId | Working | Working | **COMPLETE** |
-| 4 | Faculty | Full UI, local state | Complete CRUD + search | Working | None | PARTIAL |
+| 4 | Faculty | Complete (API-wired, loading/error states) | Complete CRUD + search + auto facultyId | Working | Working | **COMPLETE** |
 | 5 | Academics | Full UI, local state | Complete CRUD (4 entities) | Working | None | PARTIAL |
 | 6 | Courses | Full UI, local state | Complete CRUD + populate | Working | None | PARTIAL |
 | 7 | Attendance | Full UI, local state | Complete incl. bulk mark + % calc | Working | None | PARTIAL |
@@ -163,6 +163,7 @@ Models (all in `Backend/models/`):
 - ~~Dead route files removed~~ ✅ (`routes/auth.js`, `routes/students.js` deleted)
 - Student CRUD API verified end-to-end via curl
 - ✅ Student Management module COMPLETE: frontend wired to real API, auto studentId, duplicate handling, status enum unified, reports bug fixed
+- ✅ Faculty Management module COMPLETE: frontend wired to real API, auto facultyId, full enum dropdowns, date mapping
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -225,17 +226,19 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 2 – Student Management: COMPLETE (2026-12-03).**
+**Module 3 – Faculty Management: COMPLETE (2026-12-03).**
 
-Done: `students.jsx` fully wired to `studentService.js` — real fetch on mount, add/edit/delete via API, loading + error(retry) + empty states, phone field added to forms. Backend: `Student.status` enum changed to `['Active','Inactive']` (matches all other models AND fixes the reportsController `'Active'` bug — verified reports now return students). `createStudent` auto-generates `studentId` (`STU###`) when absent and returns friendly 400 on duplicate email/ID; `updateStudent` same duplicate handling. `year` stays `Number` in DB; frontend maps `"Nth Year"` labels ↔ 1-4.
+Done: created `services/facultyService.js`; rewrote `faculty.jsx` wired to `/api/faculty` — real fetch, add/edit/delete, loading/error(retry)/empty states, view modal. `facultyId` auto-generated (`FAC###`) in `createFaculty` when absent. Department/designation dropdowns extended to full backend enums (added Civil/Mechanical/Electrical/Other + HOD). `joiningDate` converted Date↔YYYY-MM-DD at the boundary. Client-side search/filters preserved.
 
-Verified via curl: create (auto-ID), list, update, duplicate-email 400, delete, reports integration.
+Verified via curl: create (auto-ID), list, `?search=` filter, update, duplicate-email 400, invalid-enum validation error, delete.
+
+Note: facultyController returns `{message}` (not `{success:false}`) on errors — frontend handles both shapes via `err.response?.data?.message`.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 3: Faculty Management** — create `services/facultyService.js`, wire `faculty.jsx` (697 lines, local state) to `/api/faculty` (CRUD + search/department/designation filters already in backend), add loading/error states, map fields (facultyId auto-generation may be needed — check Faculty model), test CRUD in browser, update this file, commit.
+**Awaiting user approval → Module 4: Academics** — covers 4 entities (departments, programs, semesters, sessions) under `/api/academics/*`. Read `academics.jsx` UI first to see which entities/tabs it exposes, create `services/academicsService.js`, wire page, add loading/error states, test all 4 CRUD sets, update this file, commit.
 
-Still pending backend cleanups: role `authorize` on faculty/courses/attendance/exams/results/reports routes, consistent `{data}` response shapes.
+Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
 
 ## 17. Testing Requirements
 
