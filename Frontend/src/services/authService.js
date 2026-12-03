@@ -1,0 +1,44 @@
+import axios from "axios";
+
+const API_URL = "http://localhost:5000/api/auth";
+
+const getToken = () => localStorage.getItem("token");
+
+const getConfig = () => ({
+  headers: {
+    Authorization: `Bearer ${getToken()}`,
+  },
+});
+
+// Login – returns { token, user }
+export const login = async (email, password) => {
+  const response = await axios.post(`${API_URL}/login`, {
+    email,
+    password,
+  });
+  return response.data;
+};
+
+// Register – returns { user }
+export const register = async (userData) => {
+  const config = getToken() ? getConfig() : {};
+  const response = await axios.post(`${API_URL}/register`, userData, config);
+  return response.data;
+};
+
+// Get current user profile
+export const getMe = async () => {
+  const response = await axios.get(`${API_URL}/me`, getConfig());
+  return response.data;
+};
+
+// Logout – clears stored session
+export const logout = async () => {
+  try {
+    await axios.post(`${API_URL}/logout`, {}, getConfig());
+  } catch (error) {
+    // Token may be expired – logout locally regardless
+  }
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+};

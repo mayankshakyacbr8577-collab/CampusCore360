@@ -1,17 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import "../App.css";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const [email, setEmail] = useState("admin@gmail.com");
-  const [password, setPassword] = useState("admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!email.trim()) {
@@ -25,10 +28,19 @@ function Login() {
     }
 
     setError("");
+    setLoading(true);
 
-    // Temporary navigation.
-    // Later this will be replaced with Backend API authentication.
-    navigate("/dashboard");
+    try {
+      await login(email.trim(), password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Login failed. Please check your credentials."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -228,8 +240,9 @@ function Login() {
             <button
               type="submit"
               className="login-btn"
+              disabled={loading}
             >
-              <span>Sign In</span>
+              <span>{loading ? "Signing in..." : "Sign In"}</span>
               <span className="arrow">→</span>
             </button>
 

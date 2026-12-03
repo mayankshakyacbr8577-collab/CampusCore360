@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import "../../App.css";
 
 function ERPLayout() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -45,7 +47,8 @@ function ERPLayout() {
     navigate(routes[name]);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 
@@ -158,10 +161,14 @@ function ERPLayout() {
             </button>
 
             <div className="erp-profile">
-              <div className="erp-avatar">A</div>
+              <div className="erp-avatar">
+                {user?.name ? user.name.charAt(0).toUpperCase() : "A"}
+              </div>
               <div className="erp-profile-info">
-                <strong>Admin</strong>
-                <span>Administrator</span>
+                <strong>{user?.name || "User"}</strong>
+                <span style={{ textTransform: "capitalize" }}>
+                  {user?.role || "User"}
+                </span>
               </div>
               <span className="profile-arrow">⌄</span>
             </div>

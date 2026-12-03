@@ -47,6 +47,24 @@ const protect = async (req, res, next) => {
   }
 };
 
+// Attaches req.user when a valid token is present, but never rejects
+const optionalProtect = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.split(" ")[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("-password");
+      if (user && user.isActive) {
+        req.user = user;
+      }
+    }
+  } catch (error) {
+    // Invalid/expired token – continue as anonymous
+  }
+  next();
+};
+
 // Role-based authorization
 const authorize = (...roles) => {
   return (req, res, next) => {
@@ -71,4 +89,5 @@ const authorize = (...roles) => {
 module.exports = {
   protect,
   authorize,
+  optionalProtect,
 };

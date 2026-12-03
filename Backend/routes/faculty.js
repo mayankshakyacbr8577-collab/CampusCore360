@@ -9,8 +9,6 @@ const {
 } = require('../controllers/facultyController');
 const { protect } = require('../middleware/auth');
 
-console.log('Faculty routes file loaded');
-
 // All faculty routes require login
 router.use(protect);
 

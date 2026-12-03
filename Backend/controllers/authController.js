@@ -15,6 +15,16 @@ const registerUser = async (req, res) => {
       });
     }
 
+    // Only an authenticated admin may create non-student accounts
+    const requestedRole = role || "student";
+    const isAdmin = req.user && req.user.role === "admin";
+    if (requestedRole !== "student" && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Only an admin can register faculty or admin accounts",
+      });
+    }
+
     // Check existing user
     const existingUser = await User.findOne({ email });
 
@@ -33,7 +43,7 @@ const registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role: role || "student",
+      role: requestedRole,
     });
 
     res.status(201).json({
@@ -130,7 +140,33 @@ const loginUser = async (req, res) => {
   }
 };
 
+// Get current logged-in user
+const getMe = async (req, res) => {
+  try {
+    res.status(200).json({
+      success: true,
+      user: req.user,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch user",
+      error: error.message,
+    });
+  }
+};
+
+// Logout (JWT is stateless – client discards the token)
+const logout = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
+};
+
 module.exports = {
   registerUser,
   loginUser,
+  getMe,
+  logout,
 };

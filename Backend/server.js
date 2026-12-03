@@ -15,6 +15,7 @@ const attendanceRoutes = require("./routes/attendance");
 const examinationsRoutes = require("./routes/examinations");
 const resultsRoutes = require("./routes/results");
 const reportsRoutes = require("./routes/reports");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -22,7 +23,7 @@ const app = express();
 // Middleware
 // ===============================
 app.use(cors());
-app.use(express.json());
+app.use(express.json()); 
 
 // ===============================
 // Test Route
@@ -73,6 +74,11 @@ app.use("/api/reports", reportsRoutes);
 // Protected Test Routes
 // ===============================
 app.use("/api/test", testRoutes);
+
+// ===============================
+// Error Handler (must be last)
+// ===============================
+app.use(errorHandler);
 
 // ===============================
 // Server Port
