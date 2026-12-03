@@ -1,5 +1,52 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  getCourses,
+  createCourse,
+  updateCourse,
+  deleteCourse,
+} from "../../services/courseService";
+import { getFaculty } from "../../services/facultyService";
+import { getDepartments } from "../../services/academicsService";
 import "./courses.css";
+
+const SEMESTER_OPTIONS = [
+  "1st Semester",
+  "2nd Semester",
+  "3rd Semester",
+  "4th Semester",
+  "5th Semester",
+  "6th Semester",
+  "7th Semester",
+  "8th Semester",
+];
+
+const refId = (ref) => (ref && typeof ref === "object" ? ref._id : ref) || "";
+const refName = (ref) =>
+  ref && typeof ref === "object" ? ref.name || "" : ref || "";
+
+// Map API course document to the shape used by the UI
+const mapCourse = (c) => ({
+  _id: c._id,
+  id: c.courseCode,
+  courseCode: c.courseCode,
+  courseName: c.name,
+  department: c.department,
+  credits: c.credits,
+  faculty: refName(c.faculty) || "Unassigned",
+  facultyId: refId(c.faculty),
+  semester: c.semester,
+  status: c.status || "Active",
+});
+
+const emptyForm = {
+  courseCode: "",
+  courseName: "",
+  department: "",
+  credits: "",
+  facultyId: "",
+  semester: "1st Semester",
+  status: "Active",
+};
 
 function Courses() {
   const [search, setSearch] = useState("");
@@ -9,59 +56,43 @@ function Courses() {
   const [showForm, setShowForm] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [courses, setCourses] = useState([]);
+  const [facultyOptions, setFacultyOptions] = useState([]);
+  const [departmentOptions, setDepartmentOptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const [newCourse, setNewCourse] = useState({
-    courseCode: "",
-    courseName: "",
-    department: "Computer Science",
-    credits: "",
-    faculty: "",
-    semester: "1st Semester",
-    status: "Active",
-  });
+  const [newCourse, setNewCourse] = useState(emptyForm);
 
-  const [courses, setCourses] = useState([
-    {
-      id: "CRS001",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      department: "Computer Science",
-      credits: "4",
-      faculty: "Dr. Rajesh Kumar",
-      semester: "1st Semester",
-      status: "Active",
-    },
-    {
-      id: "CRS002",
-      courseCode: "CS102",
-      courseName: "Data Structures",
-      department: "Computer Science",
-      credits: "4",
-      faculty: "Dr. Priya Sharma",
-      semester: "2nd Semester",
-      status: "Active",
-    },
-    {
-      id: "CRS003",
-      courseCode: "EC101",
-      courseName: "Digital Electronics",
-      department: "Electronics",
-      credits: "3",
-      faculty: "Prof. Amit Verma",
-      semester: "1st Semester",
-      status: "Active",
-    },
-    {
-      id: "CRS004",
-      courseCode: "MA101",
-      courseName: "Calculus",
-      department: "Mathematics",
-      credits: "3",
-      faculty: "Dr. Neha Gupta",
-      semester: "1st Semester",
-      status: "Inactive",
-    },
-  ]);
+  const loadCourses = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [coursesData, facultyData, deptData] = await Promise.all([
+        getCourses(),
+        getFaculty(),
+        getDepartments(),
+      ]);
+      setCourses((coursesData.data || []).map(mapCourse));
+      setFacultyOptions(
+        (facultyData.data || []).map((f) => ({ _id: f._id, name: f.name }))
+      );
+      setDepartmentOptions(
+        (deptData.data || []).map((d) => d.name)
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load courses."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCourses();
+  }, [loadCourses]);
 
   const filteredCourses = courses.filter((course) => {
     const matchesSearch =
@@ -79,6 +110,77 @@ function Courses() {
 
     return matchesSearch && matchesDepartment && matchesSemester;
   });
+
+  const buildPayload = (form) => ({
+    courseCode: form.courseCode.trim(),
+    name: form.courseName.trim(),
+    department: form.department,
+    credits: Number(form.credits),
+    faculty: form.facultyId || null,
+    semester: form.semester,
+    status: form.status,
+  });
+
+  const handleAddCourse = async () => {
+    if (!newCourse.courseCode.trim() || !newCourse.courseName.trim() || !newCourse.department || !newCourse.credits) {
+      alert("Please enter course code, name, department and credits.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await createCourse(buildPayload(newCourse));
+
+      setNewCourse(emptyForm);
+      setShowForm(false);
+      await loadCourses();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to create course."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingCourse.courseCode.trim() || !editingCourse.courseName.trim() || !editingCourse.department || !editingCourse.credits) {
+      alert("Please enter course code, name, department and credits.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateCourse(editingCourse._id, buildPayload(editingCourse));
+
+      setEditingCourse(null);
+      await loadCourses();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to update course."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteConfirmation) return;
+
+    setSaving(true);
+    try {
+      await deleteCourse(deleteConfirmation._id);
+      setDeleteConfirmation(null);
+      await loadCourses();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to delete course."
+      );
+      setDeleteConfirmation(null);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="courses-page">
@@ -100,6 +202,37 @@ function Courses() {
           ＋ Add Course
         </button>
       </div>
+
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadCourses}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {showForm && (
         <div className="course-form-card">
@@ -141,16 +274,17 @@ function Courses() {
                 })
               }
             >
-              <option>Computer Science</option>
-              <option>Electronics</option>
-              <option>Mathematics</option>
-              <option>Physics</option>
-              <option>Chemistry</option>
+              <option value="">Select Department</option>
+              {departmentOptions.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
             </select>
 
             <input
-              type="text"
-              placeholder="Credits (e.g., 4)"
+              type="number"
+              min="1"
+              max="10"
+              placeholder="Credits (1-10)"
               value={newCourse.credits}
               onChange={(e) =>
                 setNewCourse({
@@ -160,17 +294,20 @@ function Courses() {
               }
             />
 
-            <input
-              type="text"
-              placeholder="Faculty Name"
-              value={newCourse.faculty}
+            <select
+              value={newCourse.facultyId}
               onChange={(e) =>
                 setNewCourse({
                   ...newCourse,
-                  faculty: e.target.value,
+                  facultyId: e.target.value,
                 })
               }
-            />
+            >
+              <option value="">Select Faculty (optional)</option>
+              {facultyOptions.map((f) => (
+                <option key={f._id} value={f._id}>{f.name}</option>
+              ))}
+            </select>
 
             <select
               value={newCourse.semester}
@@ -181,14 +318,9 @@ function Courses() {
                 })
               }
             >
-              <option>1st Semester</option>
-              <option>2nd Semester</option>
-              <option>3rd Semester</option>
-              <option>4th Semester</option>
-              <option>5th Semester</option>
-              <option>6th Semester</option>
-              <option>7th Semester</option>
-              <option>8th Semester</option>
+              {SEMESTER_OPTIONS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
 
             <select
@@ -215,33 +347,10 @@ function Courses() {
             </button>
 
             <button
-              onClick={() => {
-                if (!newCourse.courseCode.trim() || !newCourse.courseName.trim()) {
-                  alert("Please enter course code and name.");
-                  return;
-                }
-
-                const course = {
-                  id: `CRS${String(courses.length + 1).padStart(3, "0")}`,
-                  ...newCourse,
-                };
-
-                setCourses([...courses, course]);
-
-                setNewCourse({
-                  courseCode: "",
-                  courseName: "",
-                  department: "Computer Science",
-                  credits: "",
-                  faculty: "",
-                  semester: "1st Semester",
-                  status: "Active",
-                });
-
-                setShowForm(false);
-              }}
+              onClick={handleAddCourse}
+              disabled={saving}
             >
-              Add Course
+              {saving ? "Adding..." : "Add Course"}
             </button>
 
           </div>
@@ -289,16 +398,17 @@ function Courses() {
                 })
               }
             >
-              <option>Computer Science</option>
-              <option>Electronics</option>
-              <option>Mathematics</option>
-              <option>Physics</option>
-              <option>Chemistry</option>
+              <option value="">Select Department</option>
+              {departmentOptions.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
             </select>
 
             <input
-              type="text"
-              placeholder="Credits (e.g., 4)"
+              type="number"
+              min="1"
+              max="10"
+              placeholder="Credits (1-10)"
               value={editingCourse.credits}
               onChange={(e) =>
                 setEditingCourse({
@@ -308,17 +418,20 @@ function Courses() {
               }
             />
 
-            <input
-              type="text"
-              placeholder="Faculty Name"
-              value={editingCourse.faculty}
+            <select
+              value={editingCourse.facultyId}
               onChange={(e) =>
                 setEditingCourse({
                   ...editingCourse,
-                  faculty: e.target.value,
+                  facultyId: e.target.value,
                 })
               }
-            />
+            >
+              <option value="">Select Faculty (optional)</option>
+              {facultyOptions.map((f) => (
+                <option key={f._id} value={f._id}>{f.name}</option>
+              ))}
+            </select>
 
             <select
               value={editingCourse.semester}
@@ -329,14 +442,9 @@ function Courses() {
                 })
               }
             >
-              <option>1st Semester</option>
-              <option>2nd Semester</option>
-              <option>3rd Semester</option>
-              <option>4th Semester</option>
-              <option>5th Semester</option>
-              <option>6th Semester</option>
-              <option>7th Semester</option>
-              <option>8th Semester</option>
+              {SEMESTER_OPTIONS.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
 
             <select
@@ -363,24 +471,10 @@ function Courses() {
             </button>
 
             <button
-              onClick={() => {
-                if (!editingCourse.courseCode.trim() || !editingCourse.courseName.trim()) {
-                  alert("Please enter course code and name.");
-                  return;
-                }
-
-                setCourses(
-                  courses.map((course) =>
-                    course.id === editingCourse.id
-                      ? editingCourse
-                      : course
-                  )
-                );
-
-                setEditingCourse(null);
-              }}
+              onClick={handleSaveEdit}
+              disabled={saving}
             >
-              Save Changes
+              {saving ? "Saving..." : "Save Changes"}
             </button>
 
           </div>
@@ -408,11 +502,9 @@ function Courses() {
           onChange={(e) => setDepartmentFilter(e.target.value)}
         >
           <option>All Departments</option>
-          <option>Computer Science</option>
-          <option>Electronics</option>
-          <option>Mathematics</option>
-          <option>Physics</option>
-          <option>Chemistry</option>
+          {departmentOptions.map((d) => (
+            <option key={d} value={d}>{d}</option>
+          ))}
         </select>
 
         <select
@@ -421,14 +513,9 @@ function Courses() {
           onChange={(e) => setSemesterFilter(e.target.value)}
         >
           <option>All Semesters</option>
-          <option>1st Semester</option>
-          <option>2nd Semester</option>
-          <option>3rd Semester</option>
-          <option>4th Semester</option>
-          <option>5th Semester</option>
-          <option>6th Semester</option>
-          <option>7th Semester</option>
-          <option>8th Semester</option>
+          {SEMESTER_OPTIONS.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
         </select>
 
       </div>
@@ -467,7 +554,7 @@ function Courses() {
 
               {filteredCourses.map((course) => (
 
-                <tr key={course.id}>
+                <tr key={course._id}>
 
                   <td>
                     <strong>{course.id}</strong>
@@ -538,7 +625,7 @@ function Courses() {
 
         </div>
 
-        {filteredCourses.length === 0 && (
+        {!loading && filteredCourses.length === 0 && (
           <div className="courses-empty-state">
             <div className="empty-icon">📚</div>
             <h3>No Courses Found</h3>
@@ -555,6 +642,14 @@ function Courses() {
                 ＋ Add First Course
               </button>
             )}
+          </div>
+        )}
+
+        {loading && (
+          <div className="courses-empty-state">
+            <div className="empty-icon">⏳</div>
+            <h3>Loading Courses...</h3>
+            <p>Fetching records from the server.</p>
           </div>
         )}
 
@@ -645,16 +740,10 @@ function Courses() {
 
               <button
                 className="delete-btn"
-                onClick={() => {
-                  setCourses(
-                    courses.filter(
-                      (course) => course.id !== deleteConfirmation.id
-                    )
-                  );
-                  setDeleteConfirmation(null);
-                }}
+                onClick={handleDelete}
+                disabled={saving}
               >
-                Delete
+                {saving ? "Deleting..." : "Delete"}
               </button>
 
             </div>

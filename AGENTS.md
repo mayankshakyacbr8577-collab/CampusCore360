@@ -146,7 +146,7 @@ Models (all in `Backend/models/`):
 | 3 | Students | Complete (API-wired, loading/error states) | Complete CRUD + auto studentId | Working | Working | **COMPLETE** |
 | 4 | Faculty | Complete (API-wired, loading/error states) | Complete CRUD + search + auto facultyId | Working | Working | **COMPLETE** |
 | 5 | Academics | Complete (4 tabs API-wired) | Complete CRUD ×4 entities | Working | Working | **COMPLETE** |
-| 6 | Courses | Full UI, local state | Complete CRUD + populate | Working | None | PARTIAL |
+| 6 | Courses | Complete (API-wired, faculty/department dropdowns) | Complete CRUD + populate + filters | Working | Working | **COMPLETE** |
 | 7 | Attendance | Full UI, local state | Complete incl. bulk mark + % calc | Working | None | PARTIAL |
 | 8 | Examinations | Full UI, local state | Complete CRUD | Working | None | PARTIAL |
 | 9 | Results | No dedicated page (in exams/reports UI) | Complete CRUD + auto grade | Working | None | PARTIAL |
@@ -165,6 +165,7 @@ Models (all in `Backend/models/`):
 - ✅ Student Management module COMPLETE: frontend wired to real API, auto studentId, duplicate handling, status enum unified, reports bug fixed
 - ✅ Faculty Management module COMPLETE: frontend wired to real API, auto facultyId, full enum dropdowns, date mapping
 - ✅ Academics module COMPLETE: all 4 entities API-wired, ref dropdowns, session status enum extended
+- ✅ Courses module COMPLETE: API-wired, faculty/department dropdowns, credits validation 400
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -227,17 +228,15 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 4 – Academics: COMPLETE (2026-12-03).**
+**Module 5 – Courses: COMPLETE (2026-12-03).**
 
-Done: created `services/academicsService.js` (16 functions, 4 entities); rewrote `academics.jsx` — all 4 tabs (Departments/Programs/Semesters/Sessions) wired to `/api/academics/*` with loading/error/empty states and delete-confirm modal. Resolved schema mismatches: Program.department & Semester.program are ObjectId refs → dropdowns send `_id` and display populated names; Program.duration is Number(years); Semester.number Number 1-8; display IDs derived (dept/program `code`, semester `SEM###`, session name). `AcademicSession.status` enum extended to `['Active','Inactive','Completed','Upcoming']` to match UI.
+Done: created `services/courseService.js`; rewrote `courses.jsx` wired to `/api/courses` — real fetch, add/edit/delete/view, loading/error/empty states. Faculty field is now a dropdown of real Faculty records (sends ObjectId, displays populated name, "Unassigned" fallback); department dropdown populated from real Departments (model stores it as a string); credits is a 1-10 number input; semester fixed enum options. Also fixed `createCourse` to return 400 (not 500) on validation errors.
 
-Verified via curl+python: dept→program→semester ref chain with populate, session Upcoming status, program update, duplicate-name 400, deletes.
-
-Seed note: a "Computer Science / CS" department exists in dev DB from testing — useful for program creation.
+Verified via curl+python: create with faculty ref (populated in response), list, update, duplicate courseCode → 400, credits>10 → 400, delete.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 5: Courses** — wire `courses.jsx` to `/api/courses` (courseCode unique, faculty ref, semester enum "Nth Semester", credits 1-10, department+search filters in backend). Create `services/courseService.js`, handle faculty/department dropdowns (needs faculty + departments data), loading/error states, test CRUD, update AGENTS.md, commit.
+**Awaiting user approval → Module 6: Attendance** — most complex module: bulk marking UI (`POST /api/attendance/mark` takes `{course, date, attendanceData:[{studentId,status}], markedBy}`), student/course attendance views with % calculations. Read `attendance.jsx` + `Attendance`/`attendanceController` carefully; needs students+courses dropdowns; decide how `markedBy` is set (use logged-in user from AuthContext); test mark→percentage flow, update AGENTS.md, commit.
 
 Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
 
