@@ -22,7 +22,7 @@ const attendanceSchema = new mongoose.Schema({
   },
   markedBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Faculty',
+    ref: 'User',
     default: null
   },
   remarks: {

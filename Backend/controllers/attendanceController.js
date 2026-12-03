@@ -114,15 +114,21 @@ const getCourseAttendance = async (req, res) => {
 // @access  Private
 const markAttendance = async (req, res) => {
   try {
-    const { course, date, attendanceData, markedBy } = req.body;
+    const { course, date, attendanceData } = req.body;
+    const markedBy = req.user._id;
 
-    // attendanceData should be an array of objects: { studentId, status }
+    if (!course || !date || !Array.isArray(attendanceData) || attendanceData.length === 0) {
+      return res.status(400).json({ message: 'course, date and attendanceData are required' });
+    }
+
+    // attendanceData should be an array of objects: { studentId | student, status }
     const results = [];
 
     for (const item of attendanceData) {
+      const studentRef = item.student || item.studentId;
       try {
         const attendance = await Attendance.create({
-          student: item.studentId,
+          student: studentRef,
           course,
           date: new Date(date),
           status: item.status,
@@ -133,7 +139,7 @@ const markAttendance = async (req, res) => {
         if (error.code === 11000) {
           // Duplicate attendance record, update it
           const existing = await Attendance.findOneAndUpdate(
-            { student: item.studentId, course, date: new Date(date) },
+            { student: studentRef, course, date: new Date(date) },
             { status: item.status, markedBy },
             { new: true }
           );

@@ -1,70 +1,96 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  getAttendance,
+  markAttendance,
+} from "../../services/attendanceService";
+import { getCourses } from "../../services/courseService";
+import { getStudents } from "../../services/studentService";
 import "./attendance.css";
+
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return isNaN(date) ? "" : date.toISOString().slice(0, 10);
+};
+
+const today = () => new Date().toISOString().split("T")[0];
+
+const numberToYear = (num) => {
+  const map = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+  return map[num] || "";
+};
+
+// Map API attendance record (populated) to UI shape
+const mapRecord = (r) => ({
+  _id: r._id,
+  studentId: r.student?._id || "",
+  studentName: r.student?.name || "Unknown",
+  studentCode: r.student?.studentId || "",
+  courseId: r.course?._id || "",
+  courseCode: r.course?.courseCode || "",
+  courseName: r.course?.name || "",
+  date: toDateInput(r.date),
+  status: r.status,
+});
 
 function Attendance() {
   const [selectedCourse, setSelectedCourse] = useState("All Courses");
-  const [selectedDate, setSelectedDate] = useState("2026-10-22");
+  const [selectedDate, setSelectedDate] = useState(today());
   const [showMarking, setShowMarking] = useState(false);
   const [markingCourse, setMarkingCourse] = useState("");
-  const [markingDate, setMarkingDate] = useState(new Date().toISOString().split('T')[0]);
+  const [markingDate, setMarkingDate] = useState(today());
 
-  // Sample attendance data
-  const [attendanceRecords, setAttendanceRecords] = useState([
-    {
-      id: "ATT001",
-      studentId: "STU001",
-      studentName: "Mayank Shakya",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-10-22",
-      status: "Present",
-    },
-    {
-      id: "ATT002",
-      studentId: "STU002",
-      studentName: "Ankit Kumar",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-10-22",
-      status: "Present",
-    },
-    {
-      id: "ATT003",
-      studentId: "STU003",
-      studentName: "Priya Singh",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-10-22",
-      status: "Absent",
-    },
-    {
-      id: "ATT004",
-      studentId: "STU001",
-      studentName: "Mayank Shakya",
-      courseCode: "CS102",
-      courseName: "Data Structures",
-      date: "2026-10-21",
-      status: "Present",
-    },
-  ]);
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // Sample students for marking attendance
-  const [students] = useState([
-    { id: "STU001", name: "Mayank Shakya", course: "MCA", year: "2nd Year" },
-    { id: "STU002", name: "Ankit Kumar", course: "BCA", year: "2nd Year" },
-    { id: "STU003", name: "Priya Singh", course: "MCA", year: "2nd Year" },
-    { id: "STU004", name: "Babulal Yadav", course: "B.Tech", year: "3rd Year" },
-  ]);
-
-  // Attendance marking state
+  // Attendance marking state: { [studentId]: "Present" | "Absent" }
   const [attendanceMarking, setAttendanceMarking] = useState({});
 
-  const courses = [
-    { id: "CS101", code: "CS101", name: "Introduction to Programming" },
-    { id: "CS102", code: "CS102", name: "Data Structures" },
-    { id: "EC101", code: "EC101", name: "Digital Electronics" },
-    { id: "MA101", code: "MA101", name: "Calculus" },
-  ];
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [coursesData, studentsData, attendanceData] = await Promise.all([
+        getCourses(),
+        getStudents(),
+        getAttendance(),
+      ]);
+
+      setCourses(
+        (coursesData.data || []).map((c) => ({
+          _id: c._id,
+          code: c.courseCode,
+          name: c.name,
+        }))
+      );
+
+      setStudents(
+        (studentsData.students || []).map((s) => ({
+          _id: s._id,
+          id: s.studentId,
+          name: s.name,
+          course: s.course,
+          year: numberToYear(s.year),
+        }))
+      );
+
+      setAttendanceRecords((attendanceData.data || []).map(mapRecord));
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load attendance data."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
   const filteredAttendance = attendanceRecords.filter((record) => {
     const matchesCourse =
@@ -76,35 +102,67 @@ function Attendance() {
     return matchesCourse && matchesDate;
   });
 
-  const handleMarkAttendance = () => {
-    const newRecords = students.map((student) => {
-      const status = attendanceMarking[student.id] || "Present";
-      const course = courses.find((c) => c.code === markingCourse);
-      return {
-        id: `ATT${String(attendanceRecords.length + 1).padStart(3, "0")}`,
-        studentId: student.id,
-        studentName: student.name,
-        courseCode: markingCourse,
-        courseName: course ? course.name : "",
-        date: markingDate,
-        status: status,
-      };
+  // Per-student attendance percentage across ALL loaded records
+  const attendancePercentages = useMemo(() => {
+    const stats = {};
+    attendanceRecords.forEach((r) => {
+      if (!stats[r.studentId]) {
+        stats[r.studentId] = { total: 0, present: 0 };
+      }
+      stats[r.studentId].total += 1;
+      if (r.status === "Present") {
+        stats[r.studentId].present += 1;
+      }
     });
+    const result = {};
+    Object.keys(stats).forEach((id) => {
+      result[id] =
+        stats[id].total > 0
+          ? ((stats[id].present / stats[id].total) * 100).toFixed(1)
+          : "0.0";
+    });
+    return result;
+  }, [attendanceRecords]);
 
-    setAttendanceRecords([...attendanceRecords, ...newRecords]);
-    setAttendanceMarking({});
-    setMarkingCourse("");
-    setMarkingDate(new Date().toISOString().split('T')[0]);
-    setShowMarking(false);
-  };
+  const handleMarkAttendance = async () => {
+    if (!markingCourse) {
+      alert("Please select a course.");
+      return;
+    }
+    if (!markingDate) {
+      alert("Please select a date.");
+      return;
+    }
+    if (students.length === 0) {
+      alert("No students available to mark attendance for.");
+      return;
+    }
 
-  const calculateAttendancePercentage = (studentId) => {
-    const studentRecords = attendanceRecords.filter(
-      (r) => r.studentId === studentId
-    );
-    if (studentRecords.length === 0) return 0;
-    const presentCount = studentRecords.filter((r) => r.status === "Present").length;
-    return ((presentCount / studentRecords.length) * 100).toFixed(1);
+    const attendanceData = students.map((student) => ({
+      studentId: student._id,
+      status: attendanceMarking[student._id] || "Present",
+    }));
+
+    setSaving(true);
+    try {
+      await markAttendance({
+        course: markingCourse,
+        date: markingDate,
+        attendanceData,
+      });
+
+      setAttendanceMarking({});
+      setMarkingCourse("");
+      setMarkingDate(today());
+      setShowMarking(false);
+      await loadAll();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to save attendance."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -128,6 +186,37 @@ function Attendance() {
         </button>
       </div>
 
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadAll}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* MARKING PANEL */}
       {showMarking && (
         <div className="attendance-marking-card">
@@ -143,7 +232,7 @@ function Attendance() {
               >
                 <option value="">Select Course</option>
                 {courses.map((course) => (
-                  <option key={course.id} value={course.code}>
+                  <option key={course._id} value={course._id}>
                     {course.code} - {course.name}
                   </option>
                 ))}
@@ -170,7 +259,7 @@ function Attendance() {
               </thead>
               <tbody>
                 {students.map((student) => (
-                  <tr key={student.id}>
+                  <tr key={student._id}>
                     <td>
                       <div className="student-info">
                         <span className="student-avatar">{student.name.charAt(0)}</span>
@@ -184,12 +273,12 @@ function Attendance() {
                       <div className="attendance-toggle">
                         <button
                           className={`attendance-btn present ${
-                            attendanceMarking[student.id] === "Present" ? "active" : ""
+                            (attendanceMarking[student._id] || "Present") === "Present" ? "active" : ""
                           }`}
                           onClick={() =>
                             setAttendanceMarking({
                               ...attendanceMarking,
-                              [student.id]: "Present",
+                              [student._id]: "Present",
                             })
                           }
                         >
@@ -197,12 +286,12 @@ function Attendance() {
                         </button>
                         <button
                           className={`attendance-btn absent ${
-                            attendanceMarking[student.id] === "Absent" ? "active" : ""
+                            attendanceMarking[student._id] === "Absent" ? "active" : ""
                           }`}
                           onClick={() =>
                             setAttendanceMarking({
                               ...attendanceMarking,
-                              [student.id]: "Absent",
+                              [student._id]: "Absent",
                             })
                           }
                         >
@@ -212,13 +301,22 @@ function Attendance() {
                     </td>
                   </tr>
                 ))}
+                {!loading && students.length === 0 && (
+                  <tr>
+                    <td colSpan="2" style={{ textAlign: "center", padding: "16px", color: "#94a3b8" }}>
+                      No students found. Add students first.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           <div className="attendance-marking-actions">
             <button onClick={() => setShowMarking(false)}>Cancel</button>
-            <button onClick={handleMarkAttendance}>Save Attendance</button>
+            <button onClick={handleMarkAttendance} disabled={saving}>
+              {saving ? "Saving..." : "Save Attendance"}
+            </button>
           </div>
 
         </div>
@@ -235,7 +333,7 @@ function Attendance() {
           >
             <option>All Courses</option>
             {courses.map((course) => (
-              <option key={course.id} value={course.code}>
+              <option key={course._id} value={course.code}>
                 {course.name}
               </option>
             ))}
@@ -283,14 +381,14 @@ function Attendance() {
 
               {filteredAttendance.map((record) => (
 
-                <tr key={record.id}>
+                <tr key={record._id}>
 
                   <td>
                     <div className="student-info">
                       <span className="student-avatar">{record.studentName.charAt(0)}</span>
                       <div>
                         <strong>{record.studentName}</strong>
-                        <small>{record.studentId}</small>
+                        <small>{record.studentCode}</small>
                       </div>
                     </div>
                   </td>
@@ -311,7 +409,7 @@ function Attendance() {
 
                   <td>
                     <span className="attendance-percentage">
-                      {calculateAttendancePercentage(record.studentId)}%
+                      {attendancePercentages[record.studentId] || "0.0"}%
                     </span>
                   </td>
 
@@ -325,7 +423,7 @@ function Attendance() {
 
         </div>
 
-        {filteredAttendance.length === 0 && (
+        {!loading && filteredAttendance.length === 0 && (
           <div className="attendance-empty-state">
             <div className="empty-icon">📊</div>
             <h3>No Attendance Records Found</h3>
@@ -338,6 +436,14 @@ function Attendance() {
             >
               📝 Mark Attendance
             </button>
+          </div>
+        )}
+
+        {loading && (
+          <div className="attendance-empty-state">
+            <div className="empty-icon">⏳</div>
+            <h3>Loading Attendance...</h3>
+            <p>Fetching records from the server.</p>
           </div>
         )}
 

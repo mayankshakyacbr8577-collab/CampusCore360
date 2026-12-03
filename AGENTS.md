@@ -147,7 +147,7 @@ Models (all in `Backend/models/`):
 | 4 | Faculty | Complete (API-wired, loading/error states) | Complete CRUD + search + auto facultyId | Working | Working | **COMPLETE** |
 | 5 | Academics | Complete (4 tabs API-wired) | Complete CRUD ×4 entities | Working | Working | **COMPLETE** |
 | 6 | Courses | Complete (API-wired, faculty/department dropdowns) | Complete CRUD + populate + filters | Working | Working | **COMPLETE** |
-| 7 | Attendance | Full UI, local state | Complete incl. bulk mark + % calc | Working | None | PARTIAL |
+| 7 | Attendance | Complete (bulk marking + records + % ) | Complete + markedBy fix | Working | Working | **COMPLETE** |
 | 8 | Examinations | Full UI, local state | Complete CRUD | Working | None | PARTIAL |
 | 9 | Results | No dedicated page (in exams/reports UI) | Complete CRUD + auto grade | Working | None | PARTIAL |
 | 10 | Reports | Full UI, local state | 3 report endpoints (1 has status bug) | Working | None | PARTIAL |
@@ -166,6 +166,7 @@ Models (all in `Backend/models/`):
 - ✅ Faculty Management module COMPLETE: frontend wired to real API, auto facultyId, full enum dropdowns, date mapping
 - ✅ Academics module COMPLETE: all 4 entities API-wired, ref dropdowns, session status enum extended
 - ✅ Courses module COMPLETE: API-wired, faculty/department dropdowns, credits validation 400
+- ✅ Attendance module COMPLETE: bulk marking API-wired, markedBy→User ref fixed, % calculations live
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -228,15 +229,17 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 5 – Courses: COMPLETE (2026-12-03).**
+**Module 6 – Attendance: COMPLETE (2026-12-03).**
 
-Done: created `services/courseService.js`; rewrote `courses.jsx` wired to `/api/courses` — real fetch, add/edit/delete/view, loading/error/empty states. Faculty field is now a dropdown of real Faculty records (sends ObjectId, displays populated name, "Unassigned" fallback); department dropdown populated from real Departments (model stores it as a string); credits is a 1-10 number input; semester fixed enum options. Also fixed `createCourse` to return 400 (not 500) on validation errors.
+Done: created `services/attendanceService.js`; rewrote `attendance.jsx` — loads real courses/students/records, bulk marking panel sends `{course(_id), date, attendanceData:[{studentId(_id),status}]}` to `POST /api/attendance/mark`, course+date filters, per-student % via `useMemo`, summary card from real records, loading/error/empty states.
 
-Verified via curl+python: create with faculty ref (populated in response), list, update, duplicate courseCode → 400, credits>10 → 400, delete.
+Backend fixes: `Attendance.markedBy` ref changed Faculty→**User** (login users aren't Faculty docs); `markAttendance` now sets `markedBy = req.user._id` (was spoofable via body) and validates payload; accepts `student` or `studentId` keys.
+
+Verified: mark→list (populated student/course/markedBy="Admin User"), re-mark same day updates via unique index, student % summary, course filter, deletes.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 6: Attendance** — most complex module: bulk marking UI (`POST /api/attendance/mark` takes `{course, date, attendanceData:[{studentId,status}], markedBy}`), student/course attendance views with % calculations. Read `attendance.jsx` + `Attendance`/`attendanceController` carefully; needs students+courses dropdowns; decide how `markedBy` is set (use logged-in user from AuthContext); test mark→percentage flow, update AGENTS.md, commit.
+**Awaiting user approval → Module 7: Examinations** — wire `examinations.jsx` to `/api/examinations` (examType/date/time/venue/totalMarks/passingMarks/status enums, course ref populate). Create `services/examinationService.js`, course dropdown from real courses, loading/error states, test CRUD, update AGENTS.md, commit.
 
 Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
 
