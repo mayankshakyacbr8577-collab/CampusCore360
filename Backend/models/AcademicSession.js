@@ -21,7 +21,7 @@ const academicSessionSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Active', 'Inactive'],
+    enum: ['Active', 'Inactive', 'Completed', 'Upcoming'],
     default: 'Active'
   },
   createdAt: {

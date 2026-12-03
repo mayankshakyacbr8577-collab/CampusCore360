@@ -145,7 +145,7 @@ Models (all in `Backend/models/`):
 | 2 | Dashboard | Static dummy UI | No dashboard API | N/A | None | PARTIAL |
 | 3 | Students | Complete (API-wired, loading/error states) | Complete CRUD + auto studentId | Working | Working | **COMPLETE** |
 | 4 | Faculty | Complete (API-wired, loading/error states) | Complete CRUD + search + auto facultyId | Working | Working | **COMPLETE** |
-| 5 | Academics | Full UI, local state | Complete CRUD (4 entities) | Working | None | PARTIAL |
+| 5 | Academics | Complete (4 tabs API-wired) | Complete CRUD ×4 entities | Working | Working | **COMPLETE** |
 | 6 | Courses | Full UI, local state | Complete CRUD + populate | Working | None | PARTIAL |
 | 7 | Attendance | Full UI, local state | Complete incl. bulk mark + % calc | Working | None | PARTIAL |
 | 8 | Examinations | Full UI, local state | Complete CRUD | Working | None | PARTIAL |
@@ -164,6 +164,7 @@ Models (all in `Backend/models/`):
 - Student CRUD API verified end-to-end via curl
 - ✅ Student Management module COMPLETE: frontend wired to real API, auto studentId, duplicate handling, status enum unified, reports bug fixed
 - ✅ Faculty Management module COMPLETE: frontend wired to real API, auto facultyId, full enum dropdowns, date mapping
+- ✅ Academics module COMPLETE: all 4 entities API-wired, ref dropdowns, session status enum extended
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -226,17 +227,17 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 3 – Faculty Management: COMPLETE (2026-12-03).**
+**Module 4 – Academics: COMPLETE (2026-12-03).**
 
-Done: created `services/facultyService.js`; rewrote `faculty.jsx` wired to `/api/faculty` — real fetch, add/edit/delete, loading/error(retry)/empty states, view modal. `facultyId` auto-generated (`FAC###`) in `createFaculty` when absent. Department/designation dropdowns extended to full backend enums (added Civil/Mechanical/Electrical/Other + HOD). `joiningDate` converted Date↔YYYY-MM-DD at the boundary. Client-side search/filters preserved.
+Done: created `services/academicsService.js` (16 functions, 4 entities); rewrote `academics.jsx` — all 4 tabs (Departments/Programs/Semesters/Sessions) wired to `/api/academics/*` with loading/error/empty states and delete-confirm modal. Resolved schema mismatches: Program.department & Semester.program are ObjectId refs → dropdowns send `_id` and display populated names; Program.duration is Number(years); Semester.number Number 1-8; display IDs derived (dept/program `code`, semester `SEM###`, session name). `AcademicSession.status` enum extended to `['Active','Inactive','Completed','Upcoming']` to match UI.
 
-Verified via curl: create (auto-ID), list, `?search=` filter, update, duplicate-email 400, invalid-enum validation error, delete.
+Verified via curl+python: dept→program→semester ref chain with populate, session Upcoming status, program update, duplicate-name 400, deletes.
 
-Note: facultyController returns `{message}` (not `{success:false}`) on errors — frontend handles both shapes via `err.response?.data?.message`.
+Seed note: a "Computer Science / CS" department exists in dev DB from testing — useful for program creation.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 4: Academics** — covers 4 entities (departments, programs, semesters, sessions) under `/api/academics/*`. Read `academics.jsx` UI first to see which entities/tabs it exposes, create `services/academicsService.js`, wire page, add loading/error states, test all 4 CRUD sets, update this file, commit.
+**Awaiting user approval → Module 5: Courses** — wire `courses.jsx` to `/api/courses` (courseCode unique, faculty ref, semester enum "Nth Semester", credits 1-10, department+search filters in backend). Create `services/courseService.js`, handle faculty/department dropdowns (needs faculty + departments data), loading/error states, test CRUD, update AGENTS.md, commit.
 
 Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
 
