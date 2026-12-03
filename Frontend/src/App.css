@@ -1113,6 +1113,12 @@ body {
   padding: 21px;
 }
 
+.erp-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .erp-panel-header {
   display: flex;
   justify-content: space-between;

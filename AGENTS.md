@@ -142,7 +142,7 @@ Models (all in `Backend/models/`):
 | # | Module | Frontend | Backend | Database | Integration | Status |
 |---|--------|----------|---------|----------|-------------|--------|
 | 1 | Authentication & Users | Complete (login/logout/guard) | Complete (register/login/me/logout) | Working | Working | **COMPLETE** |
-| 2 | Dashboard | Static dummy UI | No dashboard API | N/A | None | PARTIAL |
+| 2 | Dashboard | Complete (API-wired, loading/error states) | Complete (`/api/dashboard/stats`) | Working | Working | **COMPLETE** |
 | 3 | Students | Complete (API-wired, loading/error states) | Complete CRUD + auto studentId | Working | Working | **COMPLETE** |
 | 4 | Faculty | Complete (API-wired, loading/error states) | Complete CRUD + search + auto facultyId | Working | Working | **COMPLETE** |
 | 5 | Academics | Complete (4 tabs API-wired) | Complete CRUD ×4 entities | Working | Working | **COMPLETE** |
@@ -170,6 +170,7 @@ Models (all in `Backend/models/`):
 - ✅ Examinations module COMPLETE: schedule/marks/results tabs API-wired
 - ✅ Results COMPLETE: marks entry via /api/results with auto grade/status, aggregated results view
 - ✅ Reports COMPLETE: 3 tabs API-wired, real filters, working CSV export
+- ✅ Dashboard COMPLETE: `/api/dashboard/stats` endpoint + fully API-wired Dashboard.jsx (real counts, today's/overall attendance, upcoming exams, recent activity, real user name, working quick-action navigation)
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -232,23 +233,15 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 9 – Reports: COMPLETE (2026-12-03).**
+**Module 10 – Dashboard: COMPLETE (2026-12-03).**
 
-Done: created `services/reportService.js`; rewrote `reports.jsx` — all 3 tabs consume `/api/reports/*`:
-- **Student Reports** → per-student attendance%/avg marks/grade (grade derived client-side from avg %).
-- **Attendance Reports** → raw records grouped client-side by course+date (backend returns per-course aggregates; UI needs per-date rows).
-- **Exam Reports** → results grouped client-side by examination (pass/fail/avg/high/low).
-- Filter dropdowns derive from real data; **CSV export implemented** for all 3 tabs; loading/error states.
-
-Backend tweaks: student report now includes `status`; exam report populates `examination.date`.
+Done: created `controllers/dashboardController.js` + `routes/dashboard.js` mounted at `/api/dashboard` (`GET /stats`, protect). Returns `counts` (active students/faculty/courses + departments), `attendance.today` + `attendance.overall` (present/absent/%), `upcomingExams` (next 5 scheduled, course populated), `recentActivity` (latest students/faculty/courses/exams merged, top 8). Created `services/dashboardService.js`; rewrote `Dashboard.jsx` — real stat cards, today's attendance panel with live progress bar, upcoming exams panel, real recent-activity feed with time-ago, quick actions navigate to real routes, welcome uses `useAuth` user name, loading/error states. Added `.erp-panel-stack` to App.css.
 
 Verified: seeded student+course+exam+attendance+result → all 3 endpoints return populated data; cleanup done.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 10: Dashboard integration** — `dashboard.jsx` is static dummy UI; needs live stats (student/faculty/course counts, today's attendance %, upcoming exams). Either compose from existing endpoints client-side or add a `/api/dashboard/stats` endpoint. Decide, implement, test, update AGENTS.md, commit.
-
-Still pending: Settings module (UI shell only, no backend), role `authorize` cleanup on module routes, response-shape normalization.
+**Awaiting user approval → Module 11: Settings** — `settings.jsx` is a UI shell only; no backend exists. Needs decision on scope (profile/password change, system preferences, user management?). Also still pending: role `authorize` cleanup on module routes, response-shape normalization.
 
 ## 17. Testing Requirements
 

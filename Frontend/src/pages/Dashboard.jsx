@@ -1,8 +1,57 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { getDashboardStats } from "../services/dashboardService";
 import "../App.css";
+
+const ACTIVITY_META = {
+  student: { avatar: "blue", icon: "♙" },
+  faculty: { avatar: "purple", icon: "♟" },
+  course: { avatar: "orange", icon: "▣" },
+  exam: { avatar: "green", icon: "✓" },
+};
+
+const timeAgo = (dateStr) => {
+  const seconds = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days > 1 ? "s" : ""} ago`;
+};
+
+const formatExamDate = (dateStr) =>
+  new Date(dateStr).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState(null);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await getDashboardStats();
+        setStats(res.data);
+        setLastUpdated(new Date());
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load dashboard data.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
   const handleMenuClick = (name) => {
     const routes = {
@@ -11,9 +60,36 @@ function Dashboard() {
       Courses: "/courses",
       Attendance: "/attendance",
     };
-
     navigate(routes[name]);
   };
+
+  const counts = stats?.counts || {};
+  const attendance = stats?.attendance?.today || { present: 0, absent: 0, total: 0, percentage: "0.0" };
+  const absentPct = attendance.total > 0
+    ? (100 - parseFloat(attendance.percentage)).toFixed(1)
+    : "0.0";
+  const activities = stats?.recentActivity || [];
+  const upcomingExams = stats?.upcomingExams || [];
+
+  if (loading) {
+    return (
+      <section className="erp-content">
+        <div className="erp-panel" style={{ padding: "40px", textAlign: "center" }}>
+          Loading dashboard...
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="erp-content">
+        <div className="erp-panel" style={{ padding: "40px", textAlign: "center", color: "#c0392b" }}>
+          {error}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="erp-content">
@@ -29,13 +105,13 @@ function Dashboard() {
           <h1>Dashboard</h1>
 
           <p>
-            Welcome back, Admin. Here's what's happening on your campus.
+            Welcome back, {user?.name || "User"}. Here's what's happening on your campus.
           </p>
         </div>
 
         <button
           className="erp-primary-btn"
-          onClick={() => alert("Add Student module coming soon.")}
+          onClick={() => navigate("/students")}
         >
           <span>＋</span>
           Add Student
@@ -55,14 +131,10 @@ function Dashboard() {
             <div className="erp-stat-icon blue">
               ♙
             </div>
-
-            <span className="erp-stat-growth">
-              +8.2%
-            </span>
           </div>
 
           <div className="erp-stat-number">
-            2,450
+            {(counts.students ?? 0).toLocaleString()}
           </div>
 
           <div className="erp-stat-label">
@@ -70,7 +142,7 @@ function Dashboard() {
           </div>
 
           <div className="erp-stat-footer">
-            <span>Compared to last month</span>
+            <span>Active students</span>
             <span>→</span>
           </div>
         </button>
@@ -84,14 +156,10 @@ function Dashboard() {
             <div className="erp-stat-icon purple">
               ♟
             </div>
-
-            <span className="erp-stat-growth">
-              +4.5%
-            </span>
           </div>
 
           <div className="erp-stat-number">
-            186
+            {(counts.faculty ?? 0).toLocaleString()}
           </div>
 
           <div className="erp-stat-label">
@@ -99,7 +167,7 @@ function Dashboard() {
           </div>
 
           <div className="erp-stat-footer">
-            <span>Compared to last month</span>
+            <span>Active faculty</span>
             <span>→</span>
           </div>
         </button>
@@ -113,14 +181,10 @@ function Dashboard() {
             <div className="erp-stat-icon orange">
               ▣
             </div>
-
-            <span className="erp-stat-growth">
-              +12%
-            </span>
           </div>
 
           <div className="erp-stat-number">
-            64
+            {(counts.courses ?? 0).toLocaleString()}
           </div>
 
           <div className="erp-stat-label">
@@ -128,7 +192,7 @@ function Dashboard() {
           </div>
 
           <div className="erp-stat-footer">
-            <span>Currently running</span>
+            <span>{counts.departments ?? 0} departments</span>
             <span>→</span>
           </div>
         </button>
@@ -142,22 +206,18 @@ function Dashboard() {
             <div className="erp-stat-icon green">
               ✓
             </div>
-
-            <span className="erp-stat-growth">
-              +2.4%
-            </span>
           </div>
 
           <div className="erp-stat-number">
-            92.6%
+            {attendance.total > 0 ? `${attendance.percentage}%` : "—"}
           </div>
 
           <div className="erp-stat-label">
-            Average Attendance
+            Today's Attendance
           </div>
 
           <div className="erp-stat-footer">
-            <span>Overall campus</span>
+            <span>Overall: {stats?.attendance?.overall?.percentage ?? "0.0"}%</span>
             <span>→</span>
           </div>
         </button>
@@ -176,7 +236,7 @@ function Dashboard() {
 
             <div>
               <h2>Attendance Overview</h2>
-              <p>Current academic session</p>
+              <p>Today's records</p>
             </div>
 
             <button
@@ -194,7 +254,7 @@ function Dashboard() {
             <div className="attendance-circle">
 
               <div>
-                <strong>92.6%</strong>
+                <strong>{attendance.total > 0 ? `${attendance.percentage}%` : "—"}</strong>
                 <span>Attendance</span>
               </div>
 
@@ -207,22 +267,25 @@ function Dashboard() {
                 <span className="attendance-dot present"></span>
                 <div>
                   <strong>Present</strong>
-                  <span>2,268 Students</span>
+                  <span>{attendance.present.toLocaleString()} Records</span>
                 </div>
-                <b>92.6%</b>
+                <b>{attendance.percentage}%</b>
               </div>
 
               <div className="attendance-item">
                 <span className="attendance-dot absent"></span>
                 <div>
                   <strong>Absent</strong>
-                  <span>182 Students</span>
+                  <span>{attendance.absent.toLocaleString()} Records</span>
                 </div>
-                <b>7.4%</b>
+                <b>{absentPct}%</b>
               </div>
 
               <div className="attendance-progress">
-                <div className="attendance-progress-fill"></div>
+                <div
+                  className="attendance-progress-fill"
+                  style={{ width: `${Math.min(parseFloat(attendance.percentage) || 0, 100)}%` }}
+                ></div>
               </div>
 
             </div>
@@ -247,7 +310,7 @@ function Dashboard() {
           <div className="quick-actions">
 
             <button
-              onClick={() => alert("Add Student module coming soon.")}
+              onClick={() => navigate("/students")}
             >
               <span className="quick-icon blue">＋</span>
               <div>
@@ -258,7 +321,7 @@ function Dashboard() {
             </button>
 
             <button
-              onClick={() => alert("Faculty module coming soon.")}
+              onClick={() => navigate("/faculty")}
             >
               <span className="quick-icon purple">♟</span>
               <div>
@@ -269,7 +332,7 @@ function Dashboard() {
             </button>
 
             <button
-              onClick={() => alert("Course module coming soon.")}
+              onClick={() => navigate("/courses")}
             >
               <span className="quick-icon orange">▣</span>
               <div>
@@ -280,7 +343,7 @@ function Dashboard() {
             </button>
 
             <button
-              onClick={() => alert("Reports module coming soon.")}
+              onClick={() => navigate("/reports")}
             >
               <span className="quick-icon green">◫</span>
               <div>
@@ -313,7 +376,7 @@ function Dashboard() {
 
             <button
               className="erp-text-btn"
-              onClick={() => alert("Showing all activities.")}
+              onClick={() => navigate("/reports")}
             >
               View All
             </button>
@@ -323,133 +386,148 @@ function Dashboard() {
 
           <div className="activity-list">
 
-            <div className="activity-item">
-
-              <div className="activity-avatar blue">
-                ♙
+            {activities.length === 0 && (
+              <div className="activity-item">
+                <div>
+                  <strong>No recent activity</strong>
+                  <span>New records will appear here</span>
+                </div>
               </div>
+            )}
 
-              <div>
-                <strong>
-                  24 new students registered
-                </strong>
+            {activities.map((item, index) => {
+              const meta = ACTIVITY_META[item.type] || ACTIVITY_META.course;
+              return (
+                <div className="activity-item" key={index}>
 
-                <span>
-                  Student Management • 15 minutes ago
-                </span>
-              </div>
+                  <div className={`activity-avatar ${meta.avatar}`}>
+                    {meta.icon}
+                  </div>
 
-            </div>
+                  <div>
+                    <strong>
+                      {item.title}
+                    </strong>
 
+                    <span>
+                      {item.subtitle} • {timeAgo(item.createdAt)}
+                    </span>
+                  </div>
 
-            <div className="activity-item">
-
-              <div className="activity-avatar purple">
-                ♟
-              </div>
-
-              <div>
-                <strong>
-                  Faculty profile updated
-                </strong>
-
-                <span>
-                  Faculty Management • 42 minutes ago
-                </span>
-              </div>
-
-            </div>
-
-
-            <div className="activity-item">
-
-              <div className="activity-avatar orange">
-                ▣
-              </div>
-
-              <div>
-                <strong>
-                  New course added: Data Science
-                </strong>
-
-                <span>
-                  Academics • 1 hour ago
-                </span>
-              </div>
-
-            </div>
-
-
-            <div className="activity-item">
-
-              <div className="activity-avatar green">
-                ✓
-              </div>
-
-              <div>
-                <strong>
-                  Attendance report generated
-                </strong>
-
-                <span>
-                  Reports • 2 hours ago
-                </span>
-              </div>
-
-            </div>
+                </div>
+              );
+            })}
 
           </div>
 
         </div>
 
 
-        {/* SYSTEM STATUS */}
-        <div className="erp-panel system-panel">
+        {/* RIGHT STACK: UPCOMING EXAMS + SYSTEM STATUS */}
+        <div className="erp-panel-stack">
 
-          <div className="erp-panel-header">
+          <div className="erp-panel">
 
-            <div>
-              <h2>System Status</h2>
-              <p>CampusCore360 services</p>
+            <div className="erp-panel-header">
+
+              <div>
+                <h2>Upcoming Exams</h2>
+                <p>Next scheduled examinations</p>
+              </div>
+
+              <button
+                className="erp-small-btn"
+                onClick={() => navigate("/examinations")}
+              >
+                View All
+              </button>
+
             </div>
 
-            <span className="system-online">
-              ● Online
-            </span>
+            <div className="activity-list">
+
+              {upcomingExams.length === 0 && (
+                <div className="activity-item">
+                  <div>
+                    <strong>No upcoming exams</strong>
+                    <span>Scheduled exams will appear here</span>
+                  </div>
+                </div>
+              )}
+
+              {upcomingExams.map((exam, index) => (
+                <div className="activity-item" key={index}>
+
+                  <div className="activity-avatar orange">
+                    ✓
+                  </div>
+
+                  <div>
+                    <strong>
+                      {exam.name}
+                    </strong>
+
+                    <span>
+                      {exam.course?.name || "—"} ({exam.course?.courseCode || "—"}) • {exam.examType} • {formatExamDate(exam.date)}
+                    </span>
+                  </div>
+
+                </div>
+              ))}
+
+            </div>
 
           </div>
 
 
-          <div className="system-status-list">
+          <div className="erp-panel system-panel">
 
-            <div>
-              <span>Database</span>
-              <b>Operational</b>
-              <i></i>
+            <div className="erp-panel-header">
+
+              <div>
+                <h2>System Status</h2>
+                <p>CampusCore360 services</p>
+              </div>
+
+              <span className="system-online">
+                ● Online
+              </span>
+
             </div>
 
-            <div>
-              <span>Authentication</span>
-              <b>Operational</b>
-              <i></i>
+
+            <div className="system-status-list">
+
+              <div>
+                <span>Database</span>
+                <b>Operational</b>
+                <i></i>
+              </div>
+
+              <div>
+                <span>Authentication</span>
+                <b>Operational</b>
+                <i></i>
+              </div>
+
+              <div>
+                <span>Student Portal</span>
+                <b>Operational</b>
+                <i></i>
+              </div>
+
+              <div>
+                <span>API Services</span>
+                <b>Operational</b>
+                <i></i>
+              </div>
+
             </div>
 
-            <div>
-              <span>Student Portal</span>
-              <b>Operational</b>
-              <i></i>
+            <div className="system-footer">
+              Last updated {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}
             </div>
 
-            <div>
-              <span>API Services</span>
-              <b>Operational</b>
-              <i></i>
-            </div>
-
-          </div>
-
-          <div className="system-footer">
-            Last updated just now
           </div>
 
         </div>
