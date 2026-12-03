@@ -16,6 +16,7 @@ const examinationsRoutes = require("./routes/examinations");
 const resultsRoutes = require("./routes/results");
 const reportsRoutes = require("./routes/reports");
 const dashboardRoutes = require("./routes/dashboard");
+const settingsRoutes = require("./routes/settings");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -73,6 +74,9 @@ app.use("/api/reports", reportsRoutes);
 
 // Dashboard routes
 app.use("/api/dashboard", dashboardRoutes);
+
+// Settings routes
+app.use("/api/settings", settingsRoutes);
 
 // ===============================
 // Protected Test Routes

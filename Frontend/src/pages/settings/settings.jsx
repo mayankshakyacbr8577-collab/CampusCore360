@@ -1,41 +1,59 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import {
+  getProfile,
+  updateProfile,
+  updatePreferences,
+  changePassword,
+  getSystemSettings,
+  updateSystemSettings,
+} from "../../services/settingsService";
 import "./settings.css";
 
+const ROLE_LABELS = {
+  admin: "Administrator",
+  faculty: "Faculty",
+  student: "Student",
+};
+
+const THEME_OPTIONS = [
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+  { label: "System Default", value: "system" },
+];
+
+const DEFAULT_PREFERENCES = {
+  theme: "light",
+  notifications: true,
+  emailAlerts: true,
+  twoFactorAuth: false,
+  sessionTimeout: "30",
+  dateFormat: "DD/MM/YYYY",
+  timeFormat: "24-hour",
+};
+
 function Settings() {
+  const { user, updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState("profile");
 
-  // Profile Settings State
-  const [profile, setProfile] = useState({
-    name: "Admin User",
-    email: "admin@campuscore360.com",
-    phone: "+91 98765 43210",
-    role: "Administrator",
-    department: "IT Department",
-    avatar: "A",
-  });
+  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState(null);
+  const [systemSettings, setSystemSettings] = useState(null);
+  const [systemLoaded, setSystemLoaded] = useState(false);
+  const [message, setMessage] = useState({ type: "", text: "" });
+  const [saving, setSaving] = useState(false);
 
-  // System Settings State
-  const [systemSettings, setSystemSettings] = useState({
-    institutionName: "CampusCore360",
-    institutionCode: "CC360",
-    address: "123 Education Street, Campus City",
-    contactEmail: "info@campuscore360.com",
-    contactPhone: "+91 98765 43210",
-    academicYear: "2024-2025",
-    timezone: "Asia/Kolkata",
-    language: "English",
+  // Profile Settings State
+  const [profileForm, setProfileForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    department: "",
+    avatar: "",
   });
 
   // Preferences State
-  const [preferences, setPreferences] = useState({
-    theme: "light",
-    notifications: true,
-    emailAlerts: true,
-    twoFactorAuth: false,
-    sessionTimeout: "30",
-    dateFormat: "DD/MM/YYYY",
-    timeFormat: "24-hour",
-  });
+  const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
 
   // Password Change State
   const [passwordForm, setPasswordForm] = useState({
@@ -44,34 +62,140 @@ function Settings() {
     confirmPassword: "",
   });
 
-  const handleProfileSave = () => {
-    alert("Profile updated successfully!");
+  const showMessage = (type, text) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage({ type: "", text: "" }), 4000);
   };
 
-  const handleSystemSave = () => {
-    alert("System settings saved successfully!");
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const res = await getProfile();
+        const data = res.data;
+        setProfile(data);
+        setProfileForm({
+          name: data.name || "",
+          email: data.email || "",
+          phone: data.phone || "",
+          department: data.department || "",
+          avatar: data.avatar || "",
+        });
+        setPreferences({ ...DEFAULT_PREFERENCES, ...(data.preferences || {}) });
+      } catch (err) {
+        showMessage("error", err.response?.data?.message || "Failed to load profile.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProfile();
+  }, []);
+
+  // Load system settings lazily when the System tab is opened
+  useEffect(() => {
+    if (activeTab === "system" && !systemLoaded) {
+      const loadSystem = async () => {
+        try {
+          const res = await getSystemSettings();
+          setSystemSettings(res.data);
+        } catch (err) {
+          showMessage("error", err.response?.data?.message || "Failed to load system settings.");
+        } finally {
+          setSystemLoaded(true);
+        }
+      };
+      loadSystem();
+    }
+  }, [activeTab, systemLoaded]);
+
+  const handleProfileSave = async () => {
+    setSaving(true);
+    try {
+      const res = await updateProfile(profileForm);
+      const updated = res.data;
+      setProfile(updated);
+      updateUser({
+        ...user,
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+      });
+      showMessage("success", "Profile updated successfully!");
+    } catch (err) {
+      showMessage("error", err.response?.data?.message || "Failed to update profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handlePreferencesSave = () => {
-    alert("Preferences saved successfully!");
+  const handleSystemSave = async () => {
+    setSaving(true);
+    try {
+      const res = await updateSystemSettings(systemSettings);
+      setSystemSettings(res.data);
+      showMessage("success", "System settings saved successfully!");
+    } catch (err) {
+      showMessage("error", err.response?.data?.message || "Failed to save system settings.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handlePasswordChange = () => {
+  const handlePreferencesSave = async () => {
+    setSaving(true);
+    try {
+      await updatePreferences({
+        ...preferences,
+        sessionTimeout: String(preferences.sessionTimeout),
+      });
+      showMessage("success", "Preferences saved successfully!");
+    } catch (err) {
+      showMessage("error", err.response?.data?.message || "Failed to save preferences.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePasswordChange = async () => {
     if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-      alert("Please fill all password fields.");
+      showMessage("error", "Please fill all password fields.");
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert("New password and confirm password do not match.");
+      showMessage("error", "New password and confirm password do not match.");
       return;
     }
-    alert("Password changed successfully!");
-    setPasswordForm({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
+
+    setSaving(true);
+    try {
+      await changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      showMessage("success", "Password changed successfully!");
+      setPasswordForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (err) {
+      showMessage("error", err.response?.data?.message || "Failed to change password.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const avatarLetter =
+    profile?.avatar || (profileForm.name ? profileForm.name.charAt(0).toUpperCase() : "?");
+
+  if (loading) {
+    return (
+      <div className="settings-page">
+        <div className="settings-card" style={{ textAlign: "center", padding: "40px" }}>
+          Loading settings...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="settings-page">
@@ -86,6 +210,10 @@ function Settings() {
           </p>
         </div>
       </div>
+
+      {message.text && (
+        <div className={`settings-message ${message.type}`}>{message.text}</div>
+      )}
 
       {/* TABS */}
       <div className="settings-tabs">
@@ -126,9 +254,9 @@ function Settings() {
 
             <div className="settings-avatar-section">
               <div className="settings-avatar-large">
-                {profile.avatar}
+                {avatarLetter}
               </div>
-              <button className="avatar-change-btn">
+              <button className="avatar-change-btn" disabled title="Avatar upload coming soon">
                 Change Avatar
               </button>
             </div>
@@ -138,8 +266,8 @@ function Settings() {
                 <label>Full Name</label>
                 <input
                   type="text"
-                  value={profile.name}
-                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                  value={profileForm.name}
+                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
                 />
               </div>
 
@@ -147,8 +275,8 @@ function Settings() {
                 <label>Email Address</label>
                 <input
                   type="email"
-                  value={profile.email}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  value={profileForm.email}
+                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                 />
               </div>
 
@@ -156,8 +284,8 @@ function Settings() {
                 <label>Phone Number</label>
                 <input
                   type="tel"
-                  value={profile.phone}
-                  onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                  value={profileForm.phone}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                 />
               </div>
 
@@ -165,7 +293,7 @@ function Settings() {
                 <label>Role</label>
                 <input
                   type="text"
-                  value={profile.role}
+                  value={ROLE_LABELS[profile?.role] || profile?.role || ""}
                   disabled
                 />
               </div>
@@ -174,14 +302,16 @@ function Settings() {
                 <label>Department</label>
                 <input
                   type="text"
-                  value={profile.department}
-                  onChange={(e) => setProfile({ ...profile, department: e.target.value })}
+                  value={profileForm.department}
+                  onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
                 />
               </div>
             </div>
 
             <div className="settings-form-actions">
-              <button onClick={handleProfileSave}>Save Changes</button>
+              <button onClick={handleProfileSave} disabled={saving}>
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
             </div>
           </div>
         </div>
@@ -196,91 +326,99 @@ function Settings() {
               Configure institutional settings and system preferences.
             </p>
 
-            <div className="settings-form-grid">
-              <div className="form-group">
-                <label>Institution Name</label>
-                <input
-                  type="text"
-                  value={systemSettings.institutionName}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, institutionName: e.target.value })}
-                />
-              </div>
+            {systemSettings ? (
+              <>
+                <div className="settings-form-grid">
+                  <div className="form-group">
+                    <label>Institution Name</label>
+                    <input
+                      type="text"
+                      value={systemSettings.institutionName}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, institutionName: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Institution Code</label>
-                <input
-                  type="text"
-                  value={systemSettings.institutionCode}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, institutionCode: e.target.value })}
-                />
-              </div>
+                  <div className="form-group">
+                    <label>Institution Code</label>
+                    <input
+                      type="text"
+                      value={systemSettings.institutionCode}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, institutionCode: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group full-width">
-                <label>Address</label>
-                <input
-                  type="text"
-                  value={systemSettings.address}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, address: e.target.value })}
-                />
-              </div>
+                  <div className="form-group full-width">
+                    <label>Address</label>
+                    <input
+                      type="text"
+                      value={systemSettings.address}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, address: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Contact Email</label>
-                <input
-                  type="email"
-                  value={systemSettings.contactEmail}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, contactEmail: e.target.value })}
-                />
-              </div>
+                  <div className="form-group">
+                    <label>Contact Email</label>
+                    <input
+                      type="email"
+                      value={systemSettings.contactEmail}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, contactEmail: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Contact Phone</label>
-                <input
-                  type="tel"
-                  value={systemSettings.contactPhone}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, contactPhone: e.target.value })}
-                />
-              </div>
+                  <div className="form-group">
+                    <label>Contact Phone</label>
+                    <input
+                      type="tel"
+                      value={systemSettings.contactPhone}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, contactPhone: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Academic Year</label>
-                <input
-                  type="text"
-                  value={systemSettings.academicYear}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, academicYear: e.target.value })}
-                />
-              </div>
+                  <div className="form-group">
+                    <label>Academic Year</label>
+                    <input
+                      type="text"
+                      value={systemSettings.academicYear}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, academicYear: e.target.value })}
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Timezone</label>
-                <select
-                  value={systemSettings.timezone}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, timezone: e.target.value })}
-                >
-                  <option>Asia/Kolkata</option>
-                  <option>Asia/Dubai</option>
-                  <option>America/New_York</option>
-                  <option>Europe/London</option>
-                </select>
-              </div>
+                  <div className="form-group">
+                    <label>Timezone</label>
+                    <select
+                      value={systemSettings.timezone}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, timezone: e.target.value })}
+                    >
+                      <option>Asia/Kolkata</option>
+                      <option>Asia/Dubai</option>
+                      <option>America/New_York</option>
+                      <option>Europe/London</option>
+                    </select>
+                  </div>
 
-              <div className="form-group">
-                <label>Language</label>
-                <select
-                  value={systemSettings.language}
-                  onChange={(e) => setSystemSettings({ ...systemSettings, language: e.target.value })}
-                >
-                  <option>English</option>
-                  <option>Hindi</option>
-                  <option>Spanish</option>
-                  <option>French</option>
-                </select>
-              </div>
-            </div>
+                  <div className="form-group">
+                    <label>Language</label>
+                    <select
+                      value={systemSettings.language}
+                      onChange={(e) => setSystemSettings({ ...systemSettings, language: e.target.value })}
+                    >
+                      <option>English</option>
+                      <option>Hindi</option>
+                      <option>Spanish</option>
+                      <option>French</option>
+                    </select>
+                  </div>
+                </div>
 
-            <div className="settings-form-actions">
-              <button onClick={handleSystemSave}>Save Settings</button>
-            </div>
+                <div className="settings-form-actions">
+                  <button onClick={handleSystemSave} disabled={saving}>
+                    {saving ? "Saving..." : "Save Settings"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="settings-card-description">Loading system settings...</p>
+            )}
           </div>
         </div>
       )}
@@ -301,9 +439,9 @@ function Settings() {
                   value={preferences.theme}
                   onChange={(e) => setPreferences({ ...preferences, theme: e.target.value })}
                 >
-                  <option>Light</option>
-                  <option>Dark</option>
-                  <option>System Default</option>
+                  {THEME_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
                 </select>
               </div>
 
@@ -388,7 +526,9 @@ function Settings() {
             </div>
 
             <div className="settings-form-actions">
-              <button onClick={handlePreferencesSave}>Save Preferences</button>
+              <button onClick={handlePreferencesSave} disabled={saving}>
+                {saving ? "Saving..." : "Save Preferences"}
+              </button>
             </div>
           </div>
         </div>
@@ -439,7 +579,9 @@ function Settings() {
               </div>
 
               <div className="settings-form-actions">
-                <button onClick={handlePasswordChange}>Change Password</button>
+                <button onClick={handlePasswordChange} disabled={saving}>
+                  {saving ? "Changing..." : "Change Password"}
+                </button>
               </div>
             </div>
 

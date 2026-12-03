@@ -151,7 +151,7 @@ Models (all in `Backend/models/`):
 | 8 | Examinations | Complete (schedule + marks + results tabs) | Complete + Results API | Working | Working | **COMPLETE** |
 | 9 | Results | Aggregated in Examinations page (live) | Complete CRUD + auto grade | Working | Working | **COMPLETE** |
 | 10 | Reports | Complete (3 tabs, real data + CSV export) | Complete (3 endpoints + tweaks) | Working | Working | **COMPLETE** |
-| 11 | Settings | UI shell only | None | N/A | None | NOT STARTED |
+| 11 | Settings | Complete (4 tabs API-wired) | Complete (profile/preferences/password/system) | Working | Working | **COMPLETE** |
 
 ## 10. Completed Features
 
@@ -171,6 +171,7 @@ Models (all in `Backend/models/`):
 - ✅ Results COMPLETE: marks entry via /api/results with auto grade/status, aggregated results view
 - ✅ Reports COMPLETE: 3 tabs API-wired, real filters, working CSV export
 - ✅ Dashboard COMPLETE: `/api/dashboard/stats` endpoint + fully API-wired Dashboard.jsx (real counts, today's/overall attendance, upcoming exams, recent activity, real user name, working quick-action navigation)
+- ✅ Settings COMPLETE: `/api/settings/*` — profile GET/PUT (User extended with phone/department/avatar), preferences PUT, password change (bcrypt verify), system settings GET + admin-only PUT (SystemSettings singleton); all 4 tabs API-wired with success/error messages
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -178,39 +179,27 @@ Models (all in `Backend/models/`):
 
 ## 11. Partially Completed Features
 
-- Authentication (backend done minus /me; frontend not wired)
-- Student Management (backend done; frontend local state; service file unused)
-- All other ERP modules (backend APIs exist; frontend not connected)
-- Error handling (middleware written, not registered)
-- Role-based authorization (implemented, only applied to students)
+- Role-based authorization beyond students/settings-system (other module routes still allow any authenticated role to mutate)
+- Response-shape inconsistency across controllers (`{students}`/`{student}` vs `{data}`/`{count}`)
 
 ## 12. Pending Features
 
-- Frontend↔backend integration for EVERY module (services + wiring)
-- Auth context, protected routes, real logout, user profile in topbar
-- `GET /api/auth/me`, secure registration (role restriction)
-- Register errorHandler in server.js; consistent `{success,data}` response shape
-- Delete dead route files `routes/auth.js`, `routes/students.js`
-- Add `authorize` roles to all module routes
-- Fix reportsController `'Active'` vs `'active'` bug
-- Dashboard real stats API
-- Settings module (backend + frontend)
-- Results dedicated UI page (if SRS requires)
+- Add `authorize` roles to remaining module routes (faculty/academics/courses/attendance/examinations/results/reports)
+- Normalize response shapes to `{success, count?, data}`
+- Avatar upload endpoint + UI (profile avatar currently letter-only)
+- Real two-factor authentication (currently a stored preference flag only)
+- Results dedicated UI page (if SRS requires — currently aggregated inside Examinations)
 - AI features (only after core ERP done)
 - Deployment, strong JWT_SECRET, CORS restriction, input validation layer
 
 ## 13. Known Issues
 
-1. **CRITICAL:** Frontend has zero API integration — app currently runs entirely on dummy data.
-2. `reportsController` status-case bug → student reports always empty.
-3. `errorHandler` not registered in `server.js`.
-4. Dead/broken route files `auth.js`, `students.js` (unmounted).
-5. Register allows self-assigning `admin` role.
-6. Only student routes enforce roles; all other modules open to any authenticated user.
-7. `Student.year` Number vs frontend "Nth Year" strings mismatch.
-8. Mixed response shapes (`{students}` vs `{data}`) across controllers.
-9. `faculty.js` route has stray `console.log`.
-10. Git: `Backend/server.js` has a trivial uncommitted whitespace change (safe to include in next commit).
+1. Mixed response shapes (`{students}`/`{student}` vs `{data}`/`{count}`) across controllers — frontend already handles both, but normalize eventually.
+2. Most module routes lack `authorize` role checks — any authenticated user (incl. students) can mutate faculty/courses/attendance/exams/results/reports.
+3. `faculty.js` route may still have a stray `console.log` (unverified).
+4. JWT_SECRET in `.env` is a weak placeholder — must change for deployment; CORS allows all origins.
+5. 2FA toggle in Settings stores a preference only — no actual second-factor flow.
+6. Password change does not invalidate existing JWTs (stateless tokens, 1d expiry).
 
 ## 14. Development Roadmap
 
@@ -233,15 +222,15 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 10 – Dashboard: COMPLETE (2026-12-03).**
+**Module 11 – Settings: COMPLETE (2026-12-03).**
 
-Done: created `controllers/dashboardController.js` + `routes/dashboard.js` mounted at `/api/dashboard` (`GET /stats`, protect). Returns `counts` (active students/faculty/courses + departments), `attendance.today` + `attendance.overall` (present/absent/%), `upcomingExams` (next 5 scheduled, course populated), `recentActivity` (latest students/faculty/courses/exams merged, top 8). Created `services/dashboardService.js`; rewrote `Dashboard.jsx` — real stat cards, today's attendance panel with live progress bar, upcoming exams panel, real recent-activity feed with time-ago, quick actions navigate to real routes, welcome uses `useAuth` user name, loading/error states. Added `.erp-panel-stack` to App.css.
+Done: extended `User` model (phone, department, avatar, `preferences` subdoc); new `SystemSettings` singleton model; `controllers/settingsController.js` + `routes/settings.js` mounted at `/api/settings` — `GET/PUT /profile`, `PUT /preferences`, `PUT /password` (bcrypt current-password verify, min 6 chars), `GET /system` (auto-creates defaults), `PUT /system` (`authorize('admin')`). Created `services/settingsService.js`; rewrote `settings.jsx` — all 4 tabs API-wired, theme/date/time format mappings, role labels, `.settings-message` success/error banners, `AuthContext.updateUser` added so profile name/email syncs to topbar. Avatar upload disabled (no upload endpoint).
 
-Verified: seeded student+course+exam+attendance+result → all 3 endpoints return populated data; cleanup done.
+Verified: curl-tested profile update, preferences update, system GET (auto-create), password change (wrong→401, correct→200 + re-login works), non-admin system PUT→403. Test data cleaned up.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 11: Settings** — `settings.jsx` is a UI shell only; no backend exists. Needs decision on scope (profile/password change, system preferences, user management?). Also still pending: role `authorize` cleanup on module routes, response-shape normalization.
+**All 11 modules COMPLETE.** Remaining backlog: role `authorize` cleanup on module routes (only student + settings/system enforce roles), response-shape normalization (`{students}` vs `{data}`), avatar upload, real 2FA implementation (currently a stored preference flag only), JWT_SECRET hardening + CORS restriction for deployment, final integration & testing pass.
 
 ## 17. Testing Requirements
 
