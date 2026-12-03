@@ -148,8 +148,8 @@ Models (all in `Backend/models/`):
 | 5 | Academics | Complete (4 tabs API-wired) | Complete CRUD ×4 entities | Working | Working | **COMPLETE** |
 | 6 | Courses | Complete (API-wired, faculty/department dropdowns) | Complete CRUD + populate + filters | Working | Working | **COMPLETE** |
 | 7 | Attendance | Complete (bulk marking + records + % ) | Complete + markedBy fix | Working | Working | **COMPLETE** |
-| 8 | Examinations | Full UI, local state | Complete CRUD | Working | None | PARTIAL |
-| 9 | Results | No dedicated page (in exams/reports UI) | Complete CRUD + auto grade | Working | None | PARTIAL |
+| 8 | Examinations | Complete (schedule + marks + results tabs) | Complete + Results API | Working | Working | **COMPLETE** |
+| 9 | Results | Aggregated in Examinations page (live) | Complete CRUD + auto grade | Working | Working | **COMPLETE** |
 | 10 | Reports | Full UI, local state | 3 report endpoints (1 has status bug) | Working | None | PARTIAL |
 | 11 | Settings | UI shell only | None | N/A | None | NOT STARTED |
 
@@ -167,6 +167,8 @@ Models (all in `Backend/models/`):
 - ✅ Academics module COMPLETE: all 4 entities API-wired, ref dropdowns, session status enum extended
 - ✅ Courses module COMPLETE: API-wired, faculty/department dropdowns, credits validation 400
 - ✅ Attendance module COMPLETE: bulk marking API-wired, markedBy→User ref fixed, % calculations live
+- ✅ Examinations module COMPLETE: schedule/marks/results tabs API-wired
+- ✅ Results COMPLETE: marks entry via /api/results with auto grade/status, aggregated results view
 - Faculty/Courses/Academics/Attendance/Examinations/Results/Reports GET endpoints verified responding
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
@@ -229,17 +231,20 @@ Order (adjust only for real dependencies):
 
 ## 15. Current Active Module
 
-**Module 6 – Attendance: COMPLETE (2026-12-03).**
+**Modules 7+8 – Examinations & Results: COMPLETE (2026-12-03).**
 
-Done: created `services/attendanceService.js`; rewrote `attendance.jsx` — loads real courses/students/records, bulk marking panel sends `{course(_id), date, attendanceData:[{studentId(_id),status}]}` to `POST /api/attendance/mark`, course+date filters, per-student % via `useMemo`, summary card from real records, loading/error/empty states.
+Done: created `services/examinationService.js` + `resultService.js`; rewrote `examinations.jsx` — all 3 tabs live:
+- **Exam Schedule** → `/api/examinations`: course dropdown (ObjectId), examType enum, start/end time combined into `time` string, populated course display.
+- **Marks Entry** → `/api/results`: student + examination dropdowns (exam determines course/totalMarks/passingMarks), backend auto-calculates percentage/grade/status; edit only updates marksObtained.
+- **Results** → aggregated per-student view (Σ marks, %, grade, rank) computed client-side from populated results.
 
-Backend fixes: `Attendance.markedBy` ref changed Faculty→**User** (login users aren't Faculty docs); `markAttendance` now sets `markedBy = req.user._id` (was spoofable via body) and validates payload; accepts `student` or `studentId` keys.
+Backend tweaks: `getResults` student populate now includes `course year` (needed for Results tab); `createExamination` returns 400 on validation errors.
 
-Verified: mark→list (populated student/course/markedBy="Admin User"), re-mark same day updates via unique index, student % summary, course filter, deletes.
+Verified: exam create (course populate, "HH:MM - HH:MM" time), result create auto grade A/Pass, marks update recalculates to F/Fail, duplicate result → 400, bad examType → 400, deletes.
 
 ## 16. Current Next Task
 
-**Awaiting user approval → Module 7: Examinations** — wire `examinations.jsx` to `/api/examinations` (examType/date/time/venue/totalMarks/passingMarks/status enums, course ref populate). Create `services/examinationService.js`, course dropdown from real courses, loading/error states, test CRUD, update AGENTS.md, commit.
+**Awaiting user approval → Module 9: Reports** — wire `reports.jsx` to `/api/reports/*` (students/faculty/courses/attendance summaries). Read page, create `services/reportService.js`, loading/error states, test, update AGENTS.md, commit.
 
 Still pending backend cleanups: role `authorize` on remaining module routes, consistent `{data}`/`{success}` response shapes.
 

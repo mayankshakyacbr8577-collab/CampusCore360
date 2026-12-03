@@ -40,7 +40,7 @@ const getResults = async (req, res) => {
     }
 
     const results = await Result.find(query)
-      .populate('student', 'name studentId email')
+      .populate('student', 'name studentId email course year')
       .populate('course', 'courseCode name')
       .populate('examination', 'name examType')
       .sort({ createdAt: -1 });

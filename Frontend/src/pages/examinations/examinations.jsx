@@ -1,216 +1,347 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  getExaminations,
+  createExamination,
+  updateExamination,
+  deleteExamination,
+} from "../../services/examinationService";
+import {
+  getResults,
+  createResult,
+  updateResult,
+  deleteResult,
+} from "../../services/resultService";
+import { getCourses } from "../../services/courseService";
+import { getStudents } from "../../services/studentService";
 import "./examinations.css";
+
+const EXAM_TYPES = ["Mid-term", "Final", "Assignment", "Quiz", "Practical"];
+const EXAM_STATUSES = ["Scheduled", "Completed", "Cancelled"];
+
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return isNaN(date) ? "" : date.toISOString().slice(0, 10);
+};
+
+const refId = (ref) => (ref && typeof ref === "object" ? ref._id : ref) || "";
+const refName = (ref) =>
+  ref && typeof ref === "object" ? ref.name || ref.courseCode || "" : ref || "";
+
+const numberToYear = (num) => {
+  const map = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
+  return map[num] || "";
+};
+
+const calculateGrade = (percentage) => {
+  if (percentage >= 90) return "A+";
+  if (percentage >= 80) return "A";
+  if (percentage >= 70) return "B+";
+  if (percentage >= 60) return "B";
+  if (percentage >= 50) return "C";
+  if (percentage >= 40) return "D";
+  return "F";
+};
+
+const splitTime = (time) => {
+  if (!time) return { startTime: "", endTime: "" };
+  const parts = String(time).split("-").map((p) => p.trim());
+  return { startTime: parts[0] || "", endTime: parts[1] || "" };
+};
+
+// Map API examination (populated course) to UI shape
+const mapExam = (e) => {
+  const { startTime, endTime } = splitTime(e.time);
+  const courseCode = e.course?.courseCode || "";
+  return {
+    _id: e._id,
+    id: `${courseCode}-${e.examType}`,
+    name: e.name,
+    courseId: refId(e.course),
+    courseCode,
+    courseName: e.course?.name || "",
+    examType: e.examType,
+    date: toDateInput(e.date),
+    startTime,
+    endTime,
+    venue: e.venue || "",
+    totalMarks: e.totalMarks,
+    passingMarks: e.passingMarks,
+    status: e.status || "Scheduled",
+  };
+};
+
+// Map API result (populated student/course/examination) to UI shape
+const mapResult = (r) => ({
+  _id: r._id,
+  studentRef: r.student?._id || "",
+  studentName: r.student?.name || "Unknown",
+  studentCode: r.student?.studentId || "",
+  studentCourse: r.student?.course || "",
+  studentYear: r.student?.year,
+  courseId: refId(r.course),
+  courseCode: r.course?.courseCode || "",
+  courseName: r.course?.name || "",
+  examId: refId(r.examination),
+  examName: r.examination?.name || "",
+  examType: r.examination?.examType || "",
+  examTotalMarks: r.examination?.totalMarks,
+  marksObtained: r.marksObtained,
+  totalMarks: r.totalMarks,
+  percentage: r.percentage,
+  grade: r.grade,
+  status: r.status,
+});
+
+const emptySchedule = {
+  name: "",
+  courseId: "",
+  examType: "Mid-term",
+  date: "",
+  startTime: "",
+  endTime: "",
+  venue: "",
+  status: "Scheduled",
+};
+
+const emptyMarks = {
+  studentRef: "",
+  examId: "",
+  marksObtained: "",
+};
 
 function Examinations() {
   const [activeTab, setActiveTab] = useState("schedule");
 
+  const [examSchedules, setExamSchedules] = useState([]);
+  const [marksEntries, setMarksEntries] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
   // Exam Schedules State
-  const [examSchedules, setExamSchedules] = useState([
-    {
-      id: "EXM001",
-      name: "Mid Semester Exam",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      date: "2026-11-15",
-      startTime: "09:00",
-      endTime: "12:00",
-      venue: "Room 101",
-      status: "Scheduled",
-    },
-    {
-      id: "EXM002",
-      name: "Mid Semester Exam",
-      courseCode: "CS102",
-      courseName: "Data Structures",
-      date: "2026-11-16",
-      startTime: "09:00",
-      endTime: "12:00",
-      venue: "Room 102",
-      status: "Scheduled",
-    },
-  ]);
   const [showScheduleForm, setShowScheduleForm] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState(null);
-  const [newSchedule, setNewSchedule] = useState({
-    name: "",
-    courseCode: "",
-    courseName: "",
-    date: "",
-    startTime: "",
-    endTime: "",
-    venue: "",
-    status: "Scheduled",
-  });
+  const [newSchedule, setNewSchedule] = useState(emptySchedule);
 
   // Marks Entry State
-  const [marksEntries, setMarksEntries] = useState([
-    {
-      id: "MRK001",
-      studentId: "STU001",
-      studentName: "Mayank Shakya",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      examType: "Mid Semester",
-      marksObtained: 85,
-      totalMarks: 100,
-      grade: "A",
-    },
-    {
-      id: "MRK002",
-      studentId: "STU002",
-      studentName: "Ankit Kumar",
-      courseCode: "CS101",
-      courseName: "Introduction to Programming",
-      examType: "Mid Semester",
-      marksObtained: 72,
-      totalMarks: 100,
-      grade: "B",
-    },
-  ]);
   const [showMarksForm, setShowMarksForm] = useState(false);
   const [editingMarks, setEditingMarks] = useState(null);
-  const [newMarks, setNewMarks] = useState({
-    studentId: "",
-    studentName: "",
-    courseCode: "",
-    courseName: "",
-    examType: "Mid Semester",
-    marksObtained: "",
-    totalMarks: "100",
-  });
-
-  // Results State
-  const [results, setResults] = useState([
-    {
-      id: "RES001",
-      studentId: "STU001",
-      studentName: "Mayank Shakya",
-      course: "MCA",
-      semester: "2nd Year",
-      totalMarks: 450,
-      obtainedMarks: 385,
-      percentage: 85.6,
-      grade: "A",
-      rank: 1,
-    },
-    {
-      id: "RES002",
-      studentId: "STU002",
-      studentName: "Ankit Kumar",
-      course: "BCA",
-      semester: "2nd Year",
-      totalMarks: 450,
-      obtainedMarks: 340,
-      percentage: 75.6,
-      grade: "B",
-      rank: 2,
-    },
-  ]);
+  const [newMarks, setNewMarks] = useState(emptyMarks);
 
   // Delete Confirmation
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [deleteType, setDeleteType] = useState("");
 
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [examsData, resultsData, coursesData, studentsData] =
+        await Promise.all([
+          getExaminations(),
+          getResults(),
+          getCourses(),
+          getStudents(),
+        ]);
+
+      setExamSchedules((examsData.data || []).map(mapExam));
+      setMarksEntries((resultsData.data || []).map(mapResult));
+      setCourses(
+        (coursesData.data || []).map((c) => ({
+          _id: c._id,
+          code: c.courseCode,
+          name: c.name,
+        }))
+      );
+      setStudents(
+        (studentsData.students || []).map((s) => ({
+          _id: s._id,
+          id: s.studentId,
+          name: s.name,
+          course: s.course,
+          year: s.year,
+        }))
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Failed to load examination data."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
   // ================= EXAM SCHEDULES =================
 
-  const handleAddSchedule = () => {
-    if (!newSchedule.name.trim() || !newSchedule.courseCode.trim() || !newSchedule.date) {
-      alert("Please enter exam name, course code and date.");
+  const schedulePayload = (form) => ({
+    name: form.name.trim(),
+    course: form.courseId,
+    examType: form.examType,
+    date: form.date,
+    time:
+      form.startTime && form.endTime
+        ? `${form.startTime} - ${form.endTime}`
+        : form.startTime || form.endTime || "",
+    venue: form.venue?.trim() || "",
+    status: form.status,
+  });
+
+  const handleAddSchedule = async () => {
+    if (!newSchedule.name.trim() || !newSchedule.courseId || !newSchedule.date) {
+      alert("Please enter exam name, select a course and date.");
       return;
     }
-    const schedule = {
-      id: `EXM${String(examSchedules.length + 1).padStart(3, "0")}`,
-      ...newSchedule,
-    };
-    setExamSchedules([...examSchedules, schedule]);
-    setNewSchedule({
-      name: "",
-      courseCode: "",
-      courseName: "",
-      date: "",
-      startTime: "",
-      endTime: "",
-      venue: "",
-      status: "Scheduled",
-    });
-    setShowScheduleForm(false);
+    setSaving(true);
+    try {
+      await createExamination(schedulePayload(newSchedule));
+      setNewSchedule(emptySchedule);
+      setShowScheduleForm(false);
+      await loadAll();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to create exam schedule.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleEditSchedule = () => {
-    if (!editingSchedule.name.trim() || !editingSchedule.courseCode.trim() || !editingSchedule.date) {
-      alert("Please enter exam name, course code and date.");
+  const handleEditSchedule = async () => {
+    if (!editingSchedule.name.trim() || !editingSchedule.courseId || !editingSchedule.date) {
+      alert("Please enter exam name, select a course and date.");
       return;
     }
-    setExamSchedules(
-      examSchedules.map((exam) =>
-        exam.id === editingSchedule.id ? editingSchedule : exam
-      )
-    );
-    setEditingSchedule(null);
+    setSaving(true);
+    try {
+      await updateExamination(editingSchedule._id, schedulePayload(editingSchedule));
+      setEditingSchedule(null);
+      await loadAll();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to update exam schedule.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   // ================= MARKS ENTRY =================
 
-  const calculateGrade = (marks, total) => {
-    const percentage = (marks / total) * 100;
-    if (percentage >= 90) return "A+";
-    if (percentage >= 80) return "A";
-    if (percentage >= 70) return "B+";
-    if (percentage >= 60) return "B";
-    if (percentage >= 50) return "C";
-    if (percentage >= 40) return "D";
-    return "F";
-  };
+  const selectedExam = examSchedules.find((e) => e._id === newMarks.examId);
 
-  const handleAddMarks = () => {
-    if (!newMarks.studentId.trim() || !newMarks.courseCode.trim() || !newMarks.marksObtained) {
-      alert("Please enter student, course and marks.");
+  const handleAddMarks = async () => {
+    if (!newMarks.studentRef || !newMarks.examId || newMarks.marksObtained === "") {
+      alert("Please select a student, examination and enter marks.");
       return;
     }
-    const marksEntry = {
-      id: `MRK${String(marksEntries.length + 1).padStart(3, "0")}`,
-      ...newMarks,
-      marksObtained: parseFloat(newMarks.marksObtained),
-      totalMarks: parseFloat(newMarks.totalMarks),
-      grade: calculateGrade(parseFloat(newMarks.marksObtained), parseFloat(newMarks.totalMarks)),
-    };
-    setMarksEntries([...marksEntries, marksEntry]);
-    setNewMarks({
-      studentId: "",
-      studentName: "",
-      courseCode: "",
-      courseName: "",
-      examType: "Mid Semester",
-      marksObtained: "",
-      totalMarks: "100",
+    const exam = examSchedules.find((e) => e._id === newMarks.examId);
+    if (!exam) return;
+
+    setSaving(true);
+    try {
+      await createResult({
+        student: newMarks.studentRef,
+        course: exam.courseId,
+        examination: newMarks.examId,
+        marksObtained: Number(newMarks.marksObtained),
+      });
+      setNewMarks(emptyMarks);
+      setShowMarksForm(false);
+      await loadAll();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to save marks.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEditMarks = async () => {
+    if (!editingMarks || editingMarks.marksObtained === "") {
+      alert("Please enter marks.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateResult(editingMarks._id, {
+        marksObtained: Number(editingMarks.marksObtained),
+      });
+      setEditingMarks(null);
+      await loadAll();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to update marks.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ================= RESULTS (aggregated per student) =================
+
+  const results = useMemo(() => {
+    const byStudent = {};
+    marksEntries.forEach((r) => {
+      const key = r.studentRef;
+      if (!byStudent[key]) {
+        byStudent[key] = {
+          studentRef: key,
+          studentName: r.studentName,
+          studentCode: r.studentCode,
+          course: r.studentCourse,
+          semester: numberToYear(r.studentYear),
+          obtainedMarks: 0,
+          totalMarks: 0,
+        };
+      }
+      byStudent[key].obtainedMarks += Number(r.marksObtained) || 0;
+      byStudent[key].totalMarks += Number(r.totalMarks) || 0;
     });
-    setShowMarksForm(false);
-  };
 
-  const handleEditMarks = () => {
-    if (!editingMarks.studentId.trim() || !editingMarks.courseCode.trim() || !editingMarks.marksObtained) {
-      alert("Please enter student, course and marks.");
-      return;
-    }
-    setMarksEntries(
-      marksEntries.map((marks) =>
-        marks.id === editingMarks.id ? editingMarks : marks
-      )
-    );
-    setEditingMarks(null);
-  };
+    return Object.values(byStudent)
+      .map((s) => ({
+        ...s,
+        percentage:
+          s.totalMarks > 0
+            ? ((s.obtainedMarks / s.totalMarks) * 100).toFixed(1)
+            : "0.0",
+        grade: calculateGrade(
+          s.totalMarks > 0 ? (s.obtainedMarks / s.totalMarks) * 100 : 0
+        ),
+      }))
+      .sort((a, b) => b.percentage - a.percentage)
+      .map((s, i) => ({ ...s, rank: i + 1 }));
+  }, [marksEntries]);
 
   // ================= DELETE HANDLER =================
 
-  const handleDelete = () => {
-    if (deleteType === "schedule") {
-      setExamSchedules(examSchedules.filter((exam) => exam.id !== deleteConfirmation.id));
-    } else if (deleteType === "marks") {
-      setMarksEntries(marksEntries.filter((marks) => marks.id !== deleteConfirmation.id));
-    }
-    setDeleteConfirmation(null);
-    setDeleteType("");
+  const deleteApis = {
+    schedule: deleteExamination,
+    marks: deleteResult,
   };
+
+  const handleDelete = async () => {
+    if (!deleteConfirmation || !deleteType) return;
+    setSaving(true);
+    try {
+      await deleteApis[deleteType](deleteConfirmation._id);
+      setDeleteConfirmation(null);
+      setDeleteType("");
+      await loadAll();
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to delete record.");
+      setDeleteConfirmation(null);
+      setDeleteType("");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const examOptions = examSchedules.map((e) => ({
+    _id: e._id,
+    label: `${e.name} — ${e.courseCode} (${e.totalMarks} marks)`,
+    totalMarks: e.totalMarks,
+  }));
 
   return (
     <div className="examinations-page">
@@ -225,6 +356,37 @@ function Examinations() {
           </p>
         </div>
       </div>
+
+      {/* ERROR */}
+      {error && (
+        <div
+          style={{
+            padding: "12px 16px",
+            marginBottom: "16px",
+            borderRadius: "10px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span>{error}</span>
+          <button
+            onClick={loadAll}
+            style={{
+              background: "none",
+              border: "none",
+              color: "#b91c1c",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* TABS */}
       <div className="examinations-tabs">
@@ -271,18 +433,25 @@ function Examinations() {
                   value={newSchedule.name}
                   onChange={(e) => setNewSchedule({ ...newSchedule, name: e.target.value })}
                 />
-                <input
-                  type="text"
-                  placeholder="Course Code (e.g., CS101)"
-                  value={newSchedule.courseCode}
-                  onChange={(e) => setNewSchedule({ ...newSchedule, courseCode: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Name"
-                  value={newSchedule.courseName}
-                  onChange={(e) => setNewSchedule({ ...newSchedule, courseName: e.target.value })}
-                />
+                <select
+                  value={newSchedule.courseId}
+                  onChange={(e) => setNewSchedule({ ...newSchedule, courseId: e.target.value })}
+                >
+                  <option value="">Select Course</option>
+                  {courses.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.code} - {c.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={newSchedule.examType}
+                  onChange={(e) => setNewSchedule({ ...newSchedule, examType: e.target.value })}
+                >
+                  {EXAM_TYPES.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
                 <input
                   type="date"
                   placeholder="Exam Date"
@@ -311,14 +480,16 @@ function Examinations() {
                   value={newSchedule.status}
                   onChange={(e) => setNewSchedule({ ...newSchedule, status: e.target.value })}
                 >
-                  <option>Scheduled</option>
-                  <option>Completed</option>
-                  <option>Cancelled</option>
+                  {EXAM_STATUSES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
                 </select>
               </div>
               <div className="examinations-form-actions">
                 <button onClick={() => setShowScheduleForm(false)}>Cancel</button>
-                <button onClick={handleAddSchedule}>Add Schedule</button>
+                <button onClick={handleAddSchedule} disabled={saving}>
+                  {saving ? "Adding..." : "Add Schedule"}
+                </button>
               </div>
             </div>
           )}
@@ -333,18 +504,25 @@ function Examinations() {
                   value={editingSchedule.name}
                   onChange={(e) => setEditingSchedule({ ...editingSchedule, name: e.target.value })}
                 />
-                <input
-                  type="text"
-                  placeholder="Course Code"
-                  value={editingSchedule.courseCode}
-                  onChange={(e) => setEditingSchedule({ ...editingSchedule, courseCode: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Name"
-                  value={editingSchedule.courseName}
-                  onChange={(e) => setEditingSchedule({ ...editingSchedule, courseName: e.target.value })}
-                />
+                <select
+                  value={editingSchedule.courseId}
+                  onChange={(e) => setEditingSchedule({ ...editingSchedule, courseId: e.target.value })}
+                >
+                  <option value="">Select Course</option>
+                  {courses.map((c) => (
+                    <option key={c._id} value={c._id}>
+                      {c.code} - {c.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={editingSchedule.examType}
+                  onChange={(e) => setEditingSchedule({ ...editingSchedule, examType: e.target.value })}
+                >
+                  {EXAM_TYPES.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
                 <input
                   type="date"
                   placeholder="Exam Date"
@@ -373,14 +551,16 @@ function Examinations() {
                   value={editingSchedule.status}
                   onChange={(e) => setEditingSchedule({ ...editingSchedule, status: e.target.value })}
                 >
-                  <option>Scheduled</option>
-                  <option>Completed</option>
-                  <option>Cancelled</option>
+                  {EXAM_STATUSES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
                 </select>
               </div>
               <div className="examinations-form-actions">
                 <button onClick={() => setEditingSchedule(null)}>Cancel</button>
-                <button onClick={handleEditSchedule}>Save Changes</button>
+                <button onClick={handleEditSchedule} disabled={saving}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
               </div>
             </div>
           )}
@@ -401,7 +581,7 @@ function Examinations() {
               </thead>
               <tbody>
                 {examSchedules.map((exam) => (
-                  <tr key={exam.id}>
+                  <tr key={exam._id}>
                     <td><strong>{exam.id}</strong></td>
                     <td>{exam.name}</td>
                     <td>
@@ -426,6 +606,20 @@ function Examinations() {
                     </td>
                   </tr>
                 ))}
+                {!loading && examSchedules.length === 0 && (
+                  <tr>
+                    <td colSpan="8" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No exam schedules yet. Add your first schedule.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="8" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading schedules...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -449,55 +643,44 @@ function Examinations() {
             <div className="examinations-form-card">
               <h2>Enter Student Marks</h2>
               <div className="examinations-form-grid">
-                <input
-                  type="text"
-                  placeholder="Student ID (e.g., STU001)"
-                  value={newMarks.studentId}
-                  onChange={(e) => setNewMarks({ ...newMarks, studentId: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Student Name"
-                  value={newMarks.studentName}
-                  onChange={(e) => setNewMarks({ ...newMarks, studentName: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Code"
-                  value={newMarks.courseCode}
-                  onChange={(e) => setNewMarks({ ...newMarks, courseCode: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Name"
-                  value={newMarks.courseName}
-                  onChange={(e) => setNewMarks({ ...newMarks, courseName: e.target.value })}
-                />
                 <select
-                  value={newMarks.examType}
-                  onChange={(e) => setNewMarks({ ...newMarks, examType: e.target.value })}
+                  value={newMarks.studentRef}
+                  onChange={(e) => setNewMarks({ ...newMarks, studentRef: e.target.value })}
                 >
-                  <option>Mid Semester</option>
-                  <option>End Semester</option>
-                  <option>Practical</option>
-                  <option>Assignment</option>
+                  <option value="">Select Student</option>
+                  {students.map((s) => (
+                    <option key={s._id} value={s._id}>
+                      {s.name} ({s.id})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={newMarks.examId}
+                  onChange={(e) => setNewMarks({ ...newMarks, examId: e.target.value })}
+                >
+                  <option value="">Select Examination</option>
+                  {examOptions.map((e) => (
+                    <option key={e._id} value={e._id}>{e.label}</option>
+                  ))}
                 </select>
                 <input
                   type="number"
-                  placeholder="Marks Obtained"
+                  min="0"
+                  placeholder={selectedExam ? `Marks Obtained (out of ${selectedExam.totalMarks})` : "Marks Obtained"}
                   value={newMarks.marksObtained}
                   onChange={(e) => setNewMarks({ ...newMarks, marksObtained: e.target.value })}
                 />
-                <input
-                  type="number"
-                  placeholder="Total Marks"
-                  value={newMarks.totalMarks}
-                  onChange={(e) => setNewMarks({ ...newMarks, totalMarks: e.target.value })}
-                />
+                <div style={{ display: "flex", alignItems: "center", color: "#64748b", fontSize: "14px" }}>
+                  {selectedExam
+                    ? `Total: ${selectedExam.totalMarks} • Passing: ${selectedExam.passingMarks}`
+                    : "Select an examination to see total marks"}
+                </div>
               </div>
               <div className="examinations-form-actions">
                 <button onClick={() => setShowMarksForm(false)}>Cancel</button>
-                <button onClick={handleAddMarks}>Save Marks</button>
+                <button onClick={handleAddMarks} disabled={saving}>
+                  {saving ? "Saving..." : "Save Marks"}
+                </button>
               </div>
             </div>
           )}
@@ -506,55 +689,24 @@ function Examinations() {
             <div className="examinations-form-card">
               <h2>Edit Marks</h2>
               <div className="examinations-form-grid">
-                <input
-                  type="text"
-                  placeholder="Student ID"
-                  value={editingMarks.studentId}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, studentId: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Student Name"
-                  value={editingMarks.studentName}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, studentName: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Code"
-                  value={editingMarks.courseCode}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, courseCode: e.target.value })}
-                />
-                <input
-                  type="text"
-                  placeholder="Course Name"
-                  value={editingMarks.courseName}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, courseName: e.target.value })}
-                />
-                <select
-                  value={editingMarks.examType}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, examType: e.target.value })}
-                >
-                  <option>Mid Semester</option>
-                  <option>End Semester</option>
-                  <option>Practical</option>
-                  <option>Assignment</option>
-                </select>
+                <div>
+                  <strong>{editingMarks.studentName}</strong>
+                  <br />
+                  <small>{editingMarks.courseCode} • {editingMarks.examName}</small>
+                </div>
                 <input
                   type="number"
-                  placeholder="Marks Obtained"
+                  min="0"
+                  placeholder={`Marks Obtained (out of ${editingMarks.totalMarks})`}
                   value={editingMarks.marksObtained}
                   onChange={(e) => setEditingMarks({ ...editingMarks, marksObtained: e.target.value })}
-                />
-                <input
-                  type="number"
-                  placeholder="Total Marks"
-                  value={editingMarks.totalMarks}
-                  onChange={(e) => setEditingMarks({ ...editingMarks, totalMarks: e.target.value })}
                 />
               </div>
               <div className="examinations-form-actions">
                 <button onClick={() => setEditingMarks(null)}>Cancel</button>
-                <button onClick={handleEditMarks}>Save Changes</button>
+                <button onClick={handleEditMarks} disabled={saving}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </button>
               </div>
             </div>
           )}
@@ -573,11 +725,11 @@ function Examinations() {
               </thead>
               <tbody>
                 {marksEntries.map((marks) => (
-                  <tr key={marks.id}>
+                  <tr key={marks._id}>
                     <td>
                       <div>
                         <strong>{marks.studentName}</strong>
-                        <small>{marks.studentId}</small>
+                        <small>{marks.studentCode}</small>
                       </div>
                     </td>
                     <td>
@@ -603,6 +755,20 @@ function Examinations() {
                     </td>
                   </tr>
                 ))}
+                {!loading && marksEntries.length === 0 && (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No marks entered yet.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading marks...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -631,14 +797,14 @@ function Examinations() {
               </thead>
               <tbody>
                 {results.map((result) => (
-                  <tr key={result.id}>
+                  <tr key={result.studentRef}>
                     <td>
                       <span className="rank-badge">{result.rank}</span>
                     </td>
                     <td>
                       <div>
                         <strong>{result.studentName}</strong>
-                        <small>{result.studentId}</small>
+                        <small>{result.studentCode}</small>
                       </div>
                     </td>
                     <td>{result.course}</td>
@@ -656,6 +822,20 @@ function Examinations() {
                     </td>
                   </tr>
                 ))}
+                {!loading && results.length === 0 && (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      No results yet. Enter marks in the Marks Entry tab.
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                      Loading results...
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -696,8 +876,9 @@ function Examinations() {
               <button
                 className="delete-btn"
                 onClick={handleDelete}
+                disabled={saving}
               >
-                Delete
+                {saving ? "Deleting..." : "Delete"}
               </button>
 
             </div>
