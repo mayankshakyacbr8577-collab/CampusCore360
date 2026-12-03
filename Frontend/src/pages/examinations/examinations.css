@@ -4,8 +4,8 @@
 
 .examinations-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  padding: 32px;
+  background: transparent;
+  padding: 0;
   color: #1f2937;
 }
 
@@ -28,7 +28,7 @@
 
 .examinations-header h1 {
   margin: 0;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 700;
 }
 
@@ -209,14 +209,13 @@
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
-.examinations-table {
+.examinations-table{
   width: 100%;
   border-collapse: collapse;
-  min-width: 900px;
 }
 
-.examinations-table th {
-  padding: 14px 20px;
+.examinations-table th{
+  padding: 10px 16px;
   text-align: left;
   background: #f9fafb;
   color: #6b7280;
@@ -227,10 +226,10 @@
   border-bottom: 1px solid #eef0f3;
 }
 
-.examinations-table td {
-  padding: 16px 20px;
+.examinations-table td{
+  padding: 11px 16px;
   border-bottom: 1px solid #f0f2f5;
-  font-size: 14px;
+  font-size: 13px;
   color: #374151;
 }
 

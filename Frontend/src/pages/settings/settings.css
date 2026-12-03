@@ -4,8 +4,8 @@
 
 .settings-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  padding: 32px;
+  background: transparent;
+  padding: 0;
   color: #1f2937;
 }
 
@@ -28,7 +28,7 @@
 
 .settings-header h1 {
   margin: 0;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 700;
 }
 

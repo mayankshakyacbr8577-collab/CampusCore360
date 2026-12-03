@@ -4,8 +4,8 @@
 
 .courses-page {
   min-height: 100vh;
-  background: #f5f7fb;
-  padding: 32px;
+  background: transparent;
+  padding: 0;
   color: #1f2937;
 }
 
@@ -32,7 +32,7 @@
 
 .courses-header h1 {
   margin: 0;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 700;
 }
 
@@ -154,14 +154,13 @@
   overflow-x: auto;
 }
 
-.courses-table {
+.courses-table{
   width: 100%;
   border-collapse: collapse;
-  min-width: 1000px;
 }
 
-.courses-table th {
-  padding: 14px 16px;
+.courses-table th{
+  padding: 10px 14px;
   text-align: left;
   background: #f9fafb;
   color: #6b7280;
@@ -172,10 +171,10 @@
   border-bottom: 1px solid #eef0f3;
 }
 
-.courses-table td {
-  padding: 16px;
+.courses-table td{
+  padding: 11px 14px;
   border-bottom: 1px solid #f0f2f5;
-  font-size: 14px;
+  font-size: 13px;
   color: #374151;
 }
 

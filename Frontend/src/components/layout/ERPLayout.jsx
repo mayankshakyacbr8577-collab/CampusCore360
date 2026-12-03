@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "../../App.css";
@@ -10,6 +10,19 @@ function ERPLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+
+  // Close profile dropdown on outside click
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
 
   const activeMenu =
     location.pathname === "/dashboard"
@@ -76,7 +89,7 @@ function ERPLayout() {
       >
         <div className="erp-brand">
           <div className="erp-brand-logo">C</div>
-          <div>
+          <div className="erp-brand-text">
             <h2>CampusCore<span>360</span></h2>
             <p>Campus ERP</p>
           </div>
@@ -165,17 +178,25 @@ function ERPLayout() {
               <span className="notification-dot"></span>
             </button>
 
-            <div className="erp-profile">
+            <div className="erp-profile" ref={profileRef} onClick={() => setProfileMenuOpen((v) => !v)}>
               <div className="erp-avatar">
                 {user?.name ? user.name.charAt(0).toUpperCase() : "A"}
               </div>
               <div className="erp-profile-info">
                 <strong>{user?.name || "User"}</strong>
-                <span style={{ textTransform: "capitalize" }}>
-                  {user?.role || "User"}
-                </span>
+                <span>{user?.role || "User"}</span>
               </div>
               <span className="profile-arrow">⌄</span>
+              {profileMenuOpen && (
+                <div className="erp-profile-menu" onClick={(e) => e.stopPropagation()}>
+                  <button onClick={() => { setProfileMenuOpen(false); navigate("/settings"); }}>
+                    ⚙ Settings
+                  </button>
+                  <button className="menu-logout" onClick={handleLogout}>
+                    ↪ Logout
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>

@@ -234,6 +234,8 @@ Verified: curl-tested all 3 roles — admin full access; faculty 403 on students
 
 Test seed: `Backend/seed-rbac-test.js` creates `rbac.admin|faculty|student@test.com` (password `Test@123`) with linked Student/Faculty/Course/Exam/Attendance/Result records for RBAC testing.
 
+**UI Redesign (2026-12-04):** enterprise theme — CSS vars in `App.css` (`--navy #142B4A`, `--royal #2563EB`, `--bg #F4F7FB`); dark navy sidebar (collapse 76px + tooltips, mobile-safe), sticky white topbar (64px, search focus ring, notification dot, profile dropdown → Settings/Logout), flatter stat cards/panels, login page rethemed navy/royal. All 9 module CSS files: page double-padding removed, table `min-width` 800–1000px removed (contained `overflow-x:auto` wrappers kept), compact cells (th 10px/16px, td 11px/13px font), header h1 32→26px. No JSX/API/route changes except `ERPLayout.jsx` (`.erp-brand-text` wrapper + profile dropdown).
+
 ## 16. Current Next Task
 
 **All 12 modules COMPLETE.** Remaining backlog: response-shape normalization (`{students}` vs `{data}`), avatar upload, real 2FA, "Management" role (SRS), student↔course enrollment model, JWT_SECRET hardening + CORS restriction, final integration & testing pass, then AI features.
