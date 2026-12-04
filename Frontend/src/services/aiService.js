@@ -12,11 +12,13 @@ const getConfig = () => ({
 });
 
 // Send a chat message to the Campus AI assistant.
+// mode: "assistant" (general + ERP context, no document RAG) or
+//       "knowledge" (document-grounded Q&A with RAG citations).
 // Backend currently returns 503 until the AI service is configured.
-export const sendChatMessage = async (message, history = []) => {
+export const sendChatMessage = async (message, history = [], mode = "assistant") => {
   const response = await axios.post(
     `${API_URL}/chat`,
-    { message, history },
+    { message, history, mode },
     getConfig()
   );
   return response.data;

@@ -1,0 +1,230 @@
+/* ================= CAMPUS MASCOT — "Cami" ================= */
+/* SVG robot companion for the dedicated /ai-assistant page only. */
+
+.mascot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  user-select: none;
+}
+
+.mascot svg {
+  display: block;
+  overflow: visible;
+}
+
+.mascot-caption {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+/* ---- Base idle motion: gentle float + breathing ---- */
+
+.mascot-idle svg,
+.mascot-listening svg,
+.mascot-thinking svg,
+.mascot-speaking svg,
+.mascot-done svg,
+.mascot-error svg {
+  animation: mascot-float 4.2s ease-in-out infinite;
+}
+
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* ---- Blinking (all states) ---- */
+
+.mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 5.4s ease-in-out infinite;
+}
+
+@keyframes mascot-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 96% { transform: scaleY(0.08); }
+}
+
+.mascot-pupil {
+  transition: transform 0.35s ease;
+}
+
+/* ---- Idle / listening ---- */
+
+.mascot-listening .mascot-eye { animation-duration: 3.8s; }
+.mascot-listening .mascot-head-lean { transform: rotate(2deg); }
+.mascot-listening .mascot-pupil { transform: translateX(0); }
+
+/* ---- Thinking: eyes dart, antenna busy, core pulses ---- */
+
+.mascot-thinking .mascot-pupil {
+  animation: mascot-think-look 1.6s ease-in-out infinite;
+}
+
+@keyframes mascot-think-look {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(2.5px, -1.5px); }
+  55% { transform: translate(-2.5px, 1px); }
+  80% { transform: translate(1.5px, -1px); }
+}
+
+.mascot-thinking .mascot-antenna {
+  animation: mascot-antenna-sway 0.9s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.mascot-thinking .mascot-tip-glow {
+  animation: mascot-tip-pulse 0.9s ease-in-out infinite;
+}
+
+.mascot-thinking .mascot-core circle:last-of-type {
+  animation: mascot-core-pulse 1s ease-in-out infinite;
+}
+
+/* ---- Speaking: mouth opens/closes, gentle bob ---- */
+
+.mascot-speaking svg {
+  animation: mascot-speak-bob 0.9s ease-in-out infinite;
+}
+
+@keyframes mascot-speak-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-1deg); }
+}
+
+.mascot-speaking .mascot-arm-r {
+  animation: mascot-wave 0.9s ease-in-out infinite;
+  transform-origin: 15% 12%;
+}
+
+@keyframes mascot-wave {
+  0%, 100% { transform: rotate(-18deg); }
+  50% { transform: rotate(-34deg); }
+}
+
+/* ---- Done: happy bounce ---- */
+
+.mascot-done svg {
+  animation: mascot-celebrate 0.7s ease-in-out 2;
+}
+
+@keyframes mascot-celebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-12px) scale(1.03); }
+  70% { transform: translateY(0) scale(0.99); }
+}
+
+.mascot-done .mascot-arm-l,
+.mascot-done .mascot-arm-r {
+  animation: mascot-cheer 0.7s ease-in-out 2;
+}
+
+.mascot-arm-l {
+  transform-box: fill-box;
+  transform-origin: 85% 12%;
+}
+
+.mascot-arm-r {
+  transform-box: fill-box;
+  transform-origin: 15% 12%;
+}
+
+@keyframes mascot-cheer {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-30deg); }
+}
+
+/* ---- Error: gentle wobble + sad mouth ---- */
+
+.mascot-error svg {
+  animation: mascot-wobble 0.8s ease-in-out 3;
+}
+
+@keyframes mascot-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
+}
+
+.mascot-error .mascot-tip-glow { opacity: 0.08; }
+
+/* ---- Mouth visibility per state ---- */
+
+.mascot-mouth { display: none; }
+.mascot-idle .mascot-mouth-smile,
+.mascot-listening .mascot-mouth-smile,
+.mascot-done .mascot-mouth-smile { display: block; }
+.mascot-speaking .mascot-mouth-open { display: block; }
+.mascot-thinking .mascot-mouth-oh { display: block; }
+.mascot-error .mascot-mouth-frown { display: block; }
+
+/* ---- Ambient extras ---- */
+
+.mascot-antenna { transform-box: fill-box; transform-origin: bottom center; }
+.mascot-idle .mascot-antenna { animation: mascot-antenna-sway 3.4s ease-in-out infinite; }
+
+@keyframes mascot-antenna-sway {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(7deg); }
+  65% { transform: rotate(-6deg); }
+}
+
+.mascot-idle .mascot-tip-glow,
+.mascot-listening .mascot-tip-glow {
+  animation: mascot-tip-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes mascot-tip-pulse {
+  0%, 100% { opacity: 0.22; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.15); }
+}
+
+.mascot-idle .mascot-core circle:last-of-type,
+.mascot-listening .mascot-core circle:last-of-type {
+  animation: mascot-core-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes mascot-core-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.mascot-shadow {
+  animation: mascot-shadow 4.2s ease-in-out infinite;
+}
+
+@keyframes mascot-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.14; }
+  50% { transform: scaleX(0.82); opacity: 0.09; }
+}
+
+.mascot-done .mascot-shadow { animation-duration: 0.7s; }
+
+/* ---- Accessibility: honor reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot svg,
+  .mascot-eye,
+  .mascot-pupil,
+  .mascot-antenna,
+  .mascot-tip-glow,
+  .mascot-core circle,
+  .mascot-shadow,
+  .mascot-arm,
+  .mascot-done svg,
+  .mascot-error svg,
+  .mascot-speaking svg,
+  .mascot-thinking .mascot-pupil {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Static but still expressive: keep per-state mouth swaps */
+  .mascot-speaking .mascot-mouth-open { display: block; }
+}

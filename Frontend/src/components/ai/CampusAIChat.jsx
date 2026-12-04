@@ -4,6 +4,9 @@ import { sendChatMessage } from "../../services/aiService";
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import SuggestedPrompts from "./SuggestedPrompts";
+import { PROMPTS } from "./promptPresets";
+import CampusMascot from "../mascot/CampusMascot";
+import "../mascot/mascot.css";
 import { SparklesIcon, BotIcon, ClearIcon } from "./icons";
 import "./ai.css";
 
@@ -31,18 +34,83 @@ function TypingIndicator() {
   );
 }
 
-function CampusAIChat({ compact = false, welcome, suggestions }) {
+// In-memory conversation cache — preserves the active chat when navigating
+// between ERP pages (component remounts). Never persisted to localStorage:
+// ERP conversations can contain sensitive student/faculty data.
+const sessionCache = new Map();
+
+function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
   const greeting = welcome || DEFAULT_WELCOME[role] || DEFAULT_WELCOME.admin;
   const chips = suggestions || null;
+  const promptList = chips || PROMPTS[role] || PROMPTS.admin;
+  const firstName = (user?.name || "").split(" ")[0] || "there";
+  // Isolation boundary: user DB id + role + mode + surface + layout variant.
+  // Conversations can never leak across users, roles, or chat surfaces.
+  const uid =
+    user?._id?.toString?.() || user?.id || user?.email || "anonymous";
+  const cacheKey = `${uid}|${user?.role || "anon"}|${mode}|${compact ? "widget" : "page"}|${hero ? "hero" : "plain"}`;
 
-  const [messages, setMessages] = useState([
-    { role: "assistant", content: greeting },
-  ]);
+  // `bucket` tracks which cache key the CURRENT messages belong to, so a
+  // user/role switch can never write one user's chat into another's bucket.
+  const [bucket, setBucket] = useState(cacheKey);
+  const [messages, setMessages] = useState(
+    () => sessionCache.get(cacheKey) || [{ role: "assistant", content: greeting }]
+  );
+  const [confirmClear, setConfirmClear] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [mascotState, setMascotState] = useState("idle");
+  const mascotTimers = useRef([]);
   const scrollRef = useRef(null);
+
+  // Report mascot state to a parent (dedicated /ai-assistant page only).
+  // Harmless no-op for the widget and Knowledge Hub.
+  useEffect(() => {
+    onMascotState?.(mascotState);
+  }, [mascotState, onMascotState]);
+
+  useEffect(
+    () => () => mascotTimers.current.forEach(clearTimeout),
+    []
+  );
+
+  // Timed mascot transitions: speaking → done → idle, or error → idle.
+  const mascotSequence = (...steps) => {
+    mascotTimers.current.forEach(clearTimeout);
+    mascotTimers.current = [];
+    let delay = 0;
+    for (const [state, ms] of steps) {
+      mascotTimers.current.push(
+        setTimeout(() => setMascotState(state), delay)
+      );
+      delay += ms;
+    }
+  };
+
+  const handleFocusChange = (focused) => {
+    if (!typing) {
+      setMascotState(focused ? "listening" : "idle");
+    }
+  };
+
+  // User/role/surface change → swap to that identity's own conversation.
+  // Render-phase adjustment (React-recommended pattern for derived state):
+  // setState during render re-renders before commit, no effect cascade.
+  if (bucket !== cacheKey) {
+    setBucket(cacheKey);
+    setMessages(
+      sessionCache.get(cacheKey) || [{ role: "assistant", content: greeting }]
+    );
+    setConfirmClear(false);
+  }
+
+  // Persist the live conversation under ITS OWN bucket key — never under a
+  // different identity's key (in-memory only; cleared on refresh/logout).
+  useEffect(() => {
+    sessionCache.set(bucket, messages);
+  }, [messages, bucket]);
 
   // Keep chat scrolled to the latest message
   useEffect(() => {
@@ -58,20 +126,25 @@ function CampusAIChat({ compact = false, welcome, suggestions }) {
 
     setMessages((prev) => [...prev, userMsg]);
     setTyping(true);
+    setMascotState("thinking");
 
     try {
-      const res = await sendChatMessage(text, history);
+      const res = await sendChatMessage(text, history, mode);
       const reply = res?.reply || res?.message || res?.data?.reply;
-      // Preserve document citations returned by the backend (Phase 4B2)
+      // Preserve document citations + context tags returned by the backend
       const sources = Array.isArray(res?.sources) ? res.sources : [];
+      const contextUsed = Array.isArray(res?.context_used) ? res.context_used : [];
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           content: reply || "I received your question but could not generate a response.",
           sources,
+          contextUsed,
+          mode,
         },
       ]);
+      mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
     } catch (err) {
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message;
@@ -87,13 +160,27 @@ function CampusAIChat({ compact = false, welcome, suggestions }) {
               : "Couldn't reach Campus AI right now. Please check your connection and try again."),
         },
       ]);
+      mascotSequence(["error", 3000], ["idle", 0]);
     } finally {
       setTyping(false);
     }
   };
 
+  // Two-step clear: first click arms the confirmation, second clears.
+  const clearTimer = useRef(null);
+  useEffect(() => () => clearTimeout(clearTimer.current), []);
+
   const clearChat = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      clearTimer.current = setTimeout(() => setConfirmClear(false), 2600);
+      return;
+    }
+    clearTimeout(clearTimer.current);
+    setConfirmClear(false);
+    sessionCache.delete(bucket);
     setMessages([{ role: "assistant", content: greeting }]);
+    mascotSequence(["idle", 0]);
   };
 
   return (
@@ -110,24 +197,54 @@ function CampusAIChat({ compact = false, welcome, suggestions }) {
         </div>
         <div className="ai-chat-actions">
           <button
-            className="ai-icon-btn"
+            className={`ai-icon-btn ${confirmClear ? "ai-icon-btn-confirm" : ""}`}
             onClick={clearChat}
-            title="Clear conversation"
-            aria-label="Clear conversation"
+            title={confirmClear ? "Click again to confirm clearing the conversation" : "Clear conversation"}
+            aria-label={confirmClear ? "Confirm clearing conversation" : "Clear conversation"}
           >
-            <ClearIcon />
+            {confirmClear ? "?" : <ClearIcon />}
           </button>
         </div>
       </div>
 
-      <div className="ai-messages" ref={scrollRef}>
-        {messages.map((m, i) => (
-          <ChatMessage key={i} message={m} />
-        ))}
-        {typing && <TypingIndicator />}
+      <div className="ai-messages" ref={scrollRef} aria-live="polite">
+        {hero && messages.length <= 1 ? (
+          <div className="ai-welcome-hero">
+            <div className="ai-welcome-mascot">
+              <CampusMascot state={mascotState} size={92} />
+            </div>
+            <h2 className="ai-welcome-title">Hi {firstName}, I'm Cami</h2>
+            <p className="ai-welcome-sub">{greeting}</p>
+            <div className="ai-welcome-label">
+              <SparklesIcon size={12} /> Try asking
+            </div>
+            <div className="ai-prompt-grid">
+              {promptList.map((p) => (
+                <button
+                  key={p}
+                  className="ai-prompt-card"
+                  onClick={() => send(p)}
+                  disabled={typing}
+                >
+                  <span className="ai-prompt-card-text">{p}</span>
+                  <span className="ai-prompt-card-arrow">→</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {messages
+              .filter((_, i) => !(hero && i === 0))
+              .map((m, i) => (
+                <ChatMessage key={i} message={m} />
+              ))}
+            {typing && <TypingIndicator />}
+          </>
+        )}
       </div>
 
-      {messages.length <= 1 && (
+      {messages.length <= 1 && !hero && (
         <SuggestedPrompts
           role={role}
           onSelect={send}
@@ -136,7 +253,7 @@ function CampusAIChat({ compact = false, welcome, suggestions }) {
         />
       )}
 
-      <ChatInput onSend={send} disabled={typing} />
+      <ChatInput onSend={send} disabled={typing} onFocusChange={handleFocusChange} />
     </div>
   );
 }
