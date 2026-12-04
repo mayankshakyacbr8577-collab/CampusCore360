@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { sendChatMessage } from "../../services/aiService";
 import ChatMessage from "./ChatMessage";
@@ -62,7 +62,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   );
   const [confirmClear, setConfirmClear] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [mascotState, setMascotState] = useState("idle");
+  const [mascotState, setMascotState] = useState("greeting");
   const mascotTimers = useRef([]);
   const scrollRef = useRef(null);
 
@@ -77,8 +77,8 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     []
   );
 
-  // Timed mascot transitions: speaking → done → idle, or error → idle.
-  const mascotSequence = (...steps) => {
+  // Timed mascot transitions: e.g. speaking → done → idle, or error → idle.
+  const mascotSequence = useCallback((...steps) => {
     mascotTimers.current.forEach(clearTimeout);
     mascotTimers.current = [];
     let delay = 0;
@@ -88,10 +88,50 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
       );
       delay += ms;
     }
-  };
+  }, []);
+
+  // Greeting on mount, then settle into idle. Idempotent: mascotSequence
+  // clears prior timers, so StrictMode's double-effect just reschedules.
+  useEffect(() => {
+    mascotSequence(["greeting", 2800], ["idle", 0]);
+  }, [mascotSequence]);
+
+  // Brief, non-destructive reaction while the mascot is calm — used for
+  // hover/focus micro-interactions. The return-to-idle step is conditional:
+  // it only fires if the mascot is STILL showing the peek state, so a pending
+  // timer can never stomp listening/thinking/speaking or any real state.
+  const mascotPeek = useCallback(
+    (state, ms = 1600) => {
+      if (
+        mascotState !== "idle" &&
+        mascotState !== "listening" &&
+        mascotState !== "greeting"
+      ) {
+        return;
+      }
+      mascotTimers.current.forEach(clearTimeout);
+      mascotTimers.current = [
+        setTimeout(() => {
+          setMascotState((prev) =>
+            prev === "idle" || prev === "listening" || prev === "greeting"
+              ? state
+              : prev
+          );
+        }, 0),
+        setTimeout(() => {
+          setMascotState((prev) => (prev === state ? "idle" : prev));
+        }, ms),
+      ];
+    },
+    [mascotState]
+  );
 
   const handleFocusChange = (focused) => {
     if (!typing) {
+      // Focus is a real user state — cancel any pending timed steps so a
+      // stale "done → idle" tail can't stomp listening/idle.
+      mascotTimers.current.forEach(clearTimeout);
+      mascotTimers.current = [];
       setMascotState(focused ? "listening" : "idle");
     }
   };
@@ -127,7 +167,14 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
 
     setMessages((prev) => [...prev, userMsg]);
     setTyping(true);
-    setMascotState("thinking");
+    // Listening beat on send, then processing. If the request runs long,
+    // escalate to deepThinking so Cami feels contemplative, not stuck.
+    mascotSequence(["listening", 650], ["thinking", 0]);
+    mascotTimers.current.push(
+      setTimeout(() => {
+        setMascotState((prev) => (prev === "thinking" ? "deepThinking" : prev));
+      }, 4200)
+    );
 
     try {
       const res = await sendChatMessage(text, history, mode);
@@ -145,7 +192,13 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           mode,
         },
       ]);
-      mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
+      // Knowledge mode with zero document hits → gentle confusion instead of
+      // a flat "done", so Cami acknowledges it found nothing relevant.
+      if (mode === "knowledge" && sources.length === 0) {
+        mascotSequence(["speaking", 1800], ["confused", 1900], ["idle", 0]);
+      } else {
+        mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
+      }
     } catch (err) {
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message;
@@ -181,7 +234,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     setConfirmClear(false);
     sessionCache.delete(bucket);
     setMessages([{ role: "assistant", content: greeting }]);
-    mascotSequence(["idle", 0]);
+    mascotSequence(["happy", 2200], ["idle", 0]);
   };
 
   return (
@@ -211,7 +264,12 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
       <div className="ai-messages" ref={scrollRef} aria-live="polite">
         {hero && messages.length <= 1 ? (
           <div className="ai-welcome-hero">
-            <div className="ai-welcome-mascot">
+            <div
+              className="ai-welcome-mascot"
+              onMouseEnter={() => mascotPeek("curious")}
+              onClick={() => mascotPeek("surprised", 1200)}
+              title="Cami"
+            >
               <CampusMascot state={mascotState} size={92} />
             </div>
             <h2 className="ai-welcome-title">Hi {firstName}, I'm Cami</h2>
@@ -225,6 +283,8 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
                   key={p}
                   className="ai-prompt-card"
                   onClick={() => send(p)}
+                  onMouseEnter={() => mascotPeek("encouraging")}
+                  onFocus={() => mascotPeek("encouraging")}
                   disabled={typing}
                 >
                   <span className="ai-prompt-card-text">{p}</span>
@@ -251,6 +311,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           onSelect={send}
           disabled={typing}
           customSuggestions={chips}
+          onHover={() => mascotPeek("encouraging")}
         />
       )}
 

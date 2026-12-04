@@ -181,6 +181,7 @@
 
 .ai-welcome-mascot {
   margin-bottom: 4px;
+  cursor: pointer;
 }
 
 .ai-welcome-mascot .mascot-caption {

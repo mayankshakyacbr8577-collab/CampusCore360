@@ -2,7 +2,7 @@ import { SparklesIcon } from "./icons";
 import { PROMPTS } from "./promptPresets";
 
 // Role-aware suggested prompts — shown as chips on empty chat.
-function SuggestedPrompts({ role, onSelect, disabled, customSuggestions }) {
+function SuggestedPrompts({ role, onSelect, disabled, customSuggestions, onHover }) {
   const prompts = customSuggestions || PROMPTS[role] || PROMPTS.admin;
 
   return (
@@ -16,6 +16,8 @@ function SuggestedPrompts({ role, onSelect, disabled, customSuggestions }) {
             key={p}
             className="ai-chip"
             onClick={() => onSelect(p)}
+            onMouseEnter={() => onHover?.()}
+            onFocus={() => onHover?.()}
             disabled={disabled}
           >
             {p}
