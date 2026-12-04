@@ -181,6 +181,26 @@ AI-Service/
 ```
 Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service receives a backend-resolved `UserContext` (role, student_id, allowed_course_ids) — never raw client role claims; Gemini key stays in AI-Service/.env only.
 
+### Phase 4 — AI Document Intelligence (RAG)
+
+**Phase 4A DONE (2026-12-04): secure document upload & storage — live-verified.**
+
+- `Backend/models/Document.js` — fileName (server UUID), originalName, mimeType, sizeBytes, storagePath (internal only), status(processing|ready|failed), error, visibility(institution|staff|private), uploadedBy→User, pageCount/chunkCount (filled by 4B indexing), timestamps.
+- `Backend/controllers/documentController.js` + `routes/documents.js` mounted at `/api/documents` (all behind `protect`):
+  - `POST /` — `authorize('admin','faculty')` + multer diskStorage → `Backend/uploads/` (gitignored); mimetype check + `%PDF-` magic-byte verification; 10MB cap (413); UUID filenames; invalid files unlinked on failure.
+  - `GET /` — role-filtered: admin=all, faculty=institution+staff+own, student=institution only.
+  - `GET /:id` — metadata, visibility-checked (404 if not visible).
+  - `GET /:id/file` — authenticated PDF stream, `path.basename` traversal guard, `nosniff`.
+  - `DELETE /:id` — uploader or admin only; removes file + doc.
+- Visibility rules: `institution`=all roles, `staff`=admin+faculty, `private`=uploader+admin. `storagePath` never exposed in API responses.
+- **Dep decision (verified live):** `faiss-cpu` AND `pymupdf` install but their native DLLs are **blocked by Windows Application Control** on this machine → Phase 4B will use **NumPy cosine similarity** (vector store) + **pypdf** (pure-Python PDF extraction) + **Gemini embeddings** (`gemini-embedding-001`, existing key — no local models). `sentence-transformers` excluded. Installed in `.venv`: numpy 2.4.6, pypdf 7.2.0; `requirements.txt` updated.
+- New Node dep: `multer@2.0.2`.
+- Verified: valid PDF upload 201; fake-PDF 400; wrong-mimetype rejected; 11MB → clean 413; student upload 403; student sees 0 staff/private docs; faculty file 200 PDF; no-token 401; cross-user delete 403; owner/admin delete removes file+doc; AI chat regression passes.
+
+**Phase 4B pending:** pypdf extraction → chunking → Gemini embeddings → NumPy vector store + scope-filtered retrieval inside `/api/ai/chat` with `document_scope` in user_context + `ChatResponse.sources` citations.
+**Phase 4C pending:** Knowledge Hub frontend (upload UI, doc list, search, source chips).
+**Phase 4D pending:** delete propagation to vector store, failed-status retry, hardening.
+
 ### Pending (Phase 3+)
 1. ~~Permission-scoped ERP data tools~~ — **Phase 3A DONE (2026-12-04): student live data** and **Phase 3B DONE (2026-12-04): faculty live data** via `Backend/services/aiContext.js` (intent classifier + role-scoped slices, `getLinkedStudent`/`getLinkedFaculty`+`getFacultyCourseIds`-scoped, 8k-char caps). `erp_context` field on ChatRequest → injected into Gemini prompt. Faculty slices: profile, assigned courses, per-course attendance %, low-attendance students (<75%, name+studentId only, max 10), per-exam result aggregates + recent results (max 15), upcoming exams — all restricted to `Course.faculty`-assigned courses, no institution-wide fallback. Frontend renders assistant Markdown (bold/bullets/line breaks) safely in `ChatMessage.jsx`. **Phase 3B live-verified 2026-12-04:** courses/attendance/performance/upcoming-exams answers match `/api/reports/*`; unassigned-course (PH101), cross-faculty (FAC002) and admin-impersonation prompts all refused; zero-course faculty returns explicit note; student + admin regressions pass; 401 without JWT and on direct Python calls. **Phase 3C DONE (2026-12-04): admin live data** — `buildAdminErpContext` provides institutional AGGREGATES only (overview counts/attendance/session, per-course attendance worst-first, per-exam pass-rate/avg/high-low, upcoming exams, department breakdown flagged as field-value-based, active course catalog ≤30). No individual student/faculty records or marks lists ever included. Live-verified: counts/attendance/exam stats match dashboard+reports APIs; personal-data and full-marks-list requests refused; role-isolation confirmed (student 66.7%, faculty CS101-only, faculty institutional question refused); 401s intact.
 3. Document upload + RAG pipeline (PyMuPDF → embeddings → FAISS).

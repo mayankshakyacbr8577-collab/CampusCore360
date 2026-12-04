@@ -3,8 +3,9 @@ uvicorn[standard]>=0.30
 pydantic>=2.7
 python-dotenv>=1.0
 google-genai>=1.0
-# Phase 3+ dependencies (uncomment when implementing):
-# pymupdf>=1.24
-# sentence-transformers>=3.0
-# faiss-cpu>=1.8
-# numpy>=1.26
+# Phase 4 (document RAG) dependencies — installed & verified 2026-12-04:
+numpy>=1.26        # vector store: cosine similarity (FAISS native DLL blocked by Windows App Control)
+pypdf>=5.0         # PDF text extraction (pure Python — PyMuPDF native DLL also blocked)
+# NOTE: faiss-cpu and pymupdf install but their native DLLs are blocked by
+# Windows Application Control on this machine — do NOT use them here.
+# sentence-transformers intentionally excluded: embeddings use Gemini API.
