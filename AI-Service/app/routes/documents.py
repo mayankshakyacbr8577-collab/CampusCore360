@@ -21,6 +21,8 @@ from app.models.schemas import (
     DocumentProcessResponse,
     DocumentStatusRequest,
     DocumentStatusResponse,
+    DocumentSweepRequest,
+    DocumentSweepResponse,
 )
 from app.rag import extractor, retriever, store
 from app.utils.internal_auth import verify_internal_key
@@ -128,3 +130,17 @@ async def set_document_status(req: DocumentStatusRequest):
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid document_id.")
     return DocumentStatusResponse(document_id=req.document_id, status=req.status)
+
+
+@router.post(
+    "/documents/sweep",
+    response_model=DocumentSweepResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def sweep_orphaned_documents(req: DocumentSweepRequest):
+    """Remove orphaned document stores using the Node-authoritative ID set."""
+    result = store.sweep_orphans(
+        valid_ids=set(req.valid_document_ids),
+        older_than_seconds=req.older_than_seconds,
+    )
+    return DocumentSweepResponse(**result)

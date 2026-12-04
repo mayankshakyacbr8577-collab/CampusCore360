@@ -7,7 +7,8 @@ const {
   getDocument,
   getDocumentFile,
   deleteDocument,
-  reprocessDocument
+  reprocessDocument,
+  maintenanceController
 } = require('../controllers/documentController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -18,6 +19,10 @@ router.use(protect);
 router.route('/')
   .get(getDocuments)
   .post(authorize('admin', 'faculty'), uploadMiddleware, uploadDocument);
+
+// Admin-only maintenance: stale-processing recovery + orphan sweep (Phase 4D)
+router.route('/maintenance')
+  .post(authorize('admin'), maintenanceController);
 
 // Single document metadata + lifecycle actions
 router.route('/:id')

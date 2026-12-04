@@ -8,6 +8,7 @@ const {
   processDocumentSafe,
   PROCESSING_STALE_MS,
 } = require("../services/documentProcessor");
+const { runMaintenance } = require("../services/documentMaintenance");
 
 // Dedicated upload directory — outside any public web root.
 const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
@@ -342,6 +343,22 @@ const reprocessDocument = async (req, res) => {
   }
 };
 
+// @desc    Run document maintenance: stale-processing recovery + orphan sweep (admin only)
+// @route   POST /api/documents/maintenance
+const maintenanceController = async (req, res) => {
+  try {
+    const result = await runMaintenance();
+    console.log(
+      `Document maintenance: recovered=${result.recovery.recovered.length} ` +
+      `files_removed=${result.sweep.files.removed} ` +
+      `python_removed=${result.sweep.python.removed}`
+    );
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   uploadMiddleware,
   uploadDocument,
@@ -350,6 +367,7 @@ module.exports = {
   getDocumentFile,
   deleteDocument,
   reprocessDocument,
+  maintenanceController,
   // Exported for the AI allowlist — single source of truth for visibility
   visibilityQuery,
   canViewDocument,

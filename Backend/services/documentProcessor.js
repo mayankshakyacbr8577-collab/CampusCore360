@@ -145,6 +145,18 @@ const processDocument = async (document, token) => {
       processingToken: token,
     });
     if (!stillEligible) {
+      // Two cases: (a) document deleted mid-processing — remove artifacts
+      // extraction just wrote so they cannot orphan; (b) lock lost to a
+      // recovery claim — the new owner re-runs extraction anyway, so leave
+      // the store alone.
+      const docStillExists = await Document.exists({ _id: document._id });
+      if (!docStillExists) {
+        try {
+          await aiPost("/api/ai/documents/delete", { document_id: documentId });
+        } catch {
+          // Best-effort — the orphan sweep will catch leftovers
+        }
+      }
       return;
     }
 
@@ -168,6 +180,21 @@ const processDocument = async (document, token) => {
           status: "failed",
           error: index.data.detail || "Document indexing failed.",
         });
+      }
+      return;
+    }
+
+    // Post-index check: the document may have been deleted while the index
+    // request was in flight. If so, remove the artifacts indexing just
+    // wrote and stop — a deleted document must never reach "ready".
+    // If the doc still exists but lost its token to a recovery claim, the
+    // setStatus calls below are token-guarded and simply no-op.
+    const docStillExists = await Document.exists({ _id: document._id });
+    if (!docStillExists) {
+      try {
+        await aiPost("/api/ai/documents/delete", { document_id: documentId });
+      } catch {
+        // Best-effort — the orphan sweep will catch leftovers
       }
       return;
     }

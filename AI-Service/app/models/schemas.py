@@ -96,3 +96,23 @@ class DocumentStatusRequest(BaseModel):
 class DocumentStatusResponse(BaseModel):
     document_id: str
     status: str
+
+
+class DocumentSweepRequest(BaseModel):
+    """Node-authoritative orphan sweep (Phase 4D).
+
+    valid_document_ids is the COMPLETE set of MongoDB Document._id values —
+    the AI service must never assume a directory is orphaned on its own.
+    """
+
+    # 50k IDs ≈ ~1.5 MB JSON — generous headroom for institutional document
+    # counts while keeping the maintenance payload bounded. Node refuses to
+    # send a sweep at all beyond this limit (never truncates/batches).
+    valid_document_ids: list[str] = Field(default_factory=list, max_length=50000)
+    older_than_seconds: int = Field(default=3600, ge=0, le=86400)
+
+
+class DocumentSweepResponse(BaseModel):
+    scanned: int
+    removed: int
+    skipped_recent: int
