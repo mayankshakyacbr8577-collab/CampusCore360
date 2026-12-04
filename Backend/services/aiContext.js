@@ -9,10 +9,14 @@
 
 const mongoose = require("mongoose");
 const Student = require("../models/Student");
+const Faculty = require("../models/Faculty");
 const Attendance = require("../models/Attendance");
 const Result = require("../models/Result");
 const Examination = require("../models/Examination");
 const Course = require("../models/Course");
+const Department = require("../models/Department");
+const AcademicSession = require("../models/AcademicSession");
+const SystemSettings = require("../models/SystemSettings");
 const {
   getLinkedStudent,
   getLinkedFaculty,
@@ -38,6 +42,14 @@ const INTENT_PATTERNS = [
   {
     intent: "courses",
     pattern: /\b(courses?|subjects?|teaching|assigned|syllabus|classes i (teach|handle)|my students?)\b/i,
+  },
+  {
+    intent: "overview",
+    pattern: /\b(overview|summary|statistics|stats|enrollment|institution|institutional|how many|total)\b/i,
+  },
+  {
+    intent: "departments",
+    pattern: /\b(departments?|branches|programs?|disciplines?)\b/i,
   },
 ];
 
@@ -671,9 +683,398 @@ const getAttendanceCourseIds = async (studentId) => {
   return rows.map((id) => id.toString());
 };
 
+// ===================== Admin context (Phase 3C) =====================
+//
+// Institutional aggregates ONLY — never individual student/faculty records,
+// contact details, or per-student marks lists. Admin identity comes from
+// req.user (verified JWT); no client-supplied IDs or roles are trusted.
+
+// Institutional overview — always included for admin (small, high-value).
+const buildAdminOverviewSlice = async () => {
+  const todayStart = startOfToday();
+
+  const [
+    totalStudents,
+    totalFaculty,
+    totalCourses,
+    totalDepartments,
+    attTotal,
+    attPresent,
+    attTodayPresent,
+    attTodayTotal,
+    upcomingExamCount,
+    settings,
+    currentSession,
+  ] = await Promise.all([
+    Student.countDocuments({ status: "Active" }),
+    Faculty.countDocuments({ status: "Active" }),
+    Course.countDocuments({ status: "Active" }),
+    Department.countDocuments(),
+    Attendance.countDocuments(),
+    Attendance.countDocuments({ status: "Present" }),
+    Attendance.countDocuments({
+      status: "Present",
+      date: { $gte: todayStart },
+    }),
+    Attendance.countDocuments({ date: { $gte: todayStart } }),
+    Examination.countDocuments({
+      status: "Scheduled",
+      date: { $gte: todayStart },
+    }),
+    SystemSettings.findOne()
+      .select("institutionName institutionCode academicYear")
+      .lean(),
+    AcademicSession.findOne({ current: true })
+      .select("name startDate endDate status")
+      .lean(),
+  ]);
+
+  return {
+    institution: settings
+      ? {
+          name: settings.institutionName,
+          code: settings.institutionCode,
+          academicYear: settings.academicYear || undefined,
+        }
+      : undefined,
+    currentSession: currentSession || undefined,
+    counts: {
+      activeStudents: totalStudents,
+      activeFaculty: totalFaculty,
+      activeCourses: totalCourses,
+      departments: totalDepartments,
+    },
+    attendance: {
+      overallPercentage:
+        attTotal > 0 ? Math.round((attPresent / attTotal) * 1000) / 10 : 0,
+      todayPercentage:
+        attTodayTotal > 0
+          ? Math.round((attTodayPresent / attTodayTotal) * 1000) / 10
+          : 0,
+      todayPresent: attTodayPresent,
+      todayTotal: attTodayTotal,
+    },
+    upcomingExamsScheduled: upcomingExamCount,
+  };
+};
+
+// Institution-wide per-course attendance — worst courses first.
+const buildAdminAttendanceSlice = async () => {
+  const perCourse = await Attendance.aggregate([
+    {
+      $group: {
+        _id: "$course",
+        total: { $sum: 1 },
+        present: { $sum: { $cond: [{ $eq: ["$status", "Present"] }, 1, 0] } },
+        students: { $addToSet: "$student" },
+      },
+    },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "_id",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        course: "$course.courseCode",
+        courseName: "$course.name",
+        studentCount: { $size: "$students" },
+        totalRecords: "$total",
+        present: 1,
+        absent: { $subtract: ["$total", "$present"] },
+        percentage: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$present", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+      },
+    },
+    { $sort: { percentage: 1 } },
+    { $limit: 15 },
+  ]);
+
+  const [attTotal, attPresent] = await Promise.all([
+    Attendance.countDocuments(),
+    Attendance.countDocuments({ status: "Present" }),
+  ]);
+
+  return {
+    overallPercentage:
+      attTotal > 0 ? Math.round((attPresent / attTotal) * 1000) / 10 : 0,
+    perCourse,
+  };
+};
+
+// Institution-wide per-exam result aggregates (no individual marks).
+const buildAdminResultsSlice = async () => {
+  const perExam = await Result.aggregate([
+    {
+      $group: {
+        _id: "$examination",
+        total: { $sum: 1 },
+        passed: { $sum: { $cond: [{ $eq: ["$status", "Pass"] }, 1, 0] } },
+        avgPct: { $avg: "$percentage" },
+        high: { $max: "$percentage" },
+        low: { $min: "$percentage" },
+      },
+    },
+    {
+      $lookup: {
+        from: "examinations",
+        localField: "_id",
+        foreignField: "_id",
+        as: "exam",
+      },
+    },
+    { $unwind: { path: "$exam", preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "exam.course",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        exam: "$exam.name",
+        examType: "$exam.examType",
+        examDate: "$exam.date",
+        examStatus: "$exam.status",
+        course: "$course.courseCode",
+        courseName: "$course.name",
+        students: "$total",
+        passed: 1,
+        failed: { $subtract: ["$total", "$passed"] },
+        passRate: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$passed", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+        averagePercentage: { $round: ["$avgPct", 1] },
+        highest: "$high",
+        lowest: "$low",
+      },
+    },
+    { $sort: { examDate: -1 } },
+    { $limit: 15 },
+  ]);
+
+  const [overall] = await Result.aggregate([
+    {
+      $group: {
+        _id: null,
+        total: { $sum: 1 },
+        passed: { $sum: { $cond: [{ $eq: ["$status", "Pass"] }, 1, 0] } },
+        avgPct: { $avg: "$percentage" },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        totalResults: "$total",
+        totalPassed: "$passed",
+        totalFailed: { $subtract: ["$total", "$passed"] },
+        overallPassRate: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$passed", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+        overallAveragePercentage: { $round: ["$avgPct", 1] },
+      },
+    },
+  ]);
+
+  return {
+    overall: overall || {
+      totalResults: 0,
+      totalPassed: 0,
+      totalFailed: 0,
+      overallPassRate: 0,
+      overallAveragePercentage: 0,
+    },
+    perExam,
+  };
+};
+
+// Department breakdown — explicitly based on the department FIELD VALUES
+// stored on Student/Faculty/Course records, NOT necessarily official
+// Department collection documents.
+const buildAdminDepartmentsSlice = async () => {
+  const [departments, stuByDept, facByDept, courseByDept] = await Promise.all([
+    Department.find().select("name code status").sort({ name: 1 }).lean(),
+    Student.aggregate([
+      { $match: { status: "Active" } },
+      { $group: { _id: "$department", count: { $sum: 1 } } },
+    ]),
+    Faculty.aggregate([
+      { $match: { status: "Active" } },
+      { $group: { _id: "$department", count: { $sum: 1 } } },
+    ]),
+    Course.aggregate([
+      { $match: { status: "Active" } },
+      { $group: { _id: "$department", count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const toMap = (rows) =>
+    Object.fromEntries(
+      rows.map((r) => [r._id || "(not set)", r.count])
+    );
+  const stuMap = toMap(stuByDept);
+  const facMap = toMap(facByDept);
+  const courseMap = toMap(courseByDept);
+
+  const deptNames = new Set([
+    ...Object.keys(stuMap),
+    ...Object.keys(facMap),
+    ...Object.keys(courseMap),
+    ...departments.map((d) => d.name),
+  ]);
+
+  const breakdown = [...deptNames]
+    .map((name) => ({
+      department: name,
+      students: stuMap[name] || 0,
+      faculty: facMap[name] || 0,
+      courses: courseMap[name] || 0,
+      officialRecord: departments.find((d) => d.name === name)?.code || null,
+    }))
+    .sort((a, b) => b.students - a.students);
+
+  return {
+    note: "Counts are grouped by the department field values stored on Student/Faculty/Course records — they may not exactly match official Department records.",
+    breakdown,
+  };
+};
+
+// Active course catalog — bounded list (institutional data, admin-only).
+const buildAdminCoursesSlice = async () => {
+  const courses = await Course.find({ status: "Active" })
+    .populate("faculty", "name facultyId")
+    .select("courseCode name department credits semester faculty")
+    .sort({ courseCode: 1 })
+    .limit(30)
+    .lean();
+
+  return {
+    totalActive: await Course.countDocuments({ status: "Active" }),
+    courses: courses.map((c) => ({
+      code: c.courseCode,
+      name: c.name,
+      department: c.department,
+      credits: c.credits,
+      semester: c.semester,
+      faculty: c.faculty?.name || null,
+    })),
+  };
+};
+
+// Admin size cap — staged trimming for the institutional context shape.
+const enforceAdminSizeCap = (ctx) => {
+  let json = JSON.stringify(ctx);
+  if (json.length <= MAX_CONTEXT_CHARS) return json;
+
+  // Stage 1: shrink course catalog to 10
+  if (ctx.courses?.courses?.length > 10) {
+    ctx.courses.courses = ctx.courses.courses.slice(0, 10);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 2: shrink per-course attendance to 8
+  if (ctx.attendance?.perCourse?.length > 8) {
+    ctx.attendance.perCourse = ctx.attendance.perCourse.slice(0, 8);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 3: shrink per-exam results to 8
+  if (ctx.results?.perExam?.length > 8) {
+    ctx.results.perExam = ctx.results.perExam.slice(0, 8);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 4: drop department breakdown detail
+  if (ctx.departments?.breakdown) {
+    ctx.departments.breakdown = ctx.departments.breakdown.slice(0, 8);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 5: minimal fallback — overview only
+  return JSON.stringify({
+    role: ctx.role,
+    profile: ctx.profile || null,
+    overview: ctx.overview || null,
+    note: "Detailed records omitted due to size limits.",
+  });
+};
+
+// Build the ERP context for an admin user — institutional aggregates only.
+const buildAdminErpContext = async (user, message) => {
+  const intents = detectIntents(message || "");
+  const ctx = {
+    role: "admin",
+    intents,
+    generatedAt: new Date().toISOString(),
+  };
+
+  ctx.profile = { name: user.name, role: "admin" };
+  ctx.overview = await buildAdminOverviewSlice();
+
+  const needAttendance = intents.includes("attendance");
+  const needResults = intents.includes("results");
+  const needExams =
+    intents.includes("exams") ||
+    intents.includes("general") ||
+    intents.includes("courses") ||
+    intents.includes("overview");
+  const needDepartments = intents.includes("departments");
+  const needCourses = intents.includes("courses");
+
+  if (needAttendance) {
+    ctx.attendance = await buildAdminAttendanceSlice();
+  }
+  if (needResults) {
+    ctx.results = await buildAdminResultsSlice();
+  }
+  if (needExams) {
+    // No course filter — institution-wide upcoming exams (bounded at 10).
+    const exams = await buildExamsSlice(null);
+    ctx.upcomingExams = {
+      scopedToAssignedCourses: false,
+      upcoming: exams.upcoming,
+    };
+  }
+  if (needDepartments) {
+    ctx.departments = await buildAdminDepartmentsSlice();
+  }
+  if (needCourses) {
+    ctx.courses = await buildAdminCoursesSlice();
+  }
+
+  return enforceAdminSizeCap(ctx);
+};
+
 module.exports = {
   detectIntents,
   buildStudentErpContext,
   buildFacultyErpContext,
+  buildAdminErpContext,
   MAX_CONTEXT_CHARS,
 };
