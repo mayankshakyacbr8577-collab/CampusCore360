@@ -17,6 +17,7 @@ import StudentDashboard from "./pages/student/StudentDashboard";
 import MyAttendance from "./pages/student/MyAttendance";
 import MyResults from "./pages/student/MyResults";
 import AIAssistant from "./pages/ai/AIAssistant";
+import KnowledgeHub from "./pages/knowledge/KnowledgeHub";
 
 // Redirect logged-in users away from /login
 function LoginRoute() {
@@ -69,6 +70,9 @@ function App() {
 
               {/* Campus AI – all roles (backend enforces data permissions) */}
               <Route path="/ai-assistant" element={<AIAssistant />} />
+
+              {/* AI Knowledge Hub – all roles (visibility enforced by backend) */}
+              <Route path="/knowledge-hub" element={<KnowledgeHub />} />
 
               {/* Student self-service */}
               <Route element={<RoleRoute roles={["student"]} />}>

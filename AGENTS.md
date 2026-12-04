@@ -238,7 +238,15 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 - `ai.js` allowlist query now `.sort({createdAt:-1})` before `.limit(1000)` — deterministic newest-first; Node/Python 1000 caps consistent.
 - Verified live: 2 docs indexed concurrently → both `ready`; 3 simultaneous `/documents/index` calls on same doc → all `indexed`, vectors/chunks consistent (1v=1c, no torn writes); student RAG citation + ERP regression pass; cleanup done.
 
-**Phase 4C pending:** Knowledge Hub frontend (upload UI, doc list, search, source chips in chat).
+**Phase 4C DONE (2026-12-04): AI Knowledge Hub frontend — build-verified, API-smoke-tested.**
+
+- `services/documentService.js` — JWT axios wrappers: list/get/upload(FormData+progress)/blob-download/delete/reprocess.
+- `pages/knowledge/KnowledgeHub.jsx` + `knowledge.css` — header, 4 stat cards (total/ready/processing/failed), upload zone (admin/faculty only), search + visibility/status filters, responsive card grid, skeletons, empty state, 8s polling while docs process, sticky doc-Q&A chat panel.
+- `components/knowledge/` — `DocumentUpload` (drag-drop, PDF/10MB validation, visibility selector, progress), `DocumentCard` (badges, meta, role-aware actions, 403/404-safe errors), `DocumentPreview` (modal, authenticated blob iframe, `revokeObjectURL` cleanup, Esc close).
+- Chat citations: `CampusAIChat` preserves `sources` on assistant messages + accepts `welcome`/`suggestions` props (defaults unchanged); `ChatMessage` renders `.ai-source-chip` (`doc · p.N`); `SuggestedPrompts` accepts `customSuggestions`.
+- Route `/knowledge-hub` (all roles) + sidebar item "Knowledge Hub" (◈) before Campus AI.
+- Verified: `npm run build` OK; live API — upload→ready, authenticated `/file` blob 200, no-auth 401, student sees institution doc, reprocess 202.
+
 **Phase 4D pending:** tombstone/orphan-index garbage collection, failed-status retry UX, hardening.
 
 ### Pending (Phase 3+)

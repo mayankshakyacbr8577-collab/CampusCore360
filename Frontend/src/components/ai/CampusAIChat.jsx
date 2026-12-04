@@ -7,7 +7,7 @@ import SuggestedPrompts from "./SuggestedPrompts";
 import { SparklesIcon, BotIcon, ClearIcon } from "./icons";
 import "./ai.css";
 
-const WELCOME = {
+const DEFAULT_WELCOME = {
   student:
     "Hi! I'm Campus AI, your academic assistant. Ask me about your attendance, results, upcoming exams or courses.",
   faculty:
@@ -31,12 +31,15 @@ function TypingIndicator() {
   );
 }
 
-function CampusAIChat({ compact = false }) {
+function CampusAIChat({ compact = false, welcome, suggestions }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
+  const greeting = welcome || DEFAULT_WELCOME[role] || DEFAULT_WELCOME.admin;
+  const chips = suggestions || null;
+
   const [messages, setMessages] = useState([
-    { role: "assistant", content: WELCOME[role] || WELCOME.admin },
+    { role: "assistant", content: greeting },
   ]);
   const [typing, setTyping] = useState(false);
   const scrollRef = useRef(null);
@@ -59,11 +62,14 @@ function CampusAIChat({ compact = false }) {
     try {
       const res = await sendChatMessage(text, history);
       const reply = res?.reply || res?.message || res?.data?.reply;
+      // Preserve document citations returned by the backend (Phase 4B2)
+      const sources = Array.isArray(res?.sources) ? res.sources : [];
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           content: reply || "I received your question but could not generate a response.",
+          sources,
         },
       ]);
     } catch (err) {
@@ -87,7 +93,7 @@ function CampusAIChat({ compact = false }) {
   };
 
   const clearChat = () => {
-    setMessages([{ role: "assistant", content: WELCOME[role] || WELCOME.admin }]);
+    setMessages([{ role: "assistant", content: greeting }]);
   };
 
   return (
@@ -122,7 +128,12 @@ function CampusAIChat({ compact = false }) {
       </div>
 
       {messages.length <= 1 && (
-        <SuggestedPrompts role={role} onSelect={send} disabled={typing} />
+        <SuggestedPrompts
+          role={role}
+          onSelect={send}
+          disabled={typing}
+          customSuggestions={chips}
+        />
       )}
 
       <ChatInput onSend={send} disabled={typing} />

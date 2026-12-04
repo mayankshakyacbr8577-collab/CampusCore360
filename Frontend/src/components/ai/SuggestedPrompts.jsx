@@ -22,8 +22,8 @@ const PROMPTS = {
   ],
 };
 
-function SuggestedPrompts({ role, onSelect, disabled }) {
-  const prompts = PROMPTS[role] || PROMPTS.admin;
+function SuggestedPrompts({ role, onSelect, disabled, customSuggestions }) {
+  const prompts = customSuggestions || PROMPTS[role] || PROMPTS.admin;
 
   return (
     <div className="ai-suggestions">

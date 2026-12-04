@@ -49,6 +49,7 @@ function ERPLayout() {
     { name: "Courses", icon: "▣" },
     { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
     { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
+    { name: "Knowledge Hub", icon: "◈", path: "/knowledge-hub" },
     { name: "Campus AI", icon: "✦", path: "/ai-assistant" },
   ].filter((item) => !item.roles || item.roles.includes(role));
 
