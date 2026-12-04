@@ -197,7 +197,18 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 - New Node dep: `multer@2.0.2`.
 - Verified: valid PDF upload 201; fake-PDF 400; wrong-mimetype rejected; 11MB → clean 413; student upload 403; student sees 0 staff/private docs; faculty file 200 PDF; no-token 401; cross-user delete 403; owner/admin delete removes file+doc; AI chat regression passes.
 
-**Phase 4B pending:** pypdf extraction → chunking → Gemini embeddings → NumPy vector store + scope-filtered retrieval inside `/api/ai/chat` with `document_scope` in user_context + `ChatResponse.sources` citations.
+**Phase 4B1 DONE (2026-12-04): PDF text extraction pipeline — live-verified.**
+
+- `AI-Service/app/rag/extractor.py` — pypdf page-by-page extraction preserving 1-based page numbers; statuses `extracted|empty|scanned|failed`; handles 0-page PDFs, image-only PDFs (no OCR — honest `scanned`), encrypted PDFs (empty-password attempt then fail), corrupt PDFs, >500 pages, >2M chars.
+- `AI-Service/app/rag/store.py` — persists `AI-Service/data/uploads/docs/{document_id}/{meta,pages}.json`; `document_id` regex-validated against path traversal; meta carries `visibility`+`owner_id` for later scope enforcement; `update_meta`/`delete_document` helpers ready for 4B2/4D.
+- `AI-Service/app/routes/documents.py` — `POST /api/ai/documents/process` (shared-secret only): accepts `{document_id, filename, visibility, owner_id, pdf_base64}` → extracts → stores → returns status/page_count/char_count.
+- `AI-Service/app/utils/internal_auth.py` — `verify_internal_key` moved here from `chat.py` (shared by chat + documents routers; fail-closed constant-time).
+- `Backend/services/documentProcessor.js` — reads stored PDF → base64 → Python `/documents/process` → updates Document: extraction success stays `processing` (awaiting 4B2 indexing per lifecycle), empty/scanned/corrupt → `failed` + safe error, transport errors stay `processing` (retryable). Fire-and-forget from upload — never blocks response.
+- `documentController.js` — upload now creates status `processing` (was `ready`); `ready` reserved for fully-indexed docs.
+- Verified live: valid 3-page PDF → `processing` + pageCount 3 + pages.json with correct per-page text; empty → `failed`; blank/image-only → `failed` (scanned msg); corrupt → rejected at upload (magic bytes); direct Python call → 401; chat regression OK.
+- Ops note: a stale uvicorn multiprocessing child held port 8000 after shell kills — killed PID 26680 to free it.
+
+**Phase 4B2 pending:** chunking + Gemini embeddings (`gemini-embedding-001`) + NumPy cosine vector store + scope-filtered retrieval in `/api/ai/chat` (`document_scope` in user_context) + `ChatResponse.sources` page citations + status→`ready` on index + delete propagation.
 **Phase 4C pending:** Knowledge Hub frontend (upload UI, doc list, search, source chips).
 **Phase 4D pending:** delete propagation to vector store, failed-status retry, hardening.
 

@@ -5,29 +5,13 @@ enforced upstream). This service trusts that payload because it is only
 reachable through the backend's authenticated proxy (shared-secret header).
 """
 
-import hmac
-
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.models.schemas import ChatRequest, ChatResponse
 from app.services import gemini_service
-from app.utils.config import settings
+from app.utils.internal_auth import verify_internal_key
 
 router = APIRouter()
-
-
-async def verify_internal_key(x_ai_internal_key: str | None = Header(default=None)) -> None:
-    """Reject direct/public calls — only the Node backend may invoke AI routes.
-
-    Compares the shared secret in constant time. If the service has no secret
-    configured, all calls are rejected (fail closed).
-    """
-    if (
-        not settings.internal_auth_configured
-        or not x_ai_internal_key
-        or not hmac.compare_digest(x_ai_internal_key, settings.internal_secret)
-    ):
-        raise HTTPException(status_code=401, detail="Unauthorized.")
 
 
 @router.post("/chat", response_model=ChatResponse, dependencies=[Depends(verify_internal_key)])

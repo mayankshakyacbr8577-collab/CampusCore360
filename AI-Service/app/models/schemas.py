@@ -36,3 +36,27 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     sources: list[dict] = []
+
+
+# ---- Document processing (Phase 4B) ----
+
+class DocumentProcessRequest(BaseModel):
+    """Sent by the Node backend only (shared-secret auth).
+
+    document_id is the MongoDB Document._id — the AI service treats it as an
+    opaque key and validates it before using it in filesystem paths.
+    """
+
+    document_id: str = Field(..., min_length=1, max_length=64)
+    filename: str = Field(default="document.pdf", max_length=255)
+    visibility: str = Field(default="institution", pattern="^(institution|staff|private)$")
+    owner_id: str = Field(default="", max_length=64)
+    pdf_base64: str = Field(..., min_length=1, max_length=20_000_000)
+
+
+class DocumentProcessResponse(BaseModel):
+    document_id: str
+    status: str  # extracted | empty | scanned | failed
+    page_count: int = 0
+    char_count: int = 0
+    error: str = ""

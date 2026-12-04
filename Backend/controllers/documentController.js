@@ -3,6 +3,7 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 const Document = require("../models/Document");
+const { processDocumentSafe } = require("../services/documentProcessor");
 
 // Dedicated upload directory — outside any public web root.
 const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
@@ -137,10 +138,15 @@ const uploadDocument = async (req, res) => {
       mimeType: "application/pdf",
       sizeBytes: req.file.size,
       storagePath: req.file.filename,
-      status: "ready",
+      // "ready" is reserved for fully indexed documents (Phase 4B2);
+      // uploads start as "processing" until text extraction completes.
+      status: "processing",
       visibility,
       uploadedBy: req.user._id,
     });
+
+    // Kick off async text extraction via the AI service (never blocks response)
+    processDocumentSafe(document);
 
     res.status(201).json({ success: true, data: toPublicDoc(document) });
   } catch (error) {

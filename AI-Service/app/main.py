@@ -8,7 +8,7 @@ API keys live ONLY here (server-side env), never in React.
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routes import chat
+from app.routes import chat, documents
 from app.utils.config import settings
 
 app = FastAPI(
@@ -26,6 +26,7 @@ app.add_middleware(
 )
 
 app.include_router(chat.router, prefix="/api/ai", tags=["chat"])
+app.include_router(documents.router, prefix="/api/ai", tags=["documents"])
 
 
 @app.get("/health")
