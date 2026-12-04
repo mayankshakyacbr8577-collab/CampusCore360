@@ -10,6 +10,8 @@ const {
   buildFacultyErpContext,
   buildAdminErpContext,
 } = require("../services/aiContext");
+const Document = require("../models/Document");
+const { visibilityQuery } = require("../controllers/documentController");
 
 const router = express.Router();
 
@@ -101,6 +103,29 @@ router.post("/chat", async (req, res) => {
     }
 
     const userContext = await buildUserContext(req.user);
+
+    // Phase 4B2: document-RAG allowlist — MongoDB-authoritative. Only
+    // "ready" documents the requester may view are retrievable. On any
+    // lookup failure the list stays empty = zero document retrieval
+    // (fail closed). ERP-context chat is unaffected either way.
+    userContext.document_scope = userContext.role;
+    try {
+      // Hard cap: max 1000 allowed IDs per chat request (~25KB payload).
+      // Excess ready documents are excluded — fail-safe direction only;
+      // never admits unauthorized docs. Matches Python schema max_length=1000.
+      const allowedDocs = await Document.find({
+        ...visibilityQuery(req.user),
+        status: "ready",
+      })
+        .select("_id")
+        .sort({ createdAt: -1 }) // deterministic: newest ready docs first
+        .limit(1000)
+        .lean();
+      userContext.allowed_document_ids = allowedDocs.map((d) => d._id.toString());
+    } catch (allowlistError) {
+      console.error("Document allowlist lookup failed:", allowlistError.message);
+      userContext.allowed_document_ids = [];
+    }
 
     // Phase 3A/3B/3C: permission-scoped ERP context for all three roles.
     // Built server-side from verified DB records; failure must not break chat.

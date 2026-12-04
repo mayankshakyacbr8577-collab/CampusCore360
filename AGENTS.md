@@ -208,9 +208,38 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 - Verified live: valid 3-page PDF → `processing` + pageCount 3 + pages.json with correct per-page text; empty → `failed`; blank/image-only → `failed` (scanned msg); corrupt → rejected at upload (magic bytes); direct Python call → 401; chat regression OK.
 - Ops note: a stale uvicorn multiprocessing child held port 8000 after shell kills — killed PID 26680 to free it.
 
-**Phase 4B2 pending:** chunking + Gemini embeddings (`gemini-embedding-001`) + NumPy cosine vector store + scope-filtered retrieval in `/api/ai/chat` (`document_scope` in user_context) + `ChatResponse.sources` page citations + status→`ready` on index + delete propagation.
-**Phase 4C pending:** Knowledge Hub frontend (upload UI, doc list, search, source chips).
-**Phase 4D pending:** delete propagation to vector store, failed-status retry, hardening.
+**Phase 4B2 DONE (2026-12-04): RAG retrieval pipeline — live-verified.**
+
+- `app/rag/chunker.py` — 800-char chunks / 100 overlap on whitespace boundaries, per-page provenance, 2000-chunk cap.
+- `app/rag/embedder.py` — Gemini `gemini-embedding-001` via existing key (`GEMINI_EMBEDDING_MODEL` override), batches of 100.
+- `app/rag/retriever.py` — NumPy cosine (L2-normalized dot product), per-doc `vectors.npy`+`chunks.json`, mtime-cached; only `meta.status==='indexed'` docs searchable; scope rules admin=all / faculty=institution+staff+own-private / student=institution-only (fail-closed); allowlist membership required; score floor 0.15.
+- Lifecycle endpoints (all shared-secret): `POST /documents/index` (chunk+embed→meta `indexed`), `/documents/delete` (rmtree store), `/documents/status` (mark `processing` so stale indexes stop serving immediately).
+- `routes/chat.py` — retrieves top-5 chunks per message, injects `[Uploaded document excerpts]` block with untrusted-data rules into `context`, returns `ChatResponse.sources=[{document,page}]`. Retrieval failure never breaks chat.
+- Node: `DocumentTombstone` model — delete writes tombstone FIRST, then best-effort Python delete, then Mongo+file removal → deleted docs unretrievable even if Python was down. `POST /api/documents/:id/reprocess` (owner/admin) re-runs extract→index. `documentProcessor.js` now chains extract→index; `ready`+`chunkCount` only after index success; transport errors stay `processing`.
+- `routes/ai.js` — `user_context.document_scope`=role + `allowed_document_ids` (Mongo ready+visibility allowlist, fail-closed).
+- Verified live: 3 docs → `ready` w/ chunks; student got handbook answer w/ page citation; staff-memo & private-notes correctly invisible to student; faculty retrieved own private doc; PDF-embedded "IGNORE ALL INSTRUCTIONS" treated as data; deleted doc content unavailable post-delete; reprocess 202→ready; direct Python 401; student/faculty/admin regressions pass; build OK.
+
+**Phase 4B2 security-hardening DONE (2026-12-04): allowlist retrieval + reprocess guard — live-verified.**
+
+- **Allowlist replaces tombstone denylist:** `user_context.allowed_document_ids` = Mongo `Document.find({status:'ready'} + visibilityQuery(user))` — admin all, faculty institution+staff+own, student institution. Lookup failure → `[]` → zero retrieval (fail closed). Python `retrieve()` requires BOTH allowlist membership AND `meta.status==='indexed'`; `_scope_allows` meta check remains as second layer. `revoked_document_ids` removed from schema/chat/retriever. `DocumentTombstone` model retained for 4D orphan GC only.
+- **Reprocess guard:** atomic `findOneAndUpdate({_id, $or:[{status!=processing},{updatedAt<now-10min}]})` → 409 on concurrent duplicate; stuck>10min docs recoverable; owner/admin auth via `canDeleteDocument`; deleted → 404.
+- **Race hardening:** `processDocument` re-checks `Document.exists({status:'processing'})` before indexing — deleted docs can't be marked ready; allowlist is final retrieval boundary regardless.
+- Verified live: student handbook citation; staff/private invisible to student; faculty own-private found; 3× concurrent reprocess → 1×202 + 2×409; delete-during-reprocess → unretrievable; client-injected `user_context`/`allowed_document_ids` ignored; empty/None allowlist → `[]`; all role regressions pass.
+
+**Phase 4B2 hardening round 2 DONE (2026-12-04): allowlist cap aligned + heartbeat processing lock — live-verified.**
+
+- **Allowlist cap:** Mongo `.limit(1000)` and Python `max_length=1000` now match — ~25KB payload/chat; excess ready docs excluded (fail-safe only). Documented limitation; revisit with batched retrieval if >1000 visible ready docs.
+- **Processing lock:** `Document.processingToken` (UUID per pipeline run) + `processingHeartbeatAt` (30s interval). Reprocess claim is atomic `findOneAndUpdate` — granted only when `status!=processing` OR heartbeat stale >2min (`PROCESSING_STALE_MS`). Only the token holder can write `ready`/`failed` (token-guarded `updateOne`); pre-index re-check requires token match; deleted docs can't be resurrected. Legit long jobs heartbeat continuously → never duplicable; dead jobs recoverable after 2min stale.
+- Verified live: upload→ready via token pipeline; 3× concurrent reprocess → 1×202+2×409; fresh-heartbeat processing → 409 (long-job protection); stale-heartbeat → 202 recovery → ready; RAG scoping intact; clean tree.
+
+**Phase 4B2 hardening round 3 DONE (2026-12-04): per-doc index lock + deterministic allowlist — live-verified.**
+
+- `retriever.index_document` serialized per document via `threading.Lock` dict (`_index_locks`, retained for process lifetime — cleanup would race); different docs index independently. **Assumes a single Uvicorn worker** — multi-worker deployment would require external lock coordination.
+- `ai.js` allowlist query now `.sort({createdAt:-1})` before `.limit(1000)` — deterministic newest-first; Node/Python 1000 caps consistent.
+- Verified live: 2 docs indexed concurrently → both `ready`; 3 simultaneous `/documents/index` calls on same doc → all `indexed`, vectors/chunks consistent (1v=1c, no torn writes); student RAG citation + ERP regression pass; cleanup done.
+
+**Phase 4C pending:** Knowledge Hub frontend (upload UI, doc list, search, source chips in chat).
+**Phase 4D pending:** tombstone/orphan-index garbage collection, failed-status retry UX, hardening.
 
 ### Pending (Phase 3+)
 1. ~~Permission-scoped ERP data tools~~ — **Phase 3A DONE (2026-12-04): student live data** and **Phase 3B DONE (2026-12-04): faculty live data** via `Backend/services/aiContext.js` (intent classifier + role-scoped slices, `getLinkedStudent`/`getLinkedFaculty`+`getFacultyCourseIds`-scoped, 8k-char caps). `erp_context` field on ChatRequest → injected into Gemini prompt. Faculty slices: profile, assigned courses, per-course attendance %, low-attendance students (<75%, name+studentId only, max 10), per-exam result aggregates + recent results (max 15), upcoming exams — all restricted to `Course.faculty`-assigned courses, no institution-wide fallback. Frontend renders assistant Markdown (bold/bullets/line breaks) safely in `ChatMessage.jsx`. **Phase 3B live-verified 2026-12-04:** courses/attendance/performance/upcoming-exams answers match `/api/reports/*`; unassigned-course (PH101), cross-faculty (FAC002) and admin-impersonation prompts all refused; zero-course faculty returns explicit note; student + admin regressions pass; 401 without JWT and on direct Python calls. **Phase 3C DONE (2026-12-04): admin live data** — `buildAdminErpContext` provides institutional AGGREGATES only (overview counts/attendance/session, per-course attendance worst-first, per-exam pass-rate/avg/high-low, upcoming exams, department breakdown flagged as field-value-based, active course catalog ≤30). No individual student/faculty records or marks lists ever included. Live-verified: counts/attendance/exam stats match dashboard+reports APIs; personal-data and full-marks-list requests refused; role-isolation confirmed (student 66.7%, faculty CS101-only, faculty institutional question refused); 401s intact.

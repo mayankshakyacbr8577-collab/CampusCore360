@@ -61,6 +61,19 @@ const documentSchema = new mongoose.Schema(
       index: true,
     },
 
+    // Processing lock (Phase 4B2): token + heartbeat prove the pipeline
+    // holding this document is still alive. Only the token holder may mark
+    // the document ready/failed; a job is "stuck" only when its heartbeat
+    // goes stale — a legitimately long job is never duplicated.
+    processingToken: {
+      type: String,
+      default: null,
+    },
+    processingHeartbeatAt: {
+      type: Date,
+      default: null,
+    },
+
     // Populated by the RAG indexing pipeline (Phase 4B)
     pageCount: {
       type: Number,

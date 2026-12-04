@@ -3,7 +3,11 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 const Document = require("../models/Document");
-const { processDocumentSafe } = require("../services/documentProcessor");
+const DocumentTombstone = require("../models/DocumentTombstone");
+const {
+  processDocumentSafe,
+  PROCESSING_STALE_MS,
+} = require("../services/documentProcessor");
 
 // Dedicated upload directory — outside any public web root.
 const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
@@ -132,6 +136,10 @@ const uploadDocument = async (req, res) => {
       ? req.body.visibility
       : "institution";
 
+    // Processing lock token — the pipeline heartbeat proves liveness and
+    // only this token holder may write the final status.
+    const processingToken = crypto.randomUUID();
+
     const document = await Document.create({
       fileName: req.file.filename,
       originalName: String(req.file.originalname || "document.pdf").slice(0, 255),
@@ -143,10 +151,12 @@ const uploadDocument = async (req, res) => {
       status: "processing",
       visibility,
       uploadedBy: req.user._id,
+      processingToken,
+      processingHeartbeatAt: new Date(),
     });
 
     // Kick off async text extraction via the AI service (never blocks response)
-    processDocumentSafe(document);
+    processDocumentSafe(document, processingToken);
 
     res.status(201).json({ success: true, data: toPublicDoc(document) });
   } catch (error) {
@@ -217,6 +227,26 @@ const getDocumentFile = async (req, res) => {
   }
 };
 
+// Best-effort call to the AI service to remove extracted/indexed artifacts.
+// Failure is non-fatal: the tombstone written by the caller keeps the doc
+// out of retrieval even if the Python store entry survives.
+const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || "http://localhost:8000").replace(/\/$/, "");
+const deleteFromAiService = async (documentId) => {
+  try {
+    await fetch(`${AI_SERVICE_URL}/api/ai/documents/delete`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-AI-Internal-Key": process.env.AI_INTERNAL_SECRET || "",
+      },
+      body: JSON.stringify({ document_id: documentId }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (error) {
+    console.error(`AI document store delete failed for ${documentId}:`, error.message);
+  }
+};
+
 // @desc    Delete a document (uploader or admin)
 // @route   DELETE /api/documents/:id
 const deleteDocument = async (req, res) => {
@@ -229,11 +259,84 @@ const deleteDocument = async (req, res) => {
       return res.status(403).json({ success: false, message: "You can only delete your own documents." });
     }
 
+    const documentId = document._id.toString();
+
+    // 1) Tombstone FIRST — guarantees the ID is excluded from AI retrieval
+    //    even if the Python store delete below fails.
+    await DocumentTombstone.updateOne(
+      { documentId },
+      { $setOnInsert: { documentId } },
+      { upsert: true }
+    );
+
+    // 2) Remove Python-side extracted/indexed artifacts (best-effort)
+    await deleteFromAiService(documentId);
+
+    // 3) Remove file + Mongo record
     const filePath = path.join(UPLOAD_DIR, path.basename(document.storagePath));
     await fs.promises.unlink(filePath).catch(() => {});
     await document.deleteOne();
 
     res.status(200).json({ success: true, message: "Document deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// A processing job is "stuck" only when its heartbeat goes stale — a
+// legitimately long-running job keeps heartbeating and can never be
+// duplicated by a reprocess request. PROCESSING_STALE_MS is the recovery
+// window for genuinely dead pipelines.
+
+// @desc    Reprocess a document through extraction + indexing (uploader or admin)
+// @route   POST /api/documents/:id/reprocess
+const reprocessDocument = async (req, res) => {
+  try {
+    const existing = await Document.findById(req.params.id).lean();
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Document not found" });
+    }
+    if (!canDeleteDocument(req.user, existing)) {
+      return res.status(403).json({ success: false, message: "You can only reprocess your own documents." });
+    }
+
+    // Atomic claim: a fresh processingToken + heartbeat timestamp are
+    // granted only when the doc is not processing OR its heartbeat is stale.
+    const staleBefore = new Date(Date.now() - PROCESSING_STALE_MS);
+    const processingToken = crypto.randomUUID();
+    const document = await Document.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        $or: [
+          { status: { $ne: "processing" } },
+          { processingHeartbeatAt: { $lt: staleBefore } },
+          { processingHeartbeatAt: null },
+        ],
+      },
+      {
+        status: "processing",
+        error: "",
+        processingToken,
+        processingHeartbeatAt: new Date(),
+      },
+      { new: true }
+    );
+
+    if (!document) {
+      return res.status(409).json({
+        success: false,
+        message: "Document is already being processed. Please wait.",
+      });
+    }
+
+    // Owner/visibility come from the stored document — never client input.
+    processDocumentSafe(document, processingToken);
+
+    res.status(202).json({
+      success: true,
+      message: "Document queued for reprocessing",
+      data: toPublicDoc(document),
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -246,4 +349,8 @@ module.exports = {
   getDocument,
   getDocumentFile,
   deleteDocument,
+  reprocessDocument,
+  // Exported for the AI allowlist — single source of truth for visibility
+  visibilityQuery,
+  canViewDocument,
 };

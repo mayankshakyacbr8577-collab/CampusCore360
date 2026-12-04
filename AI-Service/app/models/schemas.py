@@ -21,6 +21,14 @@ class UserContext(BaseModel):
     student_id: str | None = None
     faculty_id: str | None = None
     allowed_course_ids: list[str] = []
+    # Phase 4B2 document-RAG scope — role-derived by Node, never client input
+    document_scope: str | None = Field(default=None, pattern="^(admin|faculty|student)$")
+    # MongoDB-authoritative allowlist of retrievable document IDs (status
+    # "ready" + visibility-filtered). Empty list = no document retrieval.
+    # Hard cap 1000 — matches Backend/routes/ai.js .limit(1000); excess ready
+    # docs are excluded (fail-safe direction, never widens access). Documented
+    # in AGENTS.md; revisit with batched retrieval if institutions exceed it.
+    allowed_document_ids: list[str] = Field(default_factory=list, max_length=1000)
 
 
 class ChatRequest(BaseModel):
@@ -60,3 +68,31 @@ class DocumentProcessResponse(BaseModel):
     page_count: int = 0
     char_count: int = 0
     error: str = ""
+
+
+class DocumentIdRequest(BaseModel):
+    """Shared-secret document lifecycle requests (delete/index/status)."""
+
+    document_id: str = Field(..., min_length=1, max_length=64)
+
+
+class DocumentDeleteResponse(BaseModel):
+    document_id: str
+    deleted: bool
+
+
+class DocumentIndexResponse(BaseModel):
+    document_id: str
+    status: str  # indexed | failed
+    chunk_count: int = 0
+    error: str = ""
+
+
+class DocumentStatusRequest(BaseModel):
+    document_id: str = Field(..., min_length=1, max_length=64)
+    status: str = Field(..., pattern="^(processing|extracted|indexed|index_failed|failed)$")
+
+
+class DocumentStatusResponse(BaseModel):
+    document_id: str
+    status: str

@@ -6,7 +6,8 @@ const {
   getDocuments,
   getDocument,
   getDocumentFile,
-  deleteDocument
+  deleteDocument,
+  reprocessDocument
 } = require('../controllers/documentController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -18,10 +19,14 @@ router.route('/')
   .get(getDocuments)
   .post(authorize('admin', 'faculty'), uploadMiddleware, uploadDocument);
 
-// Single document metadata
+// Single document metadata + lifecycle actions
 router.route('/:id')
   .get(getDocument)
   .delete(deleteDocument);
+
+// Re-run extraction + indexing (owner or admin)
+router.route('/:id/reprocess')
+  .post(reprocessDocument);
 
 // Authenticated file download/preview
 router.route('/:id/file')

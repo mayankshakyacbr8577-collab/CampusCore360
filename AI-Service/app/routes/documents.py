@@ -13,8 +13,16 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.models.schemas import DocumentProcessRequest, DocumentProcessResponse
-from app.rag import extractor, store
+from app.models.schemas import (
+    DocumentDeleteResponse,
+    DocumentIdRequest,
+    DocumentIndexResponse,
+    DocumentProcessRequest,
+    DocumentProcessResponse,
+    DocumentStatusRequest,
+    DocumentStatusResponse,
+)
+from app.rag import extractor, retriever, store
 from app.utils.internal_auth import verify_internal_key
 
 logger = logging.getLogger("campuscore360-ai.rag")
@@ -72,3 +80,51 @@ async def process_document(req: DocumentProcessRequest):
         char_count=result["char_count"],
         error=result["error"],
     )
+
+
+@router.post(
+    "/documents/index",
+    response_model=DocumentIndexResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def index_document(req: DocumentIdRequest):
+    """Chunk + embed an extracted document into the vector store."""
+    try:
+        result = await retriever.index_document(req.document_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid document_id.")
+    return DocumentIndexResponse(
+        document_id=req.document_id,
+        status=result.get("status", "failed"),
+        chunk_count=result.get("chunk_count", 0),
+        error=result.get("error", ""),
+    )
+
+
+@router.post(
+    "/documents/delete",
+    response_model=DocumentDeleteResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def delete_document(req: DocumentIdRequest):
+    """Remove all extracted/indexed artifacts for a document."""
+    try:
+        deleted = store.delete_document(req.document_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid document_id.")
+    return DocumentDeleteResponse(document_id=req.document_id, deleted=deleted)
+
+
+@router.post(
+    "/documents/status",
+    response_model=DocumentStatusResponse,
+    dependencies=[Depends(verify_internal_key)],
+)
+async def set_document_status(req: DocumentStatusRequest):
+    """Update processing status in meta (e.g. mark 'processing' during reprocess
+    so stale indexes stop being retrievable immediately)."""
+    try:
+        store.update_meta(req.document_id, status=req.status)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid document_id.")
+    return DocumentStatusResponse(document_id=req.document_id, status=req.status)

@@ -1,11 +1,16 @@
-// Document processing bridge (Phase 4B1): Node -> Python AI service.
+// Document processing bridge (Phase 4B1/4B2): Node -> Python AI service.
 //
-// Node owns JWT/RBAC and the Document record. This module reads the stored
-// PDF, forwards it to the internal Python extraction endpoint (shared-secret
-// header — never exposed to the browser), and updates the Document status:
-//   - extraction success  -> stays "processing" (awaiting 4B2 indexing)
-//   - empty/scanned/corrupt/failed -> "failed" with a user-safe error
-//   - transport/5xx errors -> stays "processing" (retryable, logged)
+// Pipeline per document: extract pages -> chunk+embed (index) -> ready.
+// Node owns JWT/RBAC and the Document record; this module forwards the
+// stored PDF to the internal Python endpoints (shared-secret header —
+// never exposed to the browser) and maps results onto Document status.
+//
+// Processing lock: every pipeline run holds a unique processingToken and
+// refreshes processingHeartbeatAt on an interval. Only the token holder may
+// write final status (ready/failed). A job is considered stuck ONLY when
+// its heartbeat goes stale — a legitimately long-running job keeps
+// heartbeating and can never be duplicated by a reprocess request.
+// MongoDB status is authoritative — Python meta status is informational.
 
 const fs = require("fs");
 const path = require("path");
@@ -14,101 +19,199 @@ const Document = require("../models/Document");
 const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
 const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || "http://localhost:8000").replace(/\/$/, "");
 const AI_INTERNAL_SECRET = process.env.AI_INTERNAL_SECRET || "";
-const DOC_TIMEOUT_MS = Number(process.env.AI_DOC_TIMEOUT_MS || 60000);
+const DOC_TIMEOUT_MS = Number(process.env.AI_DOC_TIMEOUT_MS || 120000);
 
-// Map Python extraction status -> Document update.
-const STATUS_MAP = {
-  extracted: { status: "processing", error: "" },
-  empty: { status: "failed", error: "PDF contains no pages." },
-  scanned: {
-    status: "failed",
-    error: "No extractable text — scanned/image-only PDFs are not supported (no OCR).",
-  },
-  failed: { status: "failed", error: "PDF could not be processed." },
+// Heartbeat keeps the lock alive while work is genuinely in progress.
+const HEARTBEAT_MS = 30 * 1000;
+// A processing job with no heartbeat for this long is presumed dead and
+// becomes eligible for reprocess (recovery path for stuck jobs).
+const PROCESSING_STALE_MS = 2 * 60 * 1000;
+
+const aiPost = async (endpoint, body) => {
+  const response = await fetch(`${AI_SERVICE_URL}${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-AI-Internal-Key": AI_INTERNAL_SECRET,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(DOC_TIMEOUT_MS),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
 };
 
-const processDocument = async (document) => {
+// Best-effort status marker so a stale index stops being retrievable
+// immediately when (re)processing begins.
+const markProcessing = async (documentId) => {
+  try {
+    await aiPost("/api/ai/documents/status", {
+      document_id: documentId,
+      status: "processing",
+    });
+  } catch {
+    // Non-fatal — extraction will overwrite meta anyway
+  }
+};
+
+// Status writes are token-guarded: only the pipeline holding the current
+// processingToken may transition the document. A deleted document matches
+// nothing, so it can never be resurrected to ready/failed.
+const setStatus = (documentId, token, update) =>
+  Document.updateOne(
+    { _id: documentId, processingToken: token },
+    update
+  );
+
+const processDocument = async (document, token) => {
+  const documentId = document._id.toString();
   const filePath = path.join(UPLOAD_DIR, path.basename(document.storagePath));
 
-  if (!fs.existsSync(filePath)) {
-    await Document.updateOne(
-      { _id: document._id },
-      { status: "failed", error: "Uploaded file is missing from storage." }
-    );
-    return;
-  }
+  // Heartbeat: proves this pipeline is alive so reprocess can't duplicate it.
+  const heartbeat = setInterval(() => {
+    Document.updateOne(
+      { _id: document._id, processingToken: token, status: "processing" },
+      { processingHeartbeatAt: new Date() }
+    ).catch(() => {});
+  }, HEARTBEAT_MS);
+  heartbeat.unref?.();
 
-  const pdfBuffer = await fs.promises.readFile(filePath);
-  const pdfBase64 = pdfBuffer.toString("base64");
-
-  let aiResponse;
   try {
-    aiResponse = await fetch(`${AI_SERVICE_URL}/api/ai/documents/process`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-AI-Internal-Key": AI_INTERNAL_SECRET,
-      },
-      body: JSON.stringify({
-        document_id: document._id.toString(),
+    if (!fs.existsSync(filePath)) {
+      await setStatus(documentId, token, {
+        status: "failed",
+        error: "Uploaded file is missing from storage.",
+      });
+      return;
+    }
+
+    await markProcessing(documentId);
+
+    const pdfBuffer = await fs.promises.readFile(filePath);
+
+    // ---- Stage 1: text extraction ----
+    let extract;
+    try {
+      extract = await aiPost("/api/ai/documents/process", {
+        document_id: documentId,
         filename: document.originalName,
         visibility: document.visibility,
         owner_id: document.uploadedBy ? document.uploadedBy.toString() : "",
-        pdf_base64: pdfBase64,
-      }),
-      signal: AbortSignal.timeout(DOC_TIMEOUT_MS),
-    });
-  } catch (error) {
-    // Transport failure — leave status "processing" so it can be retried later.
-    console.error(
-      `Document ${document._id} processing unreachable:`,
-      error.message
-    );
-    return;
-  }
+        pdf_base64: pdfBuffer.toString("base64"),
+      });
+    } catch (error) {
+      console.error(`Document ${documentId} extraction unreachable:`, error.message);
+      return; // stays "processing" — heartbeat stops -> recoverable
+    }
 
-  const data = await aiResponse.json().catch(() => ({}));
-
-  if (!aiResponse.ok) {
-    console.error(
-      `Document ${document._id} processing error ${aiResponse.status}:`,
-      data.detail || data.message || "unknown"
-    );
-    // Upstream 4xx = bad request (our payload) — treat as failed; 5xx = retryable.
-    if (aiResponse.status >= 400 && aiResponse.status < 500) {
-      await Document.updateOne(
-        { _id: document._id },
-        { status: "failed", error: data.detail || "Document processing failed." }
+    if (!extract.ok) {
+      console.error(
+        `Document ${documentId} extraction error ${extract.status}:`,
+        extract.data.detail || extract.data.message || "unknown"
       );
+      if (extract.status >= 400 && extract.status < 500) {
+        await setStatus(documentId, token, {
+          status: "failed",
+          error: extract.data.detail || "Document processing failed.",
+        });
+      }
+      return; // 5xx stays "processing"
     }
-    return;
+
+    const ex = extract.data;
+
+    if (ex.status !== "extracted") {
+      const messages = {
+        empty: "PDF contains no pages.",
+        scanned:
+          "No extractable text — scanned/image-only PDFs are not supported (no OCR).",
+        failed: "PDF could not be processed.",
+      };
+      await setStatus(documentId, token, {
+        status: "failed",
+        error: ex.error || messages[ex.status] || "Document processing failed.",
+        pageCount: ex.page_count ?? 0,
+      });
+      return;
+    }
+
+    // ---- Stage 2: chunk + embed (index) ----
+    // Re-check the document still exists, is still processing, AND this
+    // pipeline still holds the lock — it may have been deleted or its lock
+    // stolen (post-stale recovery) while extraction was running.
+    const stillEligible = await Document.exists({
+      _id: document._id,
+      status: "processing",
+      processingToken: token,
+    });
+    if (!stillEligible) {
+      return;
+    }
+
+    let index;
+    try {
+      index = await aiPost("/api/ai/documents/index", {
+        document_id: documentId,
+      });
+    } catch (error) {
+      console.error(`Document ${documentId} indexing unreachable:`, error.message);
+      return; // stays "processing" — retryable via reprocess
+    }
+
+    if (!index.ok) {
+      console.error(
+        `Document ${documentId} indexing error ${index.status}:`,
+        index.data.detail || index.data.message || "unknown"
+      );
+      if (index.status >= 400 && index.status < 500) {
+        await setStatus(documentId, token, {
+          status: "failed",
+          error: index.data.detail || "Document indexing failed.",
+        });
+      }
+      return;
+    }
+
+    if (index.data.status === "indexed") {
+      await setStatus(documentId, token, {
+        status: "ready",
+        error: "",
+        pageCount: ex.page_count ?? document.pageCount,
+        chunkCount: index.data.chunk_count ?? 0,
+        processingToken: null,
+        processingHeartbeatAt: null,
+      });
+    } else {
+      await setStatus(documentId, token, {
+        status: "failed",
+        error: index.data.error || "Document indexing failed.",
+        pageCount: ex.page_count ?? document.pageCount,
+        processingToken: null,
+        processingHeartbeatAt: null,
+      });
+    }
+  } finally {
+    clearInterval(heartbeat);
   }
-
-  const mapped = STATUS_MAP[data.status] || {
-    status: "failed",
-    error: data.error || "Document processing failed.",
-  };
-
-  await Document.updateOne(
-    { _id: document._id },
-    {
-      status: mapped.status,
-      error: mapped.error || data.error || "",
-      pageCount: data.page_count ?? document.pageCount,
-      // chunkCount is populated by the embedding stage (Phase 4B2)
-    }
-  );
 };
 
 // Fire-and-forget wrapper — never blocks the upload response, never throws.
-const processDocumentSafe = (document) => {
-  processDocument(document).catch(async (error) => {
+const processDocumentSafe = (document, token) => {
+  processDocument(document, token).catch(async (error) => {
     console.error(`Document ${document._id} processing crashed:`, error.message);
-    await Document.updateOne(
-      { _id: document._id },
-      { status: "failed", error: "Document processing failed unexpectedly." }
-    ).catch(() => {});
+    await setStatus(document._id.toString(), token, {
+      status: "failed",
+      error: "Document processing failed unexpectedly.",
+      processingToken: null,
+      processingHeartbeatAt: null,
+    }).catch(() => {});
   });
 };
 
-module.exports = { processDocument, processDocumentSafe };
+module.exports = {
+  processDocument,
+  processDocumentSafe,
+  markProcessing,
+  PROCESSING_STALE_MS,
+  HEARTBEAT_MS,
+};
