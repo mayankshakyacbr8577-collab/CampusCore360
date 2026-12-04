@@ -4,6 +4,9 @@ import { sendChatMessage } from "../../services/aiService";
 import ChatMessage from "./ChatMessage";
 import ChatInput from "./ChatInput";
 import SuggestedPrompts from "./SuggestedPrompts";
+import { PROMPTS } from "./promptPresets";
+import CampusMascot from "../mascot/CampusMascot";
+import "../mascot/mascot.css";
 import { SparklesIcon, BotIcon, ClearIcon } from "./icons";
 import "./ai.css";
 
@@ -31,18 +34,52 @@ function TypingIndicator() {
   );
 }
 
-function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant" }) {
+function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
   const greeting = welcome || DEFAULT_WELCOME[role] || DEFAULT_WELCOME.admin;
   const chips = suggestions || null;
+  const promptList = chips || PROMPTS[role] || PROMPTS.admin;
+  const firstName = (user?.name || "").split(" ")[0] || "there";
 
   const [messages, setMessages] = useState([
     { role: "assistant", content: greeting },
   ]);
   const [typing, setTyping] = useState(false);
+  const [mascotState, setMascotState] = useState("idle");
+  const mascotTimers = useRef([]);
   const scrollRef = useRef(null);
+
+  // Report mascot state to a parent (dedicated /ai-assistant page only).
+  // Harmless no-op for the widget and Knowledge Hub.
+  useEffect(() => {
+    onMascotState?.(mascotState);
+  }, [mascotState, onMascotState]);
+
+  useEffect(
+    () => () => mascotTimers.current.forEach(clearTimeout),
+    []
+  );
+
+  // Timed mascot transitions: speaking → done → idle, or error → idle.
+  const mascotSequence = (...steps) => {
+    mascotTimers.current.forEach(clearTimeout);
+    mascotTimers.current = [];
+    let delay = 0;
+    for (const [state, ms] of steps) {
+      mascotTimers.current.push(
+        setTimeout(() => setMascotState(state), delay)
+      );
+      delay += ms;
+    }
+  };
+
+  const handleFocusChange = (focused) => {
+    if (!typing) {
+      setMascotState(focused ? "listening" : "idle");
+    }
+  };
 
   // Keep chat scrolled to the latest message
   useEffect(() => {
@@ -58,6 +95,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
 
     setMessages((prev) => [...prev, userMsg]);
     setTyping(true);
+    setMascotState("thinking");
 
     try {
       const res = await sendChatMessage(text, history, mode);
@@ -74,6 +112,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           contextUsed,
         },
       ]);
+      mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
     } catch (err) {
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message;
@@ -89,6 +128,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
               : "Couldn't reach Campus AI right now. Please check your connection and try again."),
         },
       ]);
+      mascotSequence(["error", 3000], ["idle", 0]);
     } finally {
       setTyping(false);
     }
@@ -96,6 +136,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
 
   const clearChat = () => {
     setMessages([{ role: "assistant", content: greeting }]);
+    mascotSequence(["idle", 0]);
   };
 
   return (
@@ -123,13 +164,43 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
       </div>
 
       <div className="ai-messages" ref={scrollRef}>
-        {messages.map((m, i) => (
-          <ChatMessage key={i} message={m} />
-        ))}
-        {typing && <TypingIndicator />}
+        {hero && messages.length <= 1 ? (
+          <div className="ai-welcome-hero">
+            <div className="ai-welcome-mascot">
+              <CampusMascot state={mascotState} size={92} />
+            </div>
+            <h2 className="ai-welcome-title">Hi {firstName}, I'm Cami</h2>
+            <p className="ai-welcome-sub">{greeting}</p>
+            <div className="ai-welcome-label">
+              <SparklesIcon size={12} /> Try asking
+            </div>
+            <div className="ai-prompt-grid">
+              {promptList.map((p) => (
+                <button
+                  key={p}
+                  className="ai-prompt-card"
+                  onClick={() => send(p)}
+                  disabled={typing}
+                >
+                  <span className="ai-prompt-card-text">{p}</span>
+                  <span className="ai-prompt-card-arrow">→</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {messages
+              .filter((_, i) => !(hero && i === 0))
+              .map((m, i) => (
+                <ChatMessage key={i} message={m} />
+              ))}
+            {typing && <TypingIndicator />}
+          </>
+        )}
       </div>
 
-      {messages.length <= 1 && (
+      {messages.length <= 1 && !hero && (
         <SuggestedPrompts
           role={role}
           onSelect={send}
@@ -138,7 +209,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
         />
       )}
 
-      <ChatInput onSend={send} disabled={typing} />
+      <ChatInput onSend={send} disabled={typing} onFocusChange={handleFocusChange} />
     </div>
   );
 }

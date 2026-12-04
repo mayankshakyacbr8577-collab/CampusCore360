@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SendIcon } from "./icons";
 
-function ChatInput({ onSend, disabled }) {
+function ChatInput({ onSend, disabled, onFocusChange }) {
   const [value, setValue] = useState("");
 
   const submit = (e) => {
@@ -18,6 +18,8 @@ function ChatInput({ onSend, disabled }) {
         type="text"
         value={value}
         onChange={(e) => setValue(e.target.value)}
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
         placeholder="Ask Campus AI anything..."
         disabled={disabled}
         aria-label="Ask Campus AI"
