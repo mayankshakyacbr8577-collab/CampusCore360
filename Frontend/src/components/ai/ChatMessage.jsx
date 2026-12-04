@@ -127,6 +127,15 @@ function ChatMessage({ message }) {
       <div className={`ai-bubble ${isError ? "ai-bubble-error" : ""}`}>
         {isError && <strong className="ai-error-title">Campus AI offline</strong>}
         {isUser ? decodeEntities(content) : renderMarkdown(content)}
+        {!isUser && Array.isArray(message.contextUsed) && message.contextUsed.length > 0 && (
+          <div className="ai-context-tags">
+            {message.contextUsed.map((tag) => (
+              <span key={tag} className={`ai-context-tag ai-context-${tag}`}>
+                {tag === "erp" ? "ERP data" : tag === "documents" ? "Documents" : tag}
+              </span>
+            ))}
+          </div>
+        )}
         {sources.length > 0 && (
           <div className="ai-sources">
             <span className="ai-sources-label">Sources</span>

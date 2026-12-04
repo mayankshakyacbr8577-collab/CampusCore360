@@ -233,6 +233,7 @@ function KnowledgeHub() {
         {/* Right: document Q&A chat */}
         <aside className="kh-chat-panel">
           <CampusAIChat
+            mode="knowledge"
             welcome={KH_WELCOME}
             suggestions={KH_SUGGESTIONS}
           />

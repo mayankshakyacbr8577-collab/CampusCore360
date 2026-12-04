@@ -31,7 +31,7 @@ function TypingIndicator() {
   );
 }
 
-function CampusAIChat({ compact = false, welcome, suggestions }) {
+function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant" }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
@@ -60,16 +60,18 @@ function CampusAIChat({ compact = false, welcome, suggestions }) {
     setTyping(true);
 
     try {
-      const res = await sendChatMessage(text, history);
+      const res = await sendChatMessage(text, history, mode);
       const reply = res?.reply || res?.message || res?.data?.reply;
-      // Preserve document citations returned by the backend (Phase 4B2)
+      // Preserve document citations + context tags returned by the backend
       const sources = Array.isArray(res?.sources) ? res.sources : [];
+      const contextUsed = Array.isArray(res?.context_used) ? res.context_used : [];
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           content: reply || "I received your question but could not generate a response.",
           sources,
+          contextUsed,
         },
       ]);
     } catch (err) {

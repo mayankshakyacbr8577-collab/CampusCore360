@@ -35,6 +35,11 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
     user_context: UserContext
+    # Answer mode (Phase 5): "assistant" = general + ERP context, NO document
+    # RAG; "knowledge" = document-grounded Q&A with retrieval + citations.
+    # Forwarded by the Node proxy (whitelisted there); anything else defaults
+    # to "assistant" — the safe, retrieval-free mode.
+    mode: str = Field(default="assistant", pattern="^(assistant|knowledge)$")
     # Permission-scoped ERP data snapshot built by the Node backend.
     # Server-side only — the client can never inject this field directly
     # because the Node proxy constructs it after JWT + RBAC checks.
@@ -44,6 +49,10 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     sources: list[dict] = []
+    # Which context blocks actually contributed to the answer:
+    # "erp" (live ERP data) and/or "documents" (RAG excerpts). Empty for
+    # general AI answers. Lets the UI distinguish answer provenance.
+    context_used: list[str] = []
 
 
 # ---- Document processing (Phase 4B) ----

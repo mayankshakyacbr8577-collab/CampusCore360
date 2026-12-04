@@ -30,6 +30,10 @@ logger = logging.getLogger("campuscore360-ai.rag")
 
 INDEXED_STATUS = "indexed"
 
+# Minimum cosine similarity for a chunk to count as a citation-worthy match.
+# See calibration note at the retrieval filter below.
+MIN_RELEVANCE_SCORE = 0.53
+
 # Per-document cache: doc_id -> {mtime, vectors, chunks, meta}
 _cache: dict[str, dict] = {}
 _CACHE_TTL_SECONDS = 300  # re-stat files at most every 5 min per doc
@@ -255,10 +259,14 @@ async def retrieve(
             continue
 
         sims = entry["vectors"] @ qvec
-        # Only consider reasonably relevant chunks
+        # Only consider genuinely relevant chunks. gemini-embedding-001
+        # produces compressed cosine scores (~0.45-0.50 for unrelated text),
+        # so the floor must sit well above the noise band. Calibrated
+        # 2026-12-04 against the handbook corpus: relevant queries scored
+        # 0.57-0.72, irrelevant queries peaked at 0.496 — 0.53 separates them.
         for idx in np.argsort(sims)[::-1][:top_k]:
             score = float(sims[idx])
-            if score <= 0.15:  # weak matches are noise, not citations
+            if score <= MIN_RELEVANCE_SCORE:
                 break
             chunk = entry["chunks"][int(idx)]
             scored.append(

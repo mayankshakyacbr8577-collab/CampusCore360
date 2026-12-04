@@ -9,6 +9,7 @@ const {
   buildStudentErpContext,
   buildFacultyErpContext,
   buildAdminErpContext,
+  detectIntents,
 } = require("../services/aiContext");
 const Document = require("../models/Document");
 const { visibilityQuery } = require("../controllers/documentController");
@@ -104,44 +105,59 @@ router.post("/chat", async (req, res) => {
 
     const userContext = await buildUserContext(req.user);
 
-    // Phase 4B2: document-RAG allowlist — MongoDB-authoritative. Only
-    // "ready" documents the requester may view are retrievable. On any
-    // lookup failure the list stays empty = zero document retrieval
-    // (fail closed). ERP-context chat is unaffected either way.
-    userContext.document_scope = userContext.role;
-    try {
-      // Hard cap: max 1000 allowed IDs per chat request (~25KB payload).
-      // Excess ready documents are excluded — fail-safe direction only;
-      // never admits unauthorized docs. Matches Python schema max_length=1000.
-      const allowedDocs = await Document.find({
-        ...visibilityQuery(req.user),
-        status: "ready",
-      })
-        .select("_id")
-        .sort({ createdAt: -1 }) // deterministic: newest ready docs first
-        .limit(1000)
-        .lean();
-      userContext.allowed_document_ids = allowedDocs.map((d) => d._id.toString());
-    } catch (allowlistError) {
-      console.error("Document allowlist lookup failed:", allowlistError.message);
-      userContext.allowed_document_ids = [];
+    // Phase 5: answer mode — "assistant" (general + ERP, NO document RAG)
+    // or "knowledge" (document-grounded Q&A). Client hint only — document
+    // permissions are always derived server-side; an invalid/missing mode
+    // safely defaults to "assistant" (no retrieval).
+    const mode = req.body?.mode === "knowledge" ? "knowledge" : "assistant";
+
+    // Phase 4B2/5: document-RAG allowlist — MongoDB-authoritative. Only
+    // "ready" documents the requester may view are retrievable, and only
+    // in knowledge mode. On any lookup failure the list stays empty = zero
+    // document retrieval (fail closed). ERP-context chat is unaffected.
+    if (mode === "knowledge") {
+      userContext.document_scope = userContext.role;
+      try {
+        // Hard cap: max 1000 allowed IDs per chat request (~25KB payload).
+        // Excess ready documents are excluded — fail-safe direction only;
+        // never admits unauthorized docs. Matches Python schema max_length=1000.
+        const allowedDocs = await Document.find({
+          ...visibilityQuery(req.user),
+          status: "ready",
+        })
+          .select("_id")
+          .sort({ createdAt: -1 }) // deterministic: newest ready docs first
+          .limit(1000)
+          .lean();
+        userContext.allowed_document_ids = allowedDocs.map((d) => d._id.toString());
+      } catch (allowlistError) {
+        console.error("Document allowlist lookup failed:", allowlistError.message);
+        userContext.allowed_document_ids = [];
+      }
     }
 
-    // Phase 3A/3B/3C: permission-scoped ERP context for all three roles.
-    // Built server-side from verified DB records; failure must not break chat.
+    // Phase 3A/3B/3C + Phase 5: permission-scoped ERP context — assistant
+    // mode ONLY, and only when the question matches a real data intent.
+    // "general" intent (programming/academic/general questions) gets no ERP
+    // context at all — no DB queries, no "erp" provenance badge.
+    // Knowledge mode is documents-only: no ERP context is ever injected.
     let erpContext = null;
-    const contextBuilders = {
-      student: buildStudentErpContext,
-      faculty: buildFacultyErpContext,
-      admin: buildAdminErpContext,
-    };
-    const contextBuilder = contextBuilders[userContext.role] || null;
-    if (contextBuilder) {
-      try {
-        erpContext = await contextBuilder(req.user, message.trim());
-      } catch (contextError) {
-        console.error("AI context build failed:", contextError.message);
-        erpContext = null;
+    const intents = detectIntents(message.trim());
+    const wantsErp = mode === "assistant" && intents.some((i) => i !== "general");
+    if (wantsErp) {
+      const contextBuilders = {
+        student: buildStudentErpContext,
+        faculty: buildFacultyErpContext,
+        admin: buildAdminErpContext,
+      };
+      const contextBuilder = contextBuilders[userContext.role] || null;
+      if (contextBuilder) {
+        try {
+          erpContext = await contextBuilder(req.user, message.trim());
+        } catch (contextError) {
+          console.error("AI context build failed:", contextError.message);
+          erpContext = null;
+        }
       }
     }
 
@@ -153,6 +169,7 @@ router.post("/chat", async (req, res) => {
         body: JSON.stringify({
           message: message.trim(),
           history: sanitizeHistory(history),
+          mode,
           user_context: userContext,
           erp_context: erpContext,
         }),
