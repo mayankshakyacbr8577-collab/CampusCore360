@@ -127,13 +127,22 @@ function ChatMessage({ message }) {
       <div className={`ai-bubble ${isError ? "ai-bubble-error" : ""}`}>
         {isError && <strong className="ai-error-title">Campus AI offline</strong>}
         {isUser ? decodeEntities(content) : renderMarkdown(content)}
-        {!isUser && Array.isArray(message.contextUsed) && message.contextUsed.length > 0 && (
+        {!isUser && Array.isArray(message.contextUsed) && (
           <div className="ai-context-tags">
-            {message.contextUsed.map((tag) => (
-              <span key={tag} className={`ai-context-tag ai-context-${tag}`}>
-                {tag === "erp" ? "ERP data" : tag === "documents" ? "Documents" : tag}
+            {message.contextUsed.length === 0 ? (
+              // Knowledge-mode refusals consulted the document store but
+              // found nothing — "Documents" is the honest label there;
+              // assistant-mode empty context means a general AI answer.
+              <span className={`ai-context-tag ${message.mode === "knowledge" ? "ai-context-documents" : "ai-context-general"}`}>
+                {message.mode === "knowledge" ? "Documents" : "General AI"}
               </span>
-            ))}
+            ) : (
+              message.contextUsed.map((tag) => (
+                <span key={tag} className={`ai-context-tag ai-context-${tag}`}>
+                  {tag === "erp" ? "ERP data" : tag === "documents" ? "Documents" : tag}
+                </span>
+              ))
+            )}
           </div>
         )}
         {sources.length > 0 && (

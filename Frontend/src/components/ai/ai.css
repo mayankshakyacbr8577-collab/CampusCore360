@@ -497,6 +497,20 @@
   border: 1px solid #ddd6fe;
 }
 
+.ai-context-general {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+/* Two-step clear confirmation */
+.ai-icon-btn-confirm {
+  background: rgba(220, 38, 38, 0.85);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+}
+
 /* ---- Document source citations (Phase 4C) ---- */
 
 .ai-sources {

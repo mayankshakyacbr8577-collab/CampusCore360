@@ -34,6 +34,11 @@ function TypingIndicator() {
   );
 }
 
+// In-memory conversation cache — preserves the active chat when navigating
+// between ERP pages (component remounts). Never persisted to localStorage:
+// ERP conversations can contain sensitive student/faculty data.
+const sessionCache = new Map();
+
 function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
@@ -42,10 +47,19 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   const chips = suggestions || null;
   const promptList = chips || PROMPTS[role] || PROMPTS.admin;
   const firstName = (user?.name || "").split(" ")[0] || "there";
+  // Isolation boundary: user DB id + role + mode + surface + layout variant.
+  // Conversations can never leak across users, roles, or chat surfaces.
+  const uid =
+    user?._id?.toString?.() || user?.id || user?.email || "anonymous";
+  const cacheKey = `${uid}|${user?.role || "anon"}|${mode}|${compact ? "widget" : "page"}|${hero ? "hero" : "plain"}`;
 
-  const [messages, setMessages] = useState([
-    { role: "assistant", content: greeting },
-  ]);
+  // `bucket` tracks which cache key the CURRENT messages belong to, so a
+  // user/role switch can never write one user's chat into another's bucket.
+  const [bucket, setBucket] = useState(cacheKey);
+  const [messages, setMessages] = useState(
+    () => sessionCache.get(cacheKey) || [{ role: "assistant", content: greeting }]
+  );
+  const [confirmClear, setConfirmClear] = useState(false);
   const [typing, setTyping] = useState(false);
   const [mascotState, setMascotState] = useState("idle");
   const mascotTimers = useRef([]);
@@ -81,6 +95,23 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     }
   };
 
+  // User/role/surface change → swap to that identity's own conversation.
+  // Render-phase adjustment (React-recommended pattern for derived state):
+  // setState during render re-renders before commit, no effect cascade.
+  if (bucket !== cacheKey) {
+    setBucket(cacheKey);
+    setMessages(
+      sessionCache.get(cacheKey) || [{ role: "assistant", content: greeting }]
+    );
+    setConfirmClear(false);
+  }
+
+  // Persist the live conversation under ITS OWN bucket key — never under a
+  // different identity's key (in-memory only; cleared on refresh/logout).
+  useEffect(() => {
+    sessionCache.set(bucket, messages);
+  }, [messages, bucket]);
+
   // Keep chat scrolled to the latest message
   useEffect(() => {
     const el = scrollRef.current;
@@ -110,6 +141,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           content: reply || "I received your question but could not generate a response.",
           sources,
           contextUsed,
+          mode,
         },
       ]);
       mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
@@ -134,7 +166,19 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     }
   };
 
+  // Two-step clear: first click arms the confirmation, second clears.
+  const clearTimer = useRef(null);
+  useEffect(() => () => clearTimeout(clearTimer.current), []);
+
   const clearChat = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      clearTimer.current = setTimeout(() => setConfirmClear(false), 2600);
+      return;
+    }
+    clearTimeout(clearTimer.current);
+    setConfirmClear(false);
+    sessionCache.delete(bucket);
     setMessages([{ role: "assistant", content: greeting }]);
     mascotSequence(["idle", 0]);
   };
@@ -153,17 +197,17 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
         </div>
         <div className="ai-chat-actions">
           <button
-            className="ai-icon-btn"
+            className={`ai-icon-btn ${confirmClear ? "ai-icon-btn-confirm" : ""}`}
             onClick={clearChat}
-            title="Clear conversation"
-            aria-label="Clear conversation"
+            title={confirmClear ? "Click again to confirm clearing the conversation" : "Clear conversation"}
+            aria-label={confirmClear ? "Confirm clearing conversation" : "Clear conversation"}
           >
-            <ClearIcon />
+            {confirmClear ? "?" : <ClearIcon />}
           </button>
         </div>
       </div>
 
-      <div className="ai-messages" ref={scrollRef}>
+      <div className="ai-messages" ref={scrollRef} aria-live="polite">
         {hero && messages.length <= 1 ? (
           <div className="ai-welcome-hero">
             <div className="ai-welcome-mascot">
