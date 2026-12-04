@@ -5,7 +5,10 @@ const {
   getLinkedFaculty,
   getFacultyCourseIds,
 } = require("../utils/roleAccess");
-const { buildStudentErpContext } = require("../services/aiContext");
+const {
+  buildStudentErpContext,
+  buildFacultyErpContext,
+} = require("../services/aiContext");
 
 const router = express.Router();
 
@@ -98,12 +101,18 @@ router.post("/chat", async (req, res) => {
 
     const userContext = await buildUserContext(req.user);
 
-    // Phase 3A: permission-scoped ERP context — student role only for now.
+    // Phase 3A/3B: permission-scoped ERP context — student & faculty roles.
     // Built server-side from verified DB records; failure must not break chat.
     let erpContext = null;
-    if (userContext.role === "student") {
+    const contextBuilder =
+      userContext.role === "student"
+        ? buildStudentErpContext
+        : userContext.role === "faculty"
+          ? buildFacultyErpContext
+          : null;
+    if (contextBuilder) {
       try {
-        erpContext = await buildStudentErpContext(req.user, message.trim());
+        erpContext = await contextBuilder(req.user, message.trim());
       } catch (contextError) {
         console.error("AI context build failed:", contextError.message);
         erpContext = null;

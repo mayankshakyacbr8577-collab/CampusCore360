@@ -7,11 +7,17 @@
 // - Output is a bounded JSON string injected into the Gemini prompt.
 // - Gemini never touches MongoDB directly.
 
+const mongoose = require("mongoose");
 const Student = require("../models/Student");
 const Attendance = require("../models/Attendance");
 const Result = require("../models/Result");
 const Examination = require("../models/Examination");
-const { getLinkedStudent } = require("../utils/roleAccess");
+const Course = require("../models/Course");
+const {
+  getLinkedStudent,
+  getLinkedFaculty,
+  getFacultyCourseIds,
+} = require("../utils/roleAccess");
 
 // Hard cap on serialized context sent to the AI service (~2k tokens).
 const MAX_CONTEXT_CHARS = 8000;
@@ -23,11 +29,15 @@ const INTENT_PATTERNS = [
   },
   {
     intent: "results",
-    pattern: /\b(results?|marks?|grades?|scores?|sgpa|cgpa|performance|transcript|fail|passed?)\b/i,
+    pattern: /\b(results?|marks?|grades?|scores?|sgpa|cgpa|perform\w*|transcript|fail|passed?)\b/i,
   },
   {
     intent: "exams",
     pattern: /\b(exams?|examinations?|tests?|quizzes|mid-?terms?|finals?|upcoming|schedule|venue|hall ticket)\b/i,
+  },
+  {
+    intent: "courses",
+    pattern: /\b(courses?|subjects?|teaching|assigned|syllabus|classes i (teach|handle)|my students?)\b/i,
   },
 ];
 
@@ -259,7 +269,9 @@ const buildStudentErpContext = async (user, message) => {
 
   const needAttendance = intents.includes("attendance");
   const needResults = intents.includes("results");
-  const needExams = intents.includes("exams") || intents.includes("general");
+  // Exams slice for exams/general — and for any other intent (e.g. "courses"),
+  // matching the previous "general" fallback behaviour.
+  const needExams = intents.some((i) => i !== "attendance" && i !== "results");
 
   // Track course IDs inferred from results for exam scoping.
   let resultCourseIds = [];
@@ -292,6 +304,367 @@ const buildStudentErpContext = async (user, message) => {
   return enforceSizeCap(ctx);
 };
 
+// ===================== Faculty context (Phase 3B) =====================
+//
+// Same rules as the student builder, plus:
+// - Faculty identity via getLinkedFaculty(); course scope via
+//   getFacultyCourseIds() — the ONLY source of course IDs. Client input is
+//   never trusted for identity or scoping.
+// - No institution-wide fallback: empty course list => empty slices.
+// - Student PII limited to name + studentId.
+
+// Course-wise attendance aggregates restricted to assigned courses.
+const buildFacultyAttendanceSlice = async (courseIds) => {
+  const perCourse = await Attendance.aggregate([
+    { $match: { course: { $in: courseIds } } },
+    {
+      $group: {
+        _id: "$course",
+        total: { $sum: 1 },
+        present: { $sum: { $cond: [{ $eq: ["$status", "Present"] }, 1, 0] } },
+        students: { $addToSet: "$student" },
+      },
+    },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "_id",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        courseId: "$_id",
+        courseCode: "$course.courseCode",
+        courseName: "$course.name",
+        studentCount: { $size: "$students" },
+        total: 1,
+        present: 1,
+        absent: { $subtract: ["$total", "$present"] },
+        percentage: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$present", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+      },
+    },
+    { $sort: { percentage: 1 } },
+  ]);
+
+  const totalRecords = perCourse.reduce((s, c) => s + c.total, 0);
+  const totalPresent = perCourse.reduce((s, c) => s + c.present, 0);
+
+  return {
+    overall: {
+      totalRecords,
+      present: totalPresent,
+      absent: totalRecords - totalPresent,
+      percentage:
+        totalRecords > 0
+          ? Math.round((totalPresent / totalRecords) * 1000) / 10
+          : 0,
+    },
+    perCourse: perCourse.map((c) => ({
+      course: c.courseCode || c.courseName || String(c.courseId),
+      courseName: c.courseName || undefined,
+      studentCount: c.studentCount,
+      totalRecords: c.total,
+      present: c.present,
+      absent: c.absent,
+      percentage: c.percentage,
+    })),
+    courseIds: perCourse.map((c) => c.courseId).filter(Boolean),
+  };
+};
+
+// Students below 75% attendance within the faculty's assigned courses.
+// Returns name + studentId only — no email/phone/PII.
+const LOW_ATTENDANCE_THRESHOLD = 75;
+const LOW_ATTENDANCE_LIMIT = 10;
+
+const buildLowAttendanceSlice = async (courseIds) => {
+  const rows = await Attendance.aggregate([
+    { $match: { course: { $in: courseIds } } },
+    {
+      $group: {
+        _id: { course: "$course", student: "$student" },
+        total: { $sum: 1 },
+        present: { $sum: { $cond: [{ $eq: ["$status", "Present"] }, 1, 0] } },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        courseId: "$_id.course",
+        studentId: "$_id.student",
+        total: 1,
+        present: 1,
+        percentage: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$present", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+      },
+    },
+    { $match: { percentage: { $lt: LOW_ATTENDANCE_THRESHOLD } } },
+    { $sort: { percentage: 1 } },
+    { $limit: LOW_ATTENDANCE_LIMIT },
+    {
+      $lookup: {
+        from: "students",
+        localField: "studentId",
+        foreignField: "_id",
+        as: "student",
+      },
+    },
+    { $unwind: { path: "$student", preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "courseId",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        studentName: "$student.name",
+        studentCode: "$student.studentId",
+        course: "$course.courseCode",
+        courseName: "$course.name",
+        totalClasses: "$total",
+        present: 1,
+        percentage: 1,
+      },
+    },
+  ]);
+
+  return rows.map((r) => ({
+    student: r.studentName || "Unknown",
+    studentId: r.studentCode || null,
+    course: r.course || r.courseName || null,
+    courseName: r.courseName || undefined,
+    totalClasses: r.totalClasses,
+    present: r.present,
+    attendancePercentage: r.percentage,
+  }));
+};
+
+// Per-exam + per-course result aggregates for assigned courses, plus a
+// bounded list of the most recent individual results (name + studentId only).
+const buildFacultyResultsSlice = async (courseIds) => {
+  const perExam = await Result.aggregate([
+    { $match: { course: { $in: courseIds } } },
+    {
+      $group: {
+        _id: { course: "$course", examination: "$examination" },
+        total: { $sum: 1 },
+        passed: { $sum: { $cond: [{ $eq: ["$status", "Pass"] }, 1, 0] } },
+        avgPct: { $avg: "$percentage" },
+        high: { $max: "$percentage" },
+        low: { $min: "$percentage" },
+      },
+    },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "_id.course",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: "examinations",
+        localField: "_id.examination",
+        foreignField: "_id",
+        as: "exam",
+      },
+    },
+    { $unwind: { path: "$exam", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        course: "$course.courseCode",
+        courseName: "$course.name",
+        exam: "$exam.name",
+        examType: "$exam.examType",
+        examDate: "$exam.date",
+        students: "$total",
+        passed: 1,
+        failed: { $subtract: ["$total", "$passed"] },
+        passRate: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$passed", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+        averagePercentage: { $round: ["$avgPct", 1] },
+        highest: "$high",
+        lowest: "$low",
+      },
+    },
+    { $sort: { examDate: -1 } },
+    { $limit: 15 },
+  ]);
+
+  const recent = await Result.find({ course: { $in: courseIds } })
+    .populate("student", "name studentId")
+    .populate("course", "courseCode name")
+    .populate("examination", "name examType date")
+    .sort({ createdAt: -1 })
+    .limit(15)
+    .select(
+      "student course examination marksObtained totalMarks percentage grade status createdAt"
+    )
+    .lean();
+
+  return {
+    perExam,
+    recent: recent.map((r) => ({
+      student: r.student?.name || "Unknown",
+      studentId: r.student?.studentId || null,
+      course: r.course?.courseCode || null,
+      exam: r.examination?.name || null,
+      examType: r.examination?.examType || null,
+      examDate: r.examination?.date || null,
+      marksObtained: r.marksObtained,
+      totalMarks: r.totalMarks,
+      percentage: r.percentage,
+      grade: r.grade,
+      status: r.status,
+    })),
+  };
+};
+
+// Faculty size cap — staged trimming tailored to the faculty context shape.
+const enforceFacultySizeCap = (ctx) => {
+  let json = JSON.stringify(ctx);
+  if (json.length <= MAX_CONTEXT_CHARS) return json;
+
+  // Stage 1: drop low-attendance student list
+  if (ctx.attendance?.lowAttendanceStudents) {
+    delete ctx.attendance.lowAttendanceStudents;
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 2: shrink recent results to 5
+  if (ctx.results?.recent?.length > 5) {
+    ctx.results.recent = ctx.results.recent.slice(0, 5);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 3: drop per-exam detail
+  if (ctx.results?.perExam) {
+    ctx.results.perExam = ctx.results.perExam.slice(0, 5);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 4: minimal fallback
+  return JSON.stringify({
+    role: ctx.role,
+    profile: ctx.profile || null,
+    courses: ctx.courses || [],
+    note: "Detailed records omitted due to size limits.",
+  });
+};
+
+const wantsStudentInsights = (message) =>
+  /\b(student|students|pupil|weak|struggling|remedial|improv|defaulter|low attendance|attendance of)\b/i.test(
+    message || ""
+  );
+
+// Build the ERP context for a faculty user.
+const buildFacultyErpContext = async (user, message) => {
+  const intents = detectIntents(message || "");
+  const msg = message || "";
+  const ctx = {
+    role: "faculty",
+    intents,
+    generatedAt: new Date().toISOString(),
+  };
+
+  const faculty = await getLinkedFaculty(user);
+  if (!faculty) {
+    ctx.profile = null;
+    ctx.note =
+      "No faculty record is linked to this account. Record questions cannot be answered.";
+    return enforceFacultySizeCap(ctx);
+  }
+
+  ctx.profile = {
+    facultyId: faculty.facultyId,
+    name: faculty.name,
+    department: faculty.department,
+    designation: faculty.designation,
+    status: faculty.status,
+  };
+
+  // Convert to ObjectId — aggregation $match does NOT cast strings like
+  // find() queries do, so raw string IDs would silently match nothing.
+  const courseIds = (await getFacultyCourseIds(user)).map(
+    (id) => new mongoose.Types.ObjectId(id)
+  );
+  ctx.courses = courseIds.length
+    ? await Course.find({ _id: { $in: courseIds } })
+        .select("courseCode name department credits semester status")
+        .sort({ courseCode: 1 })
+        .lean()
+    : [];
+
+  if (!courseIds.length) {
+    ctx.note =
+      "No courses are currently assigned to this faculty member. Academic record questions cannot be answered.";
+    return enforceFacultySizeCap(ctx);
+  }
+
+  const needAttendance = intents.includes("attendance") || wantsStudentInsights(msg);
+  const needResults = intents.includes("results");
+  const needExams =
+    intents.includes("exams") ||
+    intents.includes("general") ||
+    intents.includes("courses");
+
+  if (needAttendance) {
+    const att = await buildFacultyAttendanceSlice(courseIds);
+    delete att.courseIds;
+    if (wantsStudentInsights(msg)) {
+      att.lowAttendanceStudents = await buildLowAttendanceSlice(courseIds);
+    }
+    ctx.attendance = att;
+  }
+
+  if (needResults) {
+    ctx.results = await buildFacultyResultsSlice(courseIds);
+  }
+
+  if (needExams) {
+    // Reuse the student exam slice — courseIds are always non-empty here,
+    // so it is strictly scoped to assigned courses.
+    const exams = await buildExamsSlice(courseIds);
+    ctx.upcomingExams = {
+      scopedToAssignedCourses: exams.scopedToStudentCourses,
+      upcoming: exams.upcoming,
+    };
+  }
+
+  return enforceFacultySizeCap(ctx);
+};
+
 // Helper: course IDs the student has attendance records in.
 const getAttendanceCourseIds = async (studentId) => {
   const rows = await Attendance.distinct("course", { student: studentId });
@@ -301,5 +674,6 @@ const getAttendanceCourseIds = async (studentId) => {
 module.exports = {
   detectIntents,
   buildStudentErpContext,
+  buildFacultyErpContext,
   MAX_CONTEXT_CHARS,
 };
