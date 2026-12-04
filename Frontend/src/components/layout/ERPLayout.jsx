@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import CampusAIWidget from "../ai/CampusAIWidget";
+import CamiIcon from "../mascot/CamiIcon";
 import "../../App.css";
 
 function ERPLayout() {
@@ -122,7 +123,11 @@ function ERPLayout() {
               data-tooltip={item.name}
             >
               <span className="erp-nav-icon">
-                {item.icon}
+                {item.path === "/ai-assistant" ? (
+                  <CamiIcon size={17} />
+                ) : (
+                  item.icon
+                )}
               </span>
               <span>{item.name}</span>
             </button>

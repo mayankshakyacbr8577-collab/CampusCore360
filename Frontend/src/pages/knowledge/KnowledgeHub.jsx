@@ -234,6 +234,9 @@ function KnowledgeHub() {
         <aside className="kh-chat-panel">
           <CampusAIChat
             mode="knowledge"
+            headerTitle="Knowledge Hub"
+            headerSubtitle="Document Assistant"
+            headerIcon="book"
             welcome={KH_WELCOME}
             suggestions={KH_SUGGESTIONS}
           />

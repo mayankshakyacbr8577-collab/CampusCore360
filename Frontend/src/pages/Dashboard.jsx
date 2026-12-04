@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardStats } from "../services/dashboardService";
-import { SparklesIcon } from "../components/ai/icons";
+import CamiIcon from "../components/mascot/CamiIcon";
 import "../components/ai/ai.css";
 import "../App.css";
 
@@ -233,7 +233,7 @@ function Dashboard() {
       {/* CAMPUS AI PROMO */}
       <div className="ai-promo">
         <div className="ai-promo-icon">
-          <SparklesIcon size={22} />
+          <CamiIcon size={30} />
         </div>
         <div className="ai-promo-text">
           <strong>Campus AI Assistant</strong>

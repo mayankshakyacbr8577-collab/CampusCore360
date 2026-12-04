@@ -25,10 +25,10 @@ function Eye({ cx }) {
   );
 }
 
-function CampusMascot({ state = "idle", size = 180 }) {
+function CampusMascot({ state = "idle", size = 180, showCaption = true, animated = true }) {
   return (
     <div
-      className={`mascot mascot-${state}`}
+      className={`mascot mascot-${state} ${animated ? "" : "mascot-static"}`}
       role="img"
       aria-label={`Campus AI mascot — ${STATE_LABEL[state] || state}`}
     >
@@ -168,7 +168,7 @@ function CampusMascot({ state = "idle", size = 180 }) {
           <circle cx="107" cy="3.5" r="2.2" fill="#ffffff" opacity="0.8" />
         </g>
       </svg>
-      <p className="mascot-caption">{STATE_LABEL[state] || state}</p>
+      {showCaption && <p className="mascot-caption">{STATE_LABEL[state] || state}</p>}
     </div>
   );
 }

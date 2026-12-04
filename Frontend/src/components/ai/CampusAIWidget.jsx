@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { SparklesIcon, CloseIcon } from "./icons";
+import { CloseIcon } from "./icons";
+import CamiIcon from "../mascot/CamiIcon";
 import CampusAIChat from "./CampusAIChat";
 import "./ai.css";
 
@@ -17,7 +18,13 @@ function CampusAIWidget() {
         aria-expanded={open}
         title="Campus AI Assistant"
       >
-        {open ? <CloseIcon size={20} /> : <SparklesIcon size={20} />}
+        {open ? (
+          <CloseIcon size={20} />
+        ) : (
+          <span className="ai-fab-cami" aria-hidden="true">
+            <CamiIcon size={30} />
+          </span>
+        )}
       </button>
 
       {/* Chat panel */}

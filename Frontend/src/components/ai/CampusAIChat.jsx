@@ -7,7 +7,8 @@ import SuggestedPrompts from "./SuggestedPrompts";
 import { PROMPTS } from "./promptPresets";
 import CampusMascot from "../mascot/CampusMascot";
 import "../mascot/mascot.css";
-import { SparklesIcon, BotIcon, ClearIcon } from "./icons";
+import { SparklesIcon, BotIcon, ClearIcon, BookIcon } from "./icons";
+import CamiIcon from "../mascot/CamiIcon";
 import "./ai.css";
 
 const DEFAULT_WELCOME = {
@@ -39,7 +40,7 @@ function TypingIndicator() {
 // ERP conversations can contain sensitive student/faculty data.
 const sessionCache = new Map();
 
-function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false }) {
+function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false, headerTitle = "Campus AI", headerSubtitle = "Academic Assistant", headerIcon = "cami" }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
@@ -188,11 +189,11 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
       <div className="ai-chat-header">
         <div className="ai-chat-title">
           <span className="ai-chat-logo">
-            <SparklesIcon size={16} />
+            {headerIcon === "book" ? <BookIcon size={17} /> : <CamiIcon size={26} />}
           </span>
           <div>
-            <strong>Campus AI</strong>
-            <small>Academic Assistant</small>
+            <strong>{headerTitle}</strong>
+            <small>{headerSubtitle}</small>
           </div>
         </div>
         <div className="ai-chat-actions">

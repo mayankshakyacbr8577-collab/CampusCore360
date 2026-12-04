@@ -206,6 +206,18 @@
 
 .mascot-done .mascot-shadow { animation-duration: 0.7s; }
 
+/* Static brand mark (icons, FAB, sidebar, headers) — no animation */
+.mascot-static svg,
+.mascot-static .mascot-eye,
+.mascot-static .mascot-pupil,
+.mascot-static .mascot-antenna,
+.mascot-static .mascot-tip-glow,
+.mascot-static .mascot-core circle,
+.mascot-static .mascot-shadow,
+.mascot-static .mascot-arm {
+  animation: none !important;
+}
+
 /* ---- Accessibility: honor reduced motion ---- */
 
 @media (prefers-reduced-motion: reduce) {
