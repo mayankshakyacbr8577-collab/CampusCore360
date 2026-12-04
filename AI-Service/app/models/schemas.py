@@ -27,6 +27,10 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)
     user_context: UserContext
+    # Permission-scoped ERP data snapshot built by the Node backend.
+    # Server-side only — the client can never inject this field directly
+    # because the Node proxy constructs it after JWT + RBAC checks.
+    erp_context: str | None = Field(default=None, max_length=16000)
 
 
 class ChatResponse(BaseModel):

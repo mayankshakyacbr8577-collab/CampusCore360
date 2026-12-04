@@ -43,6 +43,7 @@ async def chat(req: ChatRequest):
         reply = await gemini_service.generate(
             prompt=req.message,
             role=ctx.role,
+            context=req.erp_context or "",
             history=[m.model_dump() for m in req.history],
         )
     except PermissionError as e:

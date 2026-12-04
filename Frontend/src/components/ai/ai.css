@@ -197,6 +197,20 @@
   border-color: #fecaca;
 }
 
+/* Rendered markdown inside assistant bubbles */
+.ai-bubble .ai-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.ai-bubble .ai-list li {
+  margin: 2px 0;
+}
+
+.ai-bubble .ai-gap {
+  height: 6px;
+}
+
 .ai-error-title {
   display: block;
   color: #b91c1c;

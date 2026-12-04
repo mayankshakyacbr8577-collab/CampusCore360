@@ -182,7 +182,7 @@ AI-Service/
 Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service receives a backend-resolved `UserContext` (role, student_id, allowed_course_ids) — never raw client role claims; Gemini key stays in AI-Service/.env only.
 
 ### Pending (Phase 3+)
-1. Permission-scoped ERP data tools — backend-resolved context → `generate(context=...)` (student→own records only; faculty→assigned courses only). Node-side scoped context endpoint needed.
+1. ~~Permission-scoped ERP data tools~~ — **Phase 3A DONE (2026-12-04): student live data** via `Backend/services/aiContext.js` (intent classifier + attendance/results/upcoming-exams slices, `getLinkedStudent`-scoped, 8k-char cap) → `erp_context` field on ChatRequest → injected into Gemini prompt. Faculty/admin context still pending (Phase 3B/3C).
 3. Document upload + RAG pipeline (PyMuPDF → embeddings → FAISS).
 4. Resume analyzer + AI insights endpoints.
 5. Chat history persistence (currently in-memory UI state only).
