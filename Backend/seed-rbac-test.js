@@ -1,4 +1,7 @@
 // Temporary RBAC test seed – creates isolated test users + linked records
+// NOTE: This is a TEST-ONLY script. Rerunning it intentionally resets
+// test-account passwords to 'Test@123' and resets tokenVersion/mustChangePassword.
+// It does NOT affect production accounts or real user credentials.
 require('dotenv').config();
 const connectDB = require('./config/db');
 const bcrypt = require('bcryptjs');
@@ -19,8 +22,8 @@ const PASSWORD = 'Test@123';
   const hashed = await bcrypt.hash(PASSWORD, 10);
   const upsertUser = async (email, name, role) => {
     let u = await User.findOne({ email });
-    if (!u) u = await User.create({ name, email, password: hashed, role });
-    else { u.password = hashed; u.role = role; await u.save(); }
+    if (!u) u = await User.create({ name, email, password: hashed, role, tokenVersion: 0, mustChangePassword: false, linkedRecord: { kind: null, id: null } });
+    else { u.password = hashed; u.role = role; u.tokenVersion = 0; u.mustChangePassword = false; await u.save(); }
     return u;
   };
 

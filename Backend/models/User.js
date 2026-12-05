@@ -33,6 +33,41 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
+    // Bumped on every password change/reset; JWTs carry it as `tv` and are
+    // rejected when stale (auth middleware).
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+
+    // When true, the user may only reach the password-change allowlist
+    // endpoints until they set a new password.
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
+
+    // One-to-one claim record: which academic record this login is bound to.
+    // kind is a logical role tag, NOT a Mongoose model name (no populate).
+    linkedRecord: {
+      kind: {
+        type: String,
+        enum: ["student", "faculty", null],
+        default: null,
+      },
+      id: {
+        type: mongoose.Schema.Types.ObjectId,
+        default: null,
+      },
+    },
+
+    // Fencing token for admin status-changing operations (standalone
+    // MongoDB compensation protocol). Null when no operation is in flight.
+    statusLockToken: {
+      type: String,
+      default: null,
+    },
+
     phone: {
       type: String,
       default: "",
