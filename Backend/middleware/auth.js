@@ -18,8 +18,8 @@ const protect = async (req, res, next) => {
     // Verify JWT
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Find user
-    const user = await User.findById(decoded.id).select("-password");
+    // Find user — never expose password hash or fencing token via req.user
+    const user = await User.findById(decoded.id).select("-password -statusLockToken");
 
     if (!user) {
       return res.status(401).json({
@@ -33,6 +33,38 @@ const protect = async (req, res, next) => {
         success: false,
         message: "User account is inactive.",
       });
+    }
+
+    // Token version check: JWTs carry `tv` (snapshot of tokenVersion at
+    // issuance). Password changes/resets and isActive transitions bump
+    // tokenVersion, so stale tokens are rejected. Legacy tokens without
+    // `tv` fail this check once (undefined !== number) — intentional
+    // one-time re-login at deploy.
+    if (decoded.tv !== user.tokenVersion) {
+      return res.status(401).json({
+        success: false,
+        code: "token_revoked",
+        message: "Session has been revoked. Please log in again.",
+      });
+    }
+
+    // Forced password change: flagged users may only reach the exact
+    // allowlisted routes until they set a new password. Matching is on
+    // "METHOD baseUrl+path" — no regex, no prefixes; lookalikes fail closed.
+    if (user.mustChangePassword) {
+      const ALLOWED = new Set([
+        "GET /api/auth/me",
+        "POST /api/auth/logout",
+        "PUT /api/auth/change-password",
+      ]);
+      const routeKey = `${req.method} ${req.baseUrl}${req.path}`;
+      if (!ALLOWED.has(routeKey)) {
+        return res.status(403).json({
+          success: false,
+          code: "password_change_required",
+          message: "You must change your password before continuing.",
+        });
+      }
     }
 
     // Attach user to request

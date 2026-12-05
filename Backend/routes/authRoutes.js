@@ -5,14 +5,17 @@ const {
   loginUser,
   getMe,
   logout,
+  changePassword,
 } = require("../controllers/authController");
 
-const { protect, optionalProtect } = require("../middleware/auth");
+const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
-// Register (public for students; admin token required for faculty/admin roles)
-router.post("/register", optionalProtect, registerUser);
+// Register — admin-only. Public/self registration is disabled so account
+// provisioning stays under Admin control (Student/Faculty accounts are
+// created via the provisioning service, not this endpoint).
+router.post("/register", protect, authorize("admin"), registerUser);
 
 // Login
 router.post("/login", loginUser);
@@ -22,5 +25,8 @@ router.get("/me", protect, getMe);
 
 // Logout
 router.post("/logout", protect, logout);
+
+// Forced/first-login password change (allowlisted for mustChangePassword users)
+router.put("/change-password", protect, changePassword);
 
 module.exports = router;

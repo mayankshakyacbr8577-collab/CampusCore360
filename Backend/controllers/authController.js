@@ -108,11 +108,13 @@ const loginUser = async (req, res) => {
       });
     }
 
-    // Generate JWT
+    // Generate JWT — `tv` snapshots tokenVersion so password changes,
+    // admin resets, and isActive transitions revoke this token.
     const token = jwt.sign(
       {
         id: user._id,
         role: user.role,
+        tv: user.tokenVersion,
       },
       process.env.JWT_SECRET,
       {
@@ -129,6 +131,7 @@ const loginUser = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        mustChangePassword: !!user.mustChangePassword,
       },
     });
   } catch (error) {
@@ -164,9 +167,77 @@ const logout = async (req, res) => {
   });
 };
 
+// Forced/first-login password change.
+// Verifies the current (temporary) password, sets the new one, clears
+// mustChangePassword, bumps tokenVersion (revoking every prior JWT),
+// and returns a FRESH JWT so the session continues immediately.
+// This is the ONLY endpoint besides login that returns a token.
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Current and new password are required",
+      });
+    }
+    if (typeof newPassword !== "string" || newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 8 characters",
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(401).json({ success: false, message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Current password is incorrect",
+      });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.mustChangePassword = false;
+    user.tokenVersion += 1;
+    await user.save();
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role, tv: user.tokenVersion },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        mustChangePassword: false,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Password change failed",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getMe,
   logout,
+  changePassword,
 };
