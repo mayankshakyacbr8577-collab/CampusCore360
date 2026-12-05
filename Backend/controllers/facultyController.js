@@ -1,5 +1,17 @@
 const Faculty = require('../models/Faculty');
-const { getLinkedFaculty, linkUserByEmail } = require('../utils/roleAccess');
+const { getLinkedFaculty } = require('../utils/roleAccess');
+const { provisionNewRecord, ProvisioningError } = require('../services/userProvisioning');
+const { syncAcademicIdentity } = require('../services/emailSync');
+
+const sendProvisioningError = (res, err) => {
+  if (err instanceof ProvisioningError) {
+    return res.status(err.status).json({ success: false, code: err.code, message: err.message });
+  }
+  if (err && err.code === 11000) {
+    return res.status(409).json({ success: false, code: 'conflict', message: 'Faculty ID or email already exists' });
+  }
+  return res.status(500).json({ success: false, message: 'Operation failed', error: err && err.message });
+};
 
 // @desc    Get all faculty
 // @route   GET /api/faculty
@@ -87,6 +99,9 @@ const getFacultyMember = async (req, res) => {
 const createFaculty = async (req, res) => {
   try {
     const data = { ...req.body };
+    // userId is managed exclusively by the provisioning service.
+    delete data.userId;
+    delete data._id;
 
     // Auto-generate facultyId when not provided
     if (!data.facultyId) {
@@ -94,18 +109,17 @@ const createFaculty = async (req, res) => {
       data.facultyId = `FAC${String(count + 1).padStart(3, "0")}`;
     }
 
-    let faculty = await Faculty.create(data);
-    faculty = await linkUserByEmail(Faculty, faculty);
+    const result = await provisionNewRecord(Faculty, data, 'faculty', 'faculty');
 
     res.status(201).json({
       success: true,
-      data: faculty
+      data: result.doc,
+      account: result.accountCreated
+        ? { created: true, temporaryPassword: result.temporaryPassword }
+        : { created: false, message: 'Existing faculty account linked' }
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(400).json({ message: 'Faculty ID or email already exists' });
-    }
-    res.status(500).json({ message: error.message });
+    sendProvisioningError(res, error);
   }
 };
 
@@ -114,29 +128,24 @@ const createFaculty = async (req, res) => {
 // @access  Private
 const updateFaculty = async (req, res) => {
   try {
-    let faculty = await Faculty.findById(req.params.id);
-
-    if (!faculty) {
-      return res.status(404).json({ message: 'Faculty not found' });
-    }
-
-    faculty = await Faculty.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const { doc } = await syncAcademicIdentity(
+      Faculty, req.params.id, 'faculty', 'faculty', req.body
+    );
 
     res.status(200).json({
       success: true,
-      data: faculty
+      data: doc
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendProvisioningError(res, error);
   }
 };
 
 // @desc    Delete faculty
 // @route   DELETE /api/faculty/:id
 // @access  Private
+// Soft-deactivate ONLY the academic record. User.isActive is untouched —
+// academic status and login status are managed independently.
 const deleteFaculty = async (req, res) => {
   try {
     const faculty = await Faculty.findById(req.params.id);
@@ -145,11 +154,13 @@ const deleteFaculty = async (req, res) => {
       return res.status(404).json({ message: 'Faculty not found' });
     }
 
-    await faculty.deleteOne();
+    faculty.status = 'Inactive';
+    await faculty.save();
 
     res.status(200).json({
       success: true,
-      message: 'Faculty deleted successfully'
+      message: 'Faculty deactivated successfully',
+      data: faculty
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

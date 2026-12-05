@@ -17,6 +17,7 @@ const resultsRoutes = require("./routes/results");
 const reportsRoutes = require("./routes/reports");
 const dashboardRoutes = require("./routes/dashboard");
 const settingsRoutes = require("./routes/settings");
+const userRoutes = require("./routes/users");
 const aiRoutes = require("./routes/ai");
 const documentRoutes = require("./routes/documents");
 const errorHandler = require("./middleware/errorHandler");
@@ -79,6 +80,9 @@ app.use("/api/dashboard", dashboardRoutes);
 
 // Settings routes
 app.use("/api/settings", settingsRoutes);
+
+// Admin account-management routes (users, activation, password reset)
+app.use("/api/users", userRoutes);
 
 // Campus AI routes (stub until AI service is configured)
 app.use("/api/ai", aiRoutes);

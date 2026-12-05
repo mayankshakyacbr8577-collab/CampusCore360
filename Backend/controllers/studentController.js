@@ -1,5 +1,29 @@
 const Student = require("../models/Student");
-const { getLinkedStudent, linkUserByEmail } = require("../utils/roleAccess");
+const { getLinkedStudent } = require("../utils/roleAccess");
+const { provisionNewRecord, ProvisioningError } = require("../services/userProvisioning");
+const { syncAcademicIdentity } = require("../services/emailSync");
+
+const sendProvisioningError = (res, err) => {
+  if (err instanceof ProvisioningError) {
+    return res.status(err.status).json({
+      success: false,
+      code: err.code,
+      message: err.message,
+    });
+  }
+  if (err && err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      code: "conflict",
+      message: "Student ID or email already exists",
+    });
+  }
+  return res.status(500).json({
+    success: false,
+    message: "Operation failed",
+    error: err && err.message,
+  });
+};
 
 // ===============================
 // Get all students
@@ -82,6 +106,9 @@ const getMyStudent = async (req, res) => {
 const createStudent = async (req, res) => {
   try {
     const data = { ...req.body };
+    // userId is managed exclusively by the provisioning service.
+    delete data.userId;
+    delete data._id;
 
     // Auto-generate studentId when not provided
     if (!data.studentId) {
@@ -89,26 +116,21 @@ const createStudent = async (req, res) => {
       data.studentId = `STU${String(count + 1).padStart(3, "0")}`;
     }
 
-    let student = await Student.create(data);
-    student = await linkUserByEmail(Student, student);
+    // Create record + provision linked login account atomically-ish.
+    // Case A returns a one-time temporaryPassword; Case B links an
+    // existing same-role account and never exposes credentials.
+    const result = await provisionNewRecord(Student, data, "student", "student");
 
     res.status(201).json({
       success: true,
       message: "Student created successfully",
-      student,
+      student: result.doc,
+      account: result.accountCreated
+        ? { created: true, temporaryPassword: result.temporaryPassword }
+        : { created: false, message: "Existing student account linked" },
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "Student ID or email already exists",
-      });
-    }
-    res.status(400).json({
-      success: false,
-      message: "Failed to create student",
-      error: error.message,
-    });
+    sendProvisioningError(res, error);
   }
 };
 
@@ -117,48 +139,36 @@ const createStudent = async (req, res) => {
 // ===============================
 const updateStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(
+    // Resolves linked User via userId / linkedRecord / legacy email,
+    // syncs User.email+name, backfills legacy links, and compensates
+    // BOTH sides on failure (transaction on replica sets).
+    const { doc } = await syncAcademicIdentity(
+      Student,
       req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
+      "student",
+      "student",
+      req.body
     );
-
-    if (!student) {
-      return res.status(404).json({
-        success: false,
-        message: "Student not found",
-      });
-    }
 
     res.status(200).json({
       success: true,
       message: "Student updated successfully",
-      student,
+      student: doc,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "Student ID or email already exists",
-      });
-    }
-    res.status(400).json({
-      success: false,
-      message: "Failed to update student",
-      error: error.message,
-    });
+    sendProvisioningError(res, error);
   }
 };
 
 // ===============================
 // Delete student
 // ===============================
+// Soft-deactivate ONLY the academic record. The linked User's isActive
+// is intentionally NOT touched — academic status and login status are
+// independent; login is managed via /api/users account endpoints.
 const deleteStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndDelete(req.params.id);
+    const student = await Student.findById(req.params.id);
 
     if (!student) {
       return res.status(404).json({
@@ -167,9 +177,13 @@ const deleteStudent = async (req, res) => {
       });
     }
 
+    student.status = "Inactive";
+    await student.save();
+
     res.status(200).json({
       success: true,
-      message: "Student deleted successfully",
+      message: "Student deactivated successfully",
+      student,
     });
   } catch (error) {
     res.status(500).json({
