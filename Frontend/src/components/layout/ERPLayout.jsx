@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation, Outlet } from "react-router-dom";
+import { useNavigate, useLocation, Outlet, Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import CampusAIWidget from "../ai/CampusAIWidget";
 import CamiIcon from "../mascot/CamiIcon";
@@ -50,6 +50,7 @@ function ERPLayout() {
     { name: "Courses", icon: "▣" },
     { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
     { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
+    { name: "User Accounts", icon: "♛", path: "/users", roles: ["admin"] },
     { name: "Knowledge Hub", icon: "◈", path: "/knowledge-hub" },
     { name: "Campus AI", icon: "✦", path: "/ai-assistant" },
   ].filter((item) => !item.roles || item.roles.includes(role));
@@ -66,6 +67,7 @@ function ERPLayout() {
       Courses: "/courses",
       Examinations: "/examinations",
       Reports: "/reports",
+      "User Accounts": "/users",
     };
 
     navigate(item.path || routes[item.name]);
@@ -75,6 +77,13 @@ function ERPLayout() {
     await logout();
     navigate("/login");
   };
+
+  // Flagged accounts may only reach the forced password-change flow.
+  // (Backend enforces the same restriction; this is the UX gate.)
+  // Placed after all hooks to respect rules-of-hooks.
+  if (user?.mustChangePassword) {
+    return <Navigate to="/change-password" replace />;
+  }
 
   return (
     <div className="erp-dashboard">

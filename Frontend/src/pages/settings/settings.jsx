@@ -33,7 +33,7 @@ const DEFAULT_PREFERENCES = {
 };
 
 function Settings() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, setSession } = useAuth();
   const isAdmin = user?.role === "admin";
   const [activeTab, setActiveTab] = useState("profile");
 
@@ -168,10 +168,12 @@ function Settings() {
 
     setSaving(true);
     try {
-      await changePassword({
+      const res = await changePassword({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       });
+      // Backend bumped tokenVersion — store the fresh JWT it returned.
+      if (res?.token && res?.user) setSession(res);
       showMessage("success", "Password changed successfully!");
       setPasswordForm({
         currentPassword: "",

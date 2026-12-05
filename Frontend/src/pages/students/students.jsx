@@ -53,6 +53,7 @@ function Students() {
   const [showForm, setShowForm] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -104,7 +105,7 @@ function Students() {
 
     setSaving(true);
     try {
-      await createStudent({
+      const res = await createStudent({
         name: newStudent.name.trim(),
         email: newStudent.email.trim(),
         phone: newStudent.phone.trim(),
@@ -112,6 +113,15 @@ function Students() {
         year: yearToNumber(newStudent.year),
         status: newStudent.status,
       });
+
+      // One-time temporary password for newly provisioned accounts.
+      // Never persisted or re-fetchable — show immediately, require ack.
+      if (res?.account?.temporaryPassword) {
+        setTempPasswordInfo({
+          email: newStudent.email.trim(),
+          password: res.account.temporaryPassword,
+        });
+      }
 
       setNewStudent(emptyForm);
       setShowForm(false);
@@ -667,13 +677,15 @@ function Students() {
         !
       </div>
 
-      <h2>Delete Student?</h2>
+      <h2>Deactivate Student?</h2>
       <p className="student-modal-id">
         {deleteConfirmation.name}
       </p>
 
       <p className="confirm-message">
-        Are you sure you want to delete this student? This action cannot be undone.
+        This marks the student record as Inactive. The academic record and
+        history are preserved. Login access is managed separately under
+        User Accounts.
       </p>
 
       <div className="student-form-actions">
@@ -689,7 +701,7 @@ function Students() {
           onClick={handleDelete}
           disabled={saving}
         >
-          {saving ? "Deleting..." : "Delete"}
+          {saving ? "Deactivating..." : "Deactivate"}
         </button>
 
       </div>
@@ -697,6 +709,44 @@ function Students() {
     </div>
   </div>
 )}
+
+      {/* ONE-TIME TEMPORARY PASSWORD */}
+      {tempPasswordInfo && (
+        <div className="student-modal-overlay">
+          <div className="student-modal confirm-modal">
+            <div className="student-modal-avatar">🔑</div>
+            <h2>Account created</h2>
+            <p className="student-modal-id">{tempPasswordInfo.email}</p>
+            <p className="confirm-message">
+              Share this temporary password securely. It is shown{" "}
+              <strong>only once</strong> and cannot be retrieved again.
+            </p>
+            <div
+              style={{
+                fontFamily: "monospace",
+                fontSize: "20px",
+                letterSpacing: "1px",
+                background: "#f1f5f9",
+                padding: "14px",
+                borderRadius: "10px",
+                textAlign: "center",
+                margin: "14px 0",
+                userSelect: "all",
+              }}
+            >
+              {tempPasswordInfo.password}
+            </div>
+            <div className="student-form-actions">
+              <button
+                className="delete-btn"
+                onClick={() => setTempPasswordInfo(null)}
+              >
+                I have saved this password
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

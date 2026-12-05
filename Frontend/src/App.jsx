@@ -18,6 +18,8 @@ import MyAttendance from "./pages/student/MyAttendance";
 import MyResults from "./pages/student/MyResults";
 import AIAssistant from "./pages/ai/AIAssistant";
 import KnowledgeHub from "./pages/knowledge/KnowledgeHub";
+import ForcePasswordChange from "./pages/ForcePasswordChange";
+import Users from "./pages/users/Users";
 
 // Redirect logged-in users away from /login
 function LoginRoute() {
@@ -28,7 +30,7 @@ function LoginRoute() {
   }
 
   if (user) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={user.mustChangePassword ? "/change-password" : "/dashboard"} replace />;
   }
 
   return <Login />;
@@ -52,6 +54,9 @@ function App() {
 
           {/* Protected Routes with ERPLayout */}
           <Route element={<RoleRoute />}>
+            {/* Forced password change — outside ERPLayout, all roles */}
+            <Route path="/change-password" element={<ForcePasswordChange />} />
+
             <Route element={<ERPLayout />}>
               <Route path="/dashboard" element={<DashboardRoute />} />
 
@@ -82,6 +87,11 @@ function App() {
 
               {/* Settings – all roles */}
               <Route path="/settings" element={<Settings />} />
+
+              {/* Admin account management */}
+              <Route element={<RoleRoute roles={["admin"]} />}>
+                <Route path="/users" element={<Users />} />
+              </Route>
             </Route>
           </Route>
         </Routes>

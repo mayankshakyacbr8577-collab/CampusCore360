@@ -69,6 +69,7 @@ function Faculty() {
   const [showForm, setShowForm] = useState(false);
   const [editingFaculty, setEditingFaculty] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
   const [faculty, setFaculty] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,7 +132,15 @@ function Faculty() {
 
     setSaving(true);
     try {
-      await createFaculty(buildPayload(newFaculty));
+      const res = await createFaculty(buildPayload(newFaculty));
+
+      // One-time temporary password for newly provisioned accounts.
+      if (res?.account?.temporaryPassword) {
+        setTempPasswordInfo({
+          email: newFaculty.email.trim(),
+          password: res.account.temporaryPassword,
+        });
+      }
 
       setNewFaculty(emptyForm);
       setShowForm(false);
@@ -176,7 +185,7 @@ function Faculty() {
       await loadFaculty();
     } catch (err) {
       alert(
-        err.response?.data?.message || "Failed to delete faculty member."
+        err.response?.data?.message || "Failed to deactivate faculty member."
       );
       setDeleteConfirmation(null);
     } finally {
@@ -751,13 +760,15 @@ function Faculty() {
               !
             </div>
 
-            <h2>Delete Faculty?</h2>
+            <h2>Deactivate Faculty?</h2>
             <p className="faculty-modal-id">
               {deleteConfirmation.name}
             </p>
 
             <p className="confirm-message">
-              Are you sure you want to delete this faculty member? This action cannot be undone.
+              This marks the faculty record as Inactive. The record and
+              history are preserved. Login access is managed separately
+              under User Accounts.
             </p>
 
             <div className="faculty-form-actions">
@@ -773,11 +784,49 @@ function Faculty() {
                 onClick={handleDelete}
                 disabled={saving}
               >
-                {saving ? "Deleting..." : "Delete"}
+                {saving ? "Deactivating..." : "Deactivate"}
               </button>
 
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ONE-TIME TEMPORARY PASSWORD */}
+      {tempPasswordInfo && (
+        <div className="faculty-modal-overlay">
+          <div className="faculty-modal confirm-modal">
+            <div className="faculty-modal-avatar">🔑</div>
+            <h2>Account created</h2>
+            <p className="faculty-modal-id">{tempPasswordInfo.email}</p>
+            <p className="confirm-message">
+              Share this temporary password securely. It is shown{" "}
+              <strong>only once</strong> and cannot be retrieved again.
+            </p>
+            <div
+              style={{
+                fontFamily: "monospace",
+                fontSize: "20px",
+                letterSpacing: "1px",
+                background: "#f1f5f9",
+                padding: "14px",
+                borderRadius: "10px",
+                textAlign: "center",
+                margin: "14px 0",
+                userSelect: "all",
+              }}
+            >
+              {tempPasswordInfo.password}
+            </div>
+            <div className="faculty-form-actions">
+              <button
+                className="delete-btn"
+                onClick={() => setTempPasswordInfo(null)}
+              >
+                I have saved this password
+              </button>
+            </div>
           </div>
         </div>
       )}

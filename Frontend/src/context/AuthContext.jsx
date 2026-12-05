@@ -42,6 +42,13 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  // Store a fresh session returned by change-password (new JWT + user)
+  const setSession = (data) => {
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
+    setUser(data.user);
+  };
+
   const logout = async () => {
     await apiLogout();
     setUser(null);
@@ -59,6 +66,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     updateUser,
+    setSession,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

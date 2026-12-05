@@ -1,0 +1,30 @@
+.users-page { padding: 24px; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+.page-header h1 { margin: 0 0 4px; font-size: 24px; }
+.page-header p { margin: 0; color: #64748b; font-size: 14px; }
+.refresh-btn { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; }
+.users-error { background: #fef2f2; color: #b91c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }
+.users-loading { padding: 40px; text-align: center; color: #64748b; }
+.users-table-wrap { overflow-x: auto; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; }
+.users-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.users-table th, .users-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+.users-table th { background: #f8fafc; font-weight: 600; color: #475569; }
+.role-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; text-transform: capitalize; }
+.role-admin { background: #ede9fe; color: #6d28d9; }
+.role-faculty { background: #dbeafe; color: #1d4ed8; }
+.role-student { background: #dcfce7; color: #15803d; }
+.status-badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; }
+.status-badge.active { background: #dcfce7; color: #15803d; }
+.status-badge.inactive { background: #fee2e2; color: #b91c1c; }
+.actions-cell { display: flex; gap: 8px; }
+.action-btn { padding: 6px 12px; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.action-btn.deactivate { background: #fee2e2; color: #b91c1c; }
+.action-btn.activate { background: #dcfce7; color: #15803d; }
+.action-btn.reset { background: #fef3c7; color: #b45309; }
+.action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.empty-row { text-align: center; color: #94a3b8; padding: 30px !important; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.modal-card { background: #fff; border-radius: 14px; padding: 28px; max-width: 440px; width: 90%; }
+.modal-card h3 { margin: 0 0 10px; }
+.temp-password-box { font-family: monospace; font-size: 20px; letter-spacing: 1px; background: #f1f5f9; padding: 14px; border-radius: 10px; text-align: center; margin: 14px 0; user-select: all; }
+.confirm-saved { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }

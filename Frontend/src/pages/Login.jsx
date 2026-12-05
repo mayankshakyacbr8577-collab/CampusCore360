@@ -31,8 +31,12 @@ function Login() {
     setLoading(true);
 
     try {
-      await login(email.trim(), password);
-      navigate("/dashboard");
+      const user = await login(email.trim(), password);
+      if (user?.mustChangePassword) {
+        navigate("/change-password");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||

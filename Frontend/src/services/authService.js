@@ -32,6 +32,16 @@ export const getMe = async () => {
   return response.data;
 };
 
+// Forced/first-login password change – returns { token, user }
+export const changePassword = async (currentPassword, newPassword) => {
+  const response = await axios.put(
+    `${API_URL}/change-password`,
+    { currentPassword, newPassword },
+    getConfig()
+  );
+  return response.data;
+};
+
 // Logout – clears stored session
 export const logout = async () => {
   try {
