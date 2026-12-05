@@ -159,6 +159,22 @@ const cleanup = async () => {
     check("G3 old pw dead", !(await bcrypt.compare("OldPass123", uReset.password)));
     check("G4 temp works", await bcrypt.compare(rp.body.temporaryPassword, uReset.password));
 
+    // ---------- Legacy repair: pre-existing academic record with userId=null ----------
+    // Regression for real-world case: records created before provisioning
+    // existed have no link — provisionUserForRecord must create+link safely.
+    const legacyDoc = await Student.create({
+      studentId: `LEG-${RUN}`, name: "Legacy Unlinked", email: `legstu-${RUN}@test.dev`,
+      course: "MCA", year: 1,
+    });
+    ids.students.push(legacyDoc._id);
+    const legRes = await provisionUserForRecord(Student, legacyDoc, "student", "student");
+    ids.users.push(legRes.user._id);
+    const legAfter = await Student.findById(legacyDoc._id);
+    check("J1 legacy record gets user", legRes.accountCreated === true && !!legRes.temporaryPassword);
+    check("J2 legacy doc.userId linked", String(legAfter.userId) === String(legRes.user._id));
+    check("J3 legacy user linkedRecord", String(legRes.user.linkedRecord?.id) === String(legacyDoc._id));
+    check("J4 legacy mustChangePassword", legRes.user.mustChangePassword === true);
+
     const stuBefore = await Student.findById(r1.doc._id);
     stuBefore.status = "Inactive"; await stuBefore.save();
     const uStill = await User.findById(r1.user._id);
@@ -171,8 +187,8 @@ const cleanup = async () => {
 
   } finally {
     await cleanup();
-    await finish(mongoose);
   }
+  await finish(mongoose);
 })().catch(async (e) => {
   console.error("TEST ERROR", e);
   await cleanup().catch(() => {});
