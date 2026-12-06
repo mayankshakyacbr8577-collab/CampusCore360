@@ -1,12 +1,17 @@
 const Examination = require('../models/Examination');
-const { getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
+const { getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
 
 // @desc    Get all examinations
 // @route   GET /api/examinations
 // @access  Private
 const getExaminations = async (req, res) => {
   try {
-    const { course, status, examType } = req.query;
+    let { course, status, examType } = req.query;
+    course = normalizeCourseParam(course);
+
+    if (course && !isValidObjectId(course)) {
+      return res.status(400).json({ success: false, message: 'Invalid course filter.' });
+    }
 
     let query = {};
 
@@ -25,7 +30,7 @@ const getExaminations = async (req, res) => {
     // Faculty sees only exams of their assigned courses
     if (req.user.role === 'faculty') {
       const courseIds = await getFacultyCourseIds(req.user);
-      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+      query.course = { $in: courseIds };
     }
 
     const examinations = await Examination.find(query)

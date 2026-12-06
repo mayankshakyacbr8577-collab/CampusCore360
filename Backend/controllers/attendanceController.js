@@ -1,7 +1,7 @@
 const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
-const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
+const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
 
 // Build per-course attendance summary from records
 const buildCourseSummary = (attendance) => {
@@ -35,7 +35,14 @@ const buildCourseSummary = (attendance) => {
 // @access  Private
 const getAttendance = async (req, res) => {
   try {
-    const { course, date, student } = req.query;
+    let { course, date, student } = req.query;
+    course = normalizeCourseParam(course);
+
+    // Reject placeholder/invalid ObjectId filters before they reach a
+    // CastError — "All Courses"/empty means no filter.
+    if ((course && !isValidObjectId(course)) || (student && !isValidObjectId(student))) {
+      return res.status(400).json({ success: false, message: 'Invalid filter.' });
+    }
 
     let query = {};
 
@@ -54,7 +61,7 @@ const getAttendance = async (req, res) => {
     // Faculty can only see records of their assigned courses
     if (req.user.role === 'faculty') {
       const courseIds = await getFacultyCourseIds(req.user);
-      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+      query.course = { $in: courseIds };
     }
 
     const attendance = await Attendance.find(query)

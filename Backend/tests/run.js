@@ -10,6 +10,7 @@ const SUITES = [
   "lifecycle.test.js",
   "aiContext.test.js",
   "aiRateLimit.test.js",
+  "reportFilters.test.js",
   "profileSync.test.js",
   "lastAdmin.test.js",
   "recoveryCli.test.js",

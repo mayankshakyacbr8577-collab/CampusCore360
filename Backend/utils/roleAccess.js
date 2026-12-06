@@ -1,6 +1,13 @@
+const mongoose = require("mongoose");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const Course = require("../models/Course");
+
+const isValidObjectId = (v) => mongoose.Types.ObjectId.isValid(v);
+// "All Courses" (any case/whitespace) means NO course filter — normalize
+// before ObjectId validation so it is never treated as an invalid ID.
+const normalizeCourseParam = (v) =>
+  v != null && String(v).trim().toLowerCase() === "all courses" ? undefined : v;
 
 // Resolve the Student academic record linked to the logged-in user.
 // Primary: Student.userId === user._id. Fallback: matching email (legacy data).
@@ -79,4 +86,6 @@ module.exports = {
   getFacultyCourseIds,
   facultyOwnsCourse,
   linkUserByEmail,
+  isValidObjectId,
+  normalizeCourseParam,
 };

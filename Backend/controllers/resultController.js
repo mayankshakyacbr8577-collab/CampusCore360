@@ -1,6 +1,6 @@
 const Result = require('../models/Result');
 const Examination = require('../models/Examination');
-const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse } = require('../utils/roleAccess');
+const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
 
 // Helper function to calculate grade
 const calculateGrade = (percentage) => {
@@ -24,7 +24,12 @@ const calculateStatus = (percentage, passingMarks, totalMarks) => {
 // @access  Private
 const getResults = async (req, res) => {
   try {
-    const { student, course, examination } = req.query;
+    let { student, course, examination } = req.query;
+    course = normalizeCourseParam(course);
+
+    if ((student && !isValidObjectId(student)) || (course && !isValidObjectId(course)) || (examination && !isValidObjectId(examination))) {
+      return res.status(400).json({ success: false, message: 'Invalid filter.' });
+    }
 
     let query = {};
 
@@ -43,7 +48,7 @@ const getResults = async (req, res) => {
     // Faculty can only see results of their assigned courses
     if (req.user.role === 'faculty') {
       const courseIds = await getFacultyCourseIds(req.user);
-      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+      query.course = { $in: courseIds };
     }
 
     const results = await Result.find(query)

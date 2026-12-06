@@ -2,7 +2,7 @@ const Student = require('../models/Student');
 const Attendance = require('../models/Attendance');
 const Result = require('../models/Result');
 const Course = require('../models/Course');
-const { getFacultyCourseIds } = require('../utils/roleAccess');
+const { getFacultyCourseIds, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
 
 // @desc    Get student performance report
 // @route   GET /api/reports/students
@@ -88,7 +88,14 @@ const getStudentReports = async (req, res) => {
 // @access  Private
 const getAttendanceReports = async (req, res) => {
   try {
-    const { course, startDate, endDate } = req.query;
+    let { course, startDate, endDate } = req.query;
+    course = normalizeCourseParam(course);
+
+    // Reject placeholder/invalid course filters before they reach an
+    // ObjectId query — "All Courses"/empty means no filter.
+    if (course && !isValidObjectId(course)) {
+      return res.status(400).json({ success: false, message: 'Invalid course filter.' });
+    }
 
     let query = {};
 
@@ -110,7 +117,7 @@ const getAttendanceReports = async (req, res) => {
       if (course && !courseIds.includes(course.toString())) {
         return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
       }
-      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+      query.course = { $in: courseIds };
     }
 
     const attendanceRecords = await Attendance.find(query)
@@ -173,7 +180,12 @@ const getAttendanceReports = async (req, res) => {
 // @access  Private
 const getExaminationReports = async (req, res) => {
   try {
-    const { course } = req.query;
+    let { course } = req.query;
+    course = normalizeCourseParam(course);
+
+    if (course && !isValidObjectId(course)) {
+      return res.status(400).json({ success: false, message: 'Invalid course filter.' });
+    }
 
     let query = {};
 
@@ -187,7 +199,7 @@ const getExaminationReports = async (req, res) => {
       if (course && !courseIds.includes(course.toString())) {
         return res.status(403).json({ message: 'Access denied. This course is not assigned to you.' });
       }
-      query.course = { $in: courseIds.length ? courseIds : ['__none__'] };
+      query.course = { $in: courseIds };
     }
 
     const results = await Result.find(query)
