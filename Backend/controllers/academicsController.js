@@ -2,6 +2,7 @@ const Department = require('../models/Department');
 const Program = require('../models/Program');
 const Semester = require('../models/Semester');
 const AcademicSession = require('../models/AcademicSession');
+const { audit } = require('../services/activityLog');
 
 // ============ DEPARTMENTS ============
 
@@ -27,6 +28,7 @@ const getDepartments = async (req, res) => {
 const createDepartment = async (req, res) => {
   try {
     const department = await Department.create(req.body);
+    audit({ actor: req.user, action: 'department.create', entityType: 'Department', entityId: department._id, metadata: { ref: department.name || department.code || '' } });
     res.status(201).json({
       success: true,
       data: department
@@ -51,6 +53,7 @@ const updateDepartment = async (req, res) => {
     if (!department) {
       return res.status(404).json({ message: 'Department not found' });
     }
+    audit({ actor: req.user, action: 'department.update', entityType: 'Department', entityId: department._id, metadata: { ref: department.name || department.code || '' } });
     res.status(200).json({ success: true, data: department });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -67,6 +70,7 @@ const deleteDepartment = async (req, res) => {
       return res.status(404).json({ message: 'Department not found' });
     }
     await department.deleteOne();
+    audit({ actor: req.user, action: 'department.delete', entityType: 'Department', entityId: department._id, metadata: { ref: department.name || department.code || '' } });
     res.status(200).json({ success: true, message: 'Department deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -98,6 +102,7 @@ const createProgram = async (req, res) => {
   try {
     const program = await Program.create(req.body);
     const populatedProgram = await Program.findById(program._id).populate('department', 'name code');
+    audit({ actor: req.user, action: 'program.create', entityType: 'Program', entityId: program._id, metadata: { ref: program.name || program.code || '' } });
     res.status(201).json({
       success: true,
       data: populatedProgram
@@ -122,6 +127,7 @@ const updateProgram = async (req, res) => {
     if (!program) {
       return res.status(404).json({ message: 'Program not found' });
     }
+    audit({ actor: req.user, action: 'program.update', entityType: 'Program', entityId: program._id, metadata: { ref: program.name || program.code || '' } });
     res.status(200).json({ success: true, data: program });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -138,6 +144,7 @@ const deleteProgram = async (req, res) => {
       return res.status(404).json({ message: 'Program not found' });
     }
     await program.deleteOne();
+    audit({ actor: req.user, action: 'program.delete', entityType: 'Program', entityId: program._id, metadata: { ref: program.name || program.code || '' } });
     res.status(200).json({ success: true, message: 'Program deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -169,6 +176,7 @@ const createSemester = async (req, res) => {
   try {
     const semester = await Semester.create(req.body);
     const populatedSemester = await Semester.findById(semester._id).populate('program', 'name code');
+    audit({ actor: req.user, action: 'semester.create', entityType: 'Semester', entityId: semester._id, metadata: { ref: String(semester.number ?? semester.name ?? '') } });
     res.status(201).json({
       success: true,
       data: populatedSemester
@@ -190,6 +198,7 @@ const updateSemester = async (req, res) => {
     if (!semester) {
       return res.status(404).json({ message: 'Semester not found' });
     }
+    audit({ actor: req.user, action: 'semester.update', entityType: 'Semester', entityId: semester._id, metadata: { ref: String(semester.number ?? semester.name ?? '') } });
     res.status(200).json({ success: true, data: semester });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -206,6 +215,7 @@ const deleteSemester = async (req, res) => {
       return res.status(404).json({ message: 'Semester not found' });
     }
     await semester.deleteOne();
+    audit({ actor: req.user, action: 'semester.delete', entityType: 'Semester', entityId: semester._id, metadata: { ref: String(semester.number ?? semester.name ?? '') } });
     res.status(200).json({ success: true, message: 'Semester deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -236,6 +246,7 @@ const getSessions = async (req, res) => {
 const createSession = async (req, res) => {
   try {
     const session = await AcademicSession.create(req.body);
+    audit({ actor: req.user, action: 'session.create', entityType: 'AcademicSession', entityId: session._id, metadata: { ref: session.name || '' } });
     res.status(201).json({
       success: true,
       data: session
@@ -260,6 +271,7 @@ const updateSession = async (req, res) => {
     if (!session) {
       return res.status(404).json({ message: 'Session not found' });
     }
+    audit({ actor: req.user, action: 'session.update', entityType: 'AcademicSession', entityId: session._id, metadata: { ref: session.name || '' } });
     res.status(200).json({ success: true, data: session });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -276,6 +288,7 @@ const deleteSession = async (req, res) => {
       return res.status(404).json({ message: 'Session not found' });
     }
     await session.deleteOne();
+    audit({ actor: req.user, action: 'session.delete', entityType: 'AcademicSession', entityId: session._id, metadata: { ref: session.name || '' } });
     res.status(200).json({ success: true, message: 'Session deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: error.message });

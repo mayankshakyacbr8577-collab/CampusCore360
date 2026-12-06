@@ -20,6 +20,7 @@ const settingsRoutes = require("./routes/settings");
 const userRoutes = require("./routes/users");
 const aiRoutes = require("./routes/ai");
 const documentRoutes = require("./routes/documents");
+const activityRoutes = require("./routes/activities");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -89,6 +90,9 @@ app.use("/api/ai", aiRoutes);
 
 // AI Knowledge Hub document routes
 app.use("/api/documents", documentRoutes);
+
+// FR-10 audit log — admin-only
+app.use("/api/activities", activityRoutes);
 
 // ===============================
 // Protected Test Routes

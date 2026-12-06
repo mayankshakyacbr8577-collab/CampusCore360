@@ -20,6 +20,7 @@ import AIAssistant from "./pages/ai/AIAssistant";
 import KnowledgeHub from "./pages/knowledge/KnowledgeHub";
 import ForcePasswordChange from "./pages/ForcePasswordChange";
 import Users from "./pages/users/Users";
+import AuditLog from "./pages/admin/AuditLog";
 
 // Redirect logged-in users away from /login
 function LoginRoute() {
@@ -91,6 +92,7 @@ function App() {
               {/* Admin account management */}
               <Route element={<RoleRoute roles={["admin"]} />}>
                 <Route path="/users" element={<Users />} />
+                <Route path="/audit-log" element={<AuditLog />} />
               </Route>
             </Route>
           </Route>

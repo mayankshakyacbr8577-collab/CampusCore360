@@ -2,6 +2,7 @@ const Faculty = require('../models/Faculty');
 const { getLinkedFaculty } = require('../utils/roleAccess');
 const { provisionNewRecord, ProvisioningError } = require('../services/userProvisioning');
 const { syncAcademicIdentity } = require('../services/emailSync');
+const { audit } = require('../services/activityLog');
 
 const sendProvisioningError = (res, err) => {
   if (err instanceof ProvisioningError) {
@@ -111,6 +112,14 @@ const createFaculty = async (req, res) => {
 
     const result = await provisionNewRecord(Faculty, data, 'faculty', 'faculty');
 
+    audit({
+      actor: req.user,
+      action: 'faculty.create',
+      entityType: 'Faculty',
+      entityId: result.doc._id,
+      metadata: { ref: result.doc.facultyId, accountCreated: !!result.accountCreated }
+    });
+
     res.status(201).json({
       success: true,
       data: result.doc,
@@ -131,6 +140,14 @@ const updateFaculty = async (req, res) => {
     const { doc } = await syncAcademicIdentity(
       Faculty, req.params.id, 'faculty', 'faculty', req.body
     );
+
+    audit({
+      actor: req.user,
+      action: 'faculty.update',
+      entityType: 'Faculty',
+      entityId: doc._id,
+      metadata: { ref: doc.facultyId, fields: Object.keys(req.body).slice(0, 20) }
+    });
 
     res.status(200).json({
       success: true,
@@ -156,6 +173,14 @@ const deleteFaculty = async (req, res) => {
 
     faculty.status = 'Inactive';
     await faculty.save();
+
+    audit({
+      actor: req.user,
+      action: 'faculty.deactivate',
+      entityType: 'Faculty',
+      entityId: faculty._id,
+      metadata: { ref: faculty.facultyId }
+    });
 
     res.status(200).json({
       success: true,

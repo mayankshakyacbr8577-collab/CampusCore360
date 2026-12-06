@@ -2,6 +2,7 @@ const Student = require("../models/Student");
 const { getLinkedStudent } = require("../utils/roleAccess");
 const { provisionNewRecord, ProvisioningError } = require("../services/userProvisioning");
 const { syncAcademicIdentity } = require("../services/emailSync");
+const { audit } = require("../services/activityLog");
 
 const sendProvisioningError = (res, err) => {
   if (err instanceof ProvisioningError) {
@@ -121,6 +122,14 @@ const createStudent = async (req, res) => {
     // existing same-role account and never exposes credentials.
     const result = await provisionNewRecord(Student, data, "student", "student");
 
+    audit({
+      actor: req.user,
+      action: "student.create",
+      entityType: "Student",
+      entityId: result.doc._id,
+      metadata: { ref: result.doc.studentId, accountCreated: !!result.accountCreated },
+    });
+
     res.status(201).json({
       success: true,
       message: "Student created successfully",
@@ -149,6 +158,14 @@ const updateStudent = async (req, res) => {
       "student",
       req.body
     );
+
+    audit({
+      actor: req.user,
+      action: "student.update",
+      entityType: "Student",
+      entityId: doc._id,
+      metadata: { ref: doc.studentId, fields: Object.keys(req.body).slice(0, 20) },
+    });
 
     res.status(200).json({
       success: true,
@@ -179,6 +196,14 @@ const deleteStudent = async (req, res) => {
 
     student.status = "Inactive";
     await student.save();
+
+    audit({
+      actor: req.user,
+      action: "student.deactivate",
+      entityType: "Student",
+      entityId: student._id,
+      metadata: { ref: student.studentId },
+    });
 
     res.status(200).json({
       success: true,

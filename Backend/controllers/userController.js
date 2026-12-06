@@ -3,6 +3,7 @@ const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const { setUserActive, resetUserPassword } = require("../services/adminAccountOps");
 const { ProvisioningError } = require("../services/userProvisioning");
+const { audit } = require("../services/activityLog");
 
 const handleOpError = (res, err) => {
   if (err instanceof ProvisioningError) {
@@ -66,6 +67,15 @@ const setActive = async (req, res) => {
       desired: req.body.isActive,
       actorUserId: req.user._id,
     });
+    if (out.status === 200 && !out.body.noop) {
+      audit({
+        actor: req.user,
+        action: req.body.isActive ? "user.activate" : "user.deactivate",
+        entityType: "User",
+        entityId: req.params.id,
+        metadata: { desired: !!req.body.isActive },
+      });
+    }
     return res.status(out.status).json(out.body);
   } catch (err) {
     return handleOpError(res, err);
@@ -79,6 +89,16 @@ const resetPassword = async (req, res) => {
       targetUserId: req.params.id,
       actorUserId: req.user._id,
     });
+    if (out.status === 200) {
+      // NEVER log the temporary password — only the fact of the reset.
+      audit({
+        actor: req.user,
+        action: "user.reset-password",
+        entityType: "User",
+        entityId: req.params.id,
+        metadata: {},
+      });
+    }
     return res.status(out.status).json(out.body);
   } catch (err) {
     return handleOpError(res, err);

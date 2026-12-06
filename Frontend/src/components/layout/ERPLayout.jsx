@@ -51,6 +51,7 @@ function ERPLayout() {
     { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
     { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
     { name: "User Accounts", icon: "♛", path: "/users", roles: ["admin"] },
+    { name: "Audit Log", icon: "☰", path: "/audit-log", roles: ["admin"] },
     { name: "Knowledge Hub", icon: "◈", path: "/knowledge-hub" },
     { name: "Campus AI", icon: "✦", path: "/ai-assistant" },
   ].filter((item) => !item.roles || item.roles.includes(role));
@@ -68,6 +69,7 @@ function ERPLayout() {
       Examinations: "/examinations",
       Reports: "/reports",
       "User Accounts": "/users",
+      "Audit Log": "/audit-log",
     };
 
     navigate(item.path || routes[item.name]);
