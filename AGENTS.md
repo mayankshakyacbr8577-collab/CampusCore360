@@ -1,6 +1,6 @@
 # CampusCore360 – Agent Guide & Source of Truth
 
-**Last Updated:** December 4, 2026
+**Last Updated:** December 6, 2026
 **Project:** CampusCore360 – Intelligent Campus ERP (MERN major project)
 
 This file is the single source of truth for development sessions. Update it after every completed module.
@@ -49,10 +49,11 @@ Backend/
 ├── config/db.js            # mongoose connect (connectDB)
 ├── middleware/auth.js      # protect + authorize(...roles) + optionalProtect
 ├── middleware/errorHandler.js  # registered LAST in server.js
-├── models/                 # 12 Mongoose models (see §7)
-├── controllers/            # 11 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports, dashboard, settings)
-├── routes/                 # authRoutes.js, studentRoutes.js, dashboard.js, settings.js + one file per module
-├── services/ validators/  # EMPTY – reserved
+├── models/                 # 17 Mongoose models (see §7)
+├── controllers/            # 14 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports, dashboard, settings, avatar, document + helpers)
+├── routes/                 # one file per module + authRoutes, users, activities, notifications, documents, ai, testRoutes
+├── services/               # business services: notifications, academicAlerts, activityLog, adminAccountOps, aiContext, documentProcessor, documentMaintenance, emailSync, erpContextCache, userProvisioning
+├── validators/             # EMPTY – reserved
 ├── utils/roleAccess.js    # RBAC helpers: getLinkedStudent/getLinkedFaculty/getFacultyCourseIds/facultyOwnsCourse/linkUserByEmail
 ├── seed-rbac-test.js      # RBAC test seed (test users rbac.*@test.com / Test@123)
 └── .env                    # PORT, MONGO_URI, JWT_SECRET (never commit)
@@ -100,17 +101,18 @@ Frontend/src/
 
 ### Known frontend gaps (audit-verified)
 - Topbar search input is decorative (no handler/backend search endpoint).
-- Notification bell shows a static "no notifications" alert — no real notification system.
 - No reusable component library (Button/Modal/Table are duplicated per page).
 - No pagination on any list; CSV export only (no PDF); no chart library (CSS conic chart only).
-- No avatar upload UI; 2FA is a stored preference flag only.
+- 2FA is a stored preference flag only (no second-factor flow).
 - Student "Courses" page shows full catalog, not enrollment-scoped (Student.course is free-text, not a Course ref).
+
+**Implemented since the 2026-12-04 audit:** real notification system (bell, unread badge, dropdown, mark-read/all) with retention policy; avatar upload/remove UI in Settings; attendance % color coding; premium glassmorphism theme across all roles.
 
 ## 6. Current Backend Status
 
-**~90% functional — all 11 modules implemented; RBAC verified live 2026-12-04.**
+**Feature-complete for current scope — all 11 modules + notifications, audit log, avatar, alerts, rate limiting; RBAC verified live.**
 
-- `server.js` mounts ALL routes: `/api/auth`, `/api/students`, `/api/faculty`, `/api/academics`, `/api/courses`, `/api/attendance`, `/api/examinations`, `/api/results`, `/api/reports`, `/api/dashboard`, `/api/settings`, `/api/test`.
+- `server.js` mounts ALL routes: `/api/auth`, `/api/students`, `/api/faculty`, `/api/academics`, `/api/courses`, `/api/attendance`, `/api/examinations`, `/api/results`, `/api/reports`, `/api/dashboard`, `/api/settings`, `/api/users`, `/api/activities`, `/api/notifications`, `/api/documents`, `/api/ai`, `/api/test`.
 - `middleware/auth.js`: `protect` (JWT verify + user lookup + isActive), `authorize(...roles)`, `optionalProtect` all work.
 - `middleware/errorHandler.js` is registered as the last middleware in `server.js` — errors return consistent `{success:false, message}` JSON.
 - New in Settings module: `PUT /api/settings/password` (bcrypt verify), `PUT /api/settings/system` admin-only via `authorize('admin')`.
@@ -123,14 +125,14 @@ Frontend/src/
 
 ### Known backend issues
 - Inconsistent response shapes: studentController uses `{students}` / `{student}`; other controllers use `{data}` / `{count}`.
-- `services/`, `validators/` folders are empty.
+- `validators/` folder is empty — controllers do ad-hoc checks; no schema-validation middleware.
 - JWT_SECRET in `.env` is a weak placeholder — fine for dev, must change for deployment.
 - CORS allows all origins — acceptable for dev.
 - SRS "Management" role not implemented (User.role enum: admin|faculty|student only).
 - Students can `GET /api/examinations` and see ALL institution exams (read-only catalog; no per-course scoping for students).
-- No audit/activity log collection — dashboard "recent activity" is derived from `createdAt` only; updates/deletes/auth actions are NOT traced (FR-10 partial).
-- No express-validator/validation middleware — controllers do ad-hoc checks; `validators/` folder empty.
-- `services/` folder empty — business logic lives in controllers.
+- No express-validator/validation middleware — controllers do ad-hoc checks.
+
+**Implemented since the 2026-12-04 audit:** FR-10 audit log (`Activity` model + `/api/activities` admin-only + `services/activityLog.js`); notification system + retention policy (`Notification`, `services/notifications.js`); avatar upload (`controllers/avatarController.js`, `/api/settings/avatar`); academic alerts (`StudentAlert`, `services/academicAlerts.js`); login/register rate limiting; `tokenVersion` JWT revocation on password change/reset/status change.
 
 ## 6a. AI Features Status (SRS §13) — updated 2026-12-04 master audit
 
@@ -161,19 +163,26 @@ Frontend/src/
 - Verified: 401 unauth; student/faculty/admin all proxy correctly; AI-down → clean 502s; malicious body fields cannot override identity.
 - **Phase 2B service auth (verified live):** shared secret `AI_INTERNAL_SECRET` (random hex, in `Backend/.env` + `AI-Service/.env` only — never frontend). Node sends `X-AI-Internal-Key` header on `/chat`; Python `verify_internal_key` dependency rejects missing/wrong secret with **401** (constant-time `hmac.compare_digest`, fail-closed if unconfigured). `/health` stays open for monitoring (no secrets exposed). Direct Python `/chat` without secret → 401 verified; via Node → reaches handler. `ChatRequest.history` capped at 20 messages; message ≤2000 chars.
 
-### AI-Service/ (new — Python FastAPI skeleton, NOT yet runnable end-to-end)
+### AI-Service/ — implemented Python FastAPI service (live-verified end-to-end)
 ```
 AI-Service/
 ├── app/
-│   ├── main.py               # FastAPI app, CORS, /health, mounts chat router
-│   ├── routes/chat.py        # POST /api/ai/chat → 501 stub (Phase 2)
-│   ├── services/gemini_service.py  # Gemini client wrapper (stub)
-│   ├── rag/retriever.py      # FAISS/document RAG retriever (stub)
+│   ├── main.py               # FastAPI app, CORS, /health, mounts chat + documents routers
+│   ├── routes/chat.py        # POST /api/ai/chat — assistant (role-scoped ERP context) + knowledge (RAG) modes
+│   ├── routes/documents.py   # POST /api/ai/documents/process — shared-secret PDF processing pipeline
+│   ├── services/gemini_service.py  # Gemini client — chat generation + gemini-embedding-001 embeddings
+│   ├── rag/extractor.py      # pypdf page-level text extraction (page numbers preserved)
+│   ├── rag/chunker.py        # text chunking for embedding
+│   ├── rag/embedder.py       # Gemini embedding client
+│   ├── rag/store.py          # per-document JSON store under data/uploads/docs/{id}/
+│   ├── rag/retriever.py      # NumPy cosine-similarity retrieval over stored embeddings
 │   ├── models/schemas.py     # ChatRequest/ChatResponse/UserContext (role-scoped)
 │   └── utils/config.py       # env settings (GEMINI_API_KEY server-side only)
-├── requirements.txt          # fastapi/uvicorn/pydantic/dotenv (+ Phase-2 deps commented)
-├── .env.example              # GEMINI_API_KEY placeholder — real .env gitignored
-└── .gitignore
+│   └── utils/internal_auth.py # X-AI-Internal-Key shared-secret verification (fail-closed)
+├── tests/                    # pytest suite for extraction/retrieval/auth
+├── data/uploads/docs/        # extracted pages + embeddings (gitignored)
+├── requirements.txt / requirements-dev.txt
+└── .env / .gitignore         # GEMINI_API_KEY + secrets server-side only, never committed
 ```
 Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service receives a backend-resolved `UserContext` (role, student_id, allowed_course_ids) — never raw client role claims; Gemini key stays in AI-Service/.env only.
 
@@ -399,12 +408,11 @@ Models (all in `Backend/models/`):
 ## 12. Pending Features
 
 - Normalize response shapes to `{success, count?, data}`
-- Avatar upload endpoint + UI (profile avatar currently letter-only)
 - Real two-factor authentication (currently a stored preference flag only)
 - "Management" role from SRS (dashboards/reports view-only) — not in User.role enum yet
 - Faculty↔Student enrollment model (currently Student.course is a free-text string, not a Course ref)
-- Remaining AI features: AI insights (§13.4 — pending per SRS), durable chat history, audit log (FR-10), notifications, PDF export; resume analyzer (§13.3) DEFERRED to future scope
-- Deployment, strong JWT_SECRET, CORS restriction, input validation layer, automated tests
+- Remaining AI features: AI insights (§13.4 — pending per SRS); durable server-side chat history (current history is client-sent and sanitized to max 20 messages — no server-side conversation persistence yet); resume analyzer (§13.3) DEFERRED to future scope
+- PDF report export (CSV export exists), email notifications, pagination, deployment, strong JWT_SECRET, CORS restriction, input validation layer
 
 ## 13. Known Issues
 
@@ -413,7 +421,7 @@ Models (all in `Backend/models/`):
 3. `faculty.js` route may still have a stray `console.log` (unverified).
 4. JWT_SECRET in `.env` is a weak placeholder — must change for deployment; CORS allows all origins.
 5. 2FA toggle in Settings stores a preference only — no actual second-factor flow.
-6. Password change does not invalidate existing JWTs (stateless tokens, 1d expiry).
+6. ~~Password change does not invalidate existing JWTs~~ ✅ FIXED — `tokenVersion` is bumped on password change/reset/status change and verified in `protect`.
 
 ## 14. Development Roadmap
 

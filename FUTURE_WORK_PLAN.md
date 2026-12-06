@@ -1,33 +1,45 @@
 # CampusCore360 - Future Work Plan & Development Roadmap
 
-**Last Updated:** December 4, 2026 (audit-verified)  
-**Current Phase:** Post-core-ERP hardening → AI features → deployment
+**Last Updated:** December 6, 2026 (verified against repository + live API + test suite)
+**Current Phase:** Post-feature completion → deployment & optional enhancements
 
-> ⚠️ **AUDIT NOTE (2026-12-04):** Everything below the "CURRENT PROJECT STATE" section is the ORIGINAL October 2026 plan and is OBSOLETE — it predates the backend, API integration, RBAC and all modules 3–11. Verified current status: frontend ~90%, backend ~90%, DB ~95%, Auth/RBAC ~95%, AI 0%, Testing ~30%, Deployment ~5%, overall SRS compliance ~70%. See `AGENTS.md` §14a for the authoritative audit matrix and §16 for the recommended next-task priority order.
+> ⚠️ **AUDIT NOTE (2026-12-06):** The "CURRENT PROJECT STATE" section below is the authoritative status. Everything after it is the ORIGINAL October 2026 plan, retained for history only — it predates the backend, API integration, RBAC, AI services and all modules 3–11. Do not treat any progress figures in the historical section as current.
 
 ---
 
-## 📊 CURRENT PROJECT STATE (VERIFIED 2026-12-04)
+## 📊 CURRENT PROJECT STATE (VERIFIED 2026-12-06)
 
 ### ✅ COMPLETED
-- Full MERN stack: React/Vite frontend + Express/MongoDB backend, all API-wired
-- All 11 ERP modules + student portal + role-based access (admin/faculty/student)
-- JWT auth, bcrypt, RBAC route guards + controller-level data scoping (verified live)
-- Enterprise UI redesign (navy/royal theme, collapsible sidebar, profile dropdown)
+- Full MERN + AI stack, all API-wired: React/Vite frontend → Express 5 backend → MongoDB (Mongoose 9) → Python FastAPI AI service → Gemini API.
+- All 11 ERP modules + student portal + role-based access (admin/faculty/student), verified live with 403/200 checks.
+- JWT auth (bcrypt, tokenVersion revocation, forced password change), login/register **rate limiting**, logout.
+- **FR-10 audit log** — `Activity` collection + admin-only paginated `/api/activities`.
+- **In-app notifications** — bell dropdown, unread badge, mark-read/read-all, **retention policy** (all unread kept; latest 10 read; read >30 days purged).
+- **Avatar upload/remove** — magic-byte verified, UUID storage, `/api/settings/avatar`.
+- **Academic alerts** — low-attendance and low-marks `StudentAlert` state with spam-safe evaluation.
+- **Attendance % color coding** — shared `attPctClass` thresholds across staff + student views.
+- **Campus AI Assistant** — role-scoped live ERP context (no RAG in assistant mode), Cami mascot, floating widget + full page.
+- **Knowledge Hub / Document RAG** — secure PDF upload (magic-byte, 10MB, UUID), pypdf extraction, Gemini embeddings, NumPy cosine retrieval, permission-scoped visibility, page citations.
+- **Premium glassmorphism UI** — consistent design system across all three roles (commit `2b47369`).
+- **Automated backend test suite** — `node tests/run.js`, 15/15 suites passing.
 
-### ❌ REMAINING (priority order — see AGENTS.md §16)
-1. Security hardening (JWT secret, CORS, helmet, rate limit)
-2. Audit log / activity tracking (FR-10)
-3. Response-shape normalization + validation layer
-4. Deployment (Atlas, env, HTTPS, hosting)
-5. ERP polish (avatar upload, 2FA, pagination, PDF export, notifications, search)
-6. AI features (SRS Phase 9–10): assistant, RAG, resume analyzer, insights — NOT STARTED
-7. Optional: Management role, student-course enrollment model
+### ⏸️ DEFERRED (explicitly future scope — SRS §13.3–13.4)
+- AI Resume Analyzer.
+- AI Insights / natural-language trend explanations.
 
-### 📊 PROGRESS TRACKING (VERIFIED)
-- Frontend: ~90% | Backend: ~90% | Database: ~95% | Auth/RBAC: ~95%
-- AI: 0% | Testing: ~30% (manual only, no automation) | Deployment: ~5%
-- **Overall SRS compliance: ~70%**
+### 🔜 OPTIONAL / FUTURE (not scheduled)
+- Deployment: MongoDB Atlas, production env vars, HTTPS, hosting, restricted CORS.
+- Management role (SRS §4) — descoped; `User.role` enum is admin/faculty/student.
+- Student–course enrollment model (`Student.course` is currently free text, not a `Course` ref).
+- Email notifications, PDF export (CSV exists), advanced analytics/charts, institution-wide search, Docker/CI/CD.
+- Response-shape normalization, `validators/` schema layer, topbar global search, pagination, 2FA enforcement.
+
+### 📊 PROGRESS TRACKING (VERIFIED 2026-12-06)
+- Core ERP (frontend, backend, DB, auth/RBAC, all modules): **feature-complete**.
+- AI features: assistant + RAG **complete**; resume analyzer + insights **deferred**.
+- Testing: backend automated suite green; frontend build verified; manual UI regression recommended per release.
+- Deployment: **not started** (~5%).
+- **Overall SRS compliance: ~85%** — remainder is deferred AI scope + deployment + optional enhancements.
 
 ---
 
