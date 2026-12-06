@@ -10,7 +10,10 @@ const {
   buildFacultyErpContext,
   buildAdminErpContext,
   detectIntents,
+  resolveContextSignature,
 } = require("../services/aiContext");
+const { checkAiRateLimit } = require("../middleware/aiRateLimit");
+const { erpContextCache } = require("../services/erpContextCache");
 const Document = require("../models/Document");
 const { visibilityQuery } = require("../controllers/documentController");
 
@@ -103,13 +106,25 @@ router.post("/chat", async (req, res) => {
       return res.status(400).json({ success: false, message: "Message is too long." });
     }
 
-    const userContext = await buildUserContext(req.user);
-
-    // Phase 5: answer mode — "assistant" (general + ERP, NO document RAG)
-    // or "knowledge" (document-grounded Q&A). Client hint only — document
-    // permissions are always derived server-side; an invalid/missing mode
-    // safely defaults to "assistant" (no retrieval).
+    // Answer mode — resolved BEFORE rate limiting so assistant/knowledge
+    // get independent quotas. Client hint only; anything else -> assistant.
     const mode = req.body?.mode === "knowledge" ? "knowledge" : "assistant";
+
+    // Phase 3D M3: per-user rate limit — runs BEFORE buildUserContext,
+    // document allowlist, ERP context builders and the Gemini proxy, so a
+    // rejected request costs zero DB/Gemini work. Keyed on verified
+    // req.user._id; fails closed if identity is missing.
+    const rl = checkAiRateLimit(req.user?._id?.toString(), mode);
+    if (!rl.allowed) {
+      res.set("Retry-After", String(rl.retryAfterSec || 60));
+      return res.status(429).json({
+        success: false,
+        message: "Too many AI requests. Please wait a moment and try again.",
+        retryAfter: rl.retryAfterSec || 60,
+      });
+    }
+
+    const userContext = await buildUserContext(req.user);
 
     // Phase 4B2/5: document-RAG allowlist — MongoDB-authoritative. Only
     // "ready" documents the requester may view are retrievable, and only
@@ -152,11 +167,30 @@ router.post("/chat", async (req, res) => {
       };
       const contextBuilder = contextBuilders[userContext.role] || null;
       if (contextBuilder) {
-        try {
-          erpContext = await contextBuilder(req.user, message.trim());
-        } catch (contextError) {
-          console.error("AI context build failed:", contextError.message);
-          erpContext = null;
+        // Phase 3D M3: cache the serialized ERP context. The key is an
+        // authoritative scope fingerprint (user id + role + intents +
+        // faculty course IDs / student record version / admin flags),
+        // resolved fresh on EVERY request — a scope change produces a
+        // different key, so stale scoped data can never be served.
+        // null signature (resolution failure) -> bypass cache entirely.
+        const signature = await resolveContextSignature(
+          req.user,
+          message.trim()
+        );
+        if (signature) {
+          const cached = erpContextCache.get(signature);
+          if (cached !== undefined) erpContext = cached;
+        }
+        if (erpContext === null) {
+          try {
+            erpContext = await contextBuilder(req.user, message.trim());
+            if (signature && typeof erpContext === "string") {
+              erpContextCache.set(signature, erpContext);
+            }
+          } catch (contextError) {
+            console.error("AI context build failed:", contextError.message);
+            erpContext = null;
+          }
         }
       }
     }

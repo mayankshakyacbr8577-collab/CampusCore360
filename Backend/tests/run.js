@@ -8,6 +8,8 @@ const SUITES = [
   "txDetection.test.js",
   "authFlow.test.js",
   "lifecycle.test.js",
+  "aiContext.test.js",
+  "aiRateLimit.test.js",
   "profileSync.test.js",
   "lastAdmin.test.js",
   "recoveryCli.test.js",

@@ -26,6 +26,11 @@ const {
 // Hard cap on serialized context sent to the AI service (~2k tokens).
 const MAX_CONTEXT_CHARS = 8000;
 
+// Explicit results ask — hoisted to module scope so resolveContextSignature
+// can mirror the admin builder's needResults decision exactly.
+const EXPLICIT_RESULTS_ASK =
+  /\b(marks?|grades?|scores?|sgpa|cgpa|transcript|results?|percentages?)\b/i;
+
 const INTENT_PATTERNS = [
   {
     intent: "attendance",
@@ -42,6 +47,31 @@ const INTENT_PATTERNS = [
   {
     intent: "courses",
     pattern: /\b(courses?|subjects?|teaching|assigned|syllabus|classes i (teach|handle)|my students?)\b/i,
+  },
+  {
+    // Student enrollment/course-list questions ("what am I studying",
+    // "my registered courses"). Distinct from faculty "courses" intent.
+    intent: "enrollment",
+    pattern:
+      /\b(enroll\w*|enrolled|my courses?|what (am i|courses am i) studying|registered (courses?|subjects?)|course list|my subjects?|subjects? i (take|study))\b/i,
+  },
+  {
+    // Student profile/academic-details questions.
+    intent: "profile",
+    pattern:
+      /\b(my profile|my details|my information|my info|who am i|my academic (record|details)|my registration|my student id|my enrol+ment)\b/i,
+  },
+  {
+    // Faculty student-attention alerts (low attendance, at-risk students).
+    intent: "student_alerts",
+    pattern:
+      /\b(low attendance|weak students?|struggling students?|at-?risk|defaulters?|poor attendance|students? (below|under|with) \d+\s?%|improv\w* (students?|performance)|remedial|need(s)? (attention|help|improvement))\b/i,
+  },
+  {
+    // Admin course-level failure/performance aggregates.
+    intent: "course_performance",
+    pattern:
+      /\b(course[- ]?wise|per[- ]course|subject[- ]wise|failure rate|fail rate|pass rate by|hardest (course|subject)|which (course|subject) (has|have) (the )?(most|highest|lowest)|department performance|academic performance|course performance)\b/i,
   },
   {
     intent: "overview",
@@ -224,6 +254,44 @@ const buildExamsSlice = async (courseIds) => {
   };
 };
 
+// Courses the student is enrolled in — derived ONLY from their own
+// attendance/result records (Student.course is a free-text program name,
+// not a course ref). Bounded, no PII.
+const buildStudentCoursesSlice = async (studentId) => {
+  const [attCourses, resCourses] = await Promise.all([
+    Attendance.distinct("course", { student: studentId }),
+    Result.distinct("course", { student: studentId }),
+  ]);
+  const ids = [...new Set([...attCourses, ...resCourses].map(String))];
+  if (!ids.length) {
+    return {
+      enrolled: [],
+      note: "No course enrollments found in attendance or result records.",
+    };
+  }
+  const courses = await Course.find({
+    _id: { $in: ids.map((id) => new mongoose.Types.ObjectId(id)) },
+  })
+    .select("courseCode name department credits semester")
+    .sort({ courseCode: 1 })
+    .limit(20)
+    .lean();
+  return {
+    enrolled: courses.map((c) => ({
+      code: c.courseCode,
+      name: c.name,
+      department: c.department,
+      credits: c.credits,
+      semester: c.semester,
+    })),
+    // Honest limitation: CampusCore360 has no authoritative
+    // Student-Course enrollment relationship — this list is derived only
+    // from attendance/result records, so courses with no records yet
+    // (new semester, recently added) will not appear.
+    note: "Enrollment is derived from attendance and result records only because CampusCore360 has no authoritative Student-Course enrollment relationship; courses without records may not appear.",
+  };
+};
+
 // Enforce the serialized size cap by dropping lower-priority detail in stages.
 const enforceSizeCap = (ctx) => {
   let json = JSON.stringify(ctx);
@@ -239,6 +307,13 @@ const enforceSizeCap = (ctx) => {
   // Stage 2: collapse results list to summary only
   if (ctx.results?.results) {
     ctx.results.results = ctx.results.results.slice(0, 10);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
+  // Stage 2b: shrink enrollment list
+  if (ctx.enrollment?.enrolled?.length > 10) {
+    ctx.enrollment.enrolled = ctx.enrollment.enrolled.slice(0, 10);
     json = JSON.stringify(ctx);
     if (json.length <= MAX_CONTEXT_CHARS) return json;
   }
@@ -281,9 +356,14 @@ const buildStudentErpContext = async (user, message) => {
 
   const needAttendance = intents.includes("attendance");
   const needResults = intents.includes("results");
-  // Exams slice for exams/general — and for any other intent (e.g. "courses"),
-  // matching the previous "general" fallback behaviour.
-  const needExams = intents.some((i) => i !== "attendance" && i !== "results");
+  // Enrollment/profile questions get the course-enrollment slice —
+  // "my academic details" implies "what am I enrolled in" too.
+  const needEnrollment =
+    intents.includes("enrollment") || intents.includes("profile");
+  // Exams slice for exams/general questions only. "courses" is deliberately
+  // excluded — course questions are handled by the enrollment slice (M2);
+  // overview/departments are admin-oriented and skipped for students too.
+  const needExams = intents.some((i) => ["exams", "general"].includes(i));
 
   // Track course IDs inferred from results for exam scoping.
   let resultCourseIds = [];
@@ -301,6 +381,10 @@ const buildStudentErpContext = async (user, message) => {
     resultCourseIds = res.courseIds || [];
     delete res.courseIds; // internal only — not sent to the model
     ctx.results = res;
+  }
+
+  if (needEnrollment) {
+    ctx.enrollment = await buildStudentCoursesSlice(student._id);
   }
 
   if (needExams) {
@@ -600,6 +684,12 @@ const wantsStudentInsights = (message) =>
     message || ""
   );
 
+// Faculty student-attention alerts: explicit "student_alerts" intent OR the
+// legacy keyword fallback. Both still require the attendance slice, and the
+// low-attendance list is ALWAYS restricted to assigned courses.
+const wantsAttendanceAlerts = (message, intents) =>
+  intents.includes("student_alerts") || wantsStudentInsights(message);
+
 // Build the ERP context for a faculty user.
 const buildFacultyErpContext = async (user, message) => {
   const intents = detectIntents(message || "");
@@ -644,7 +734,8 @@ const buildFacultyErpContext = async (user, message) => {
     return enforceFacultySizeCap(ctx);
   }
 
-  const needAttendance = intents.includes("attendance") || wantsStudentInsights(msg);
+  const needAttendance =
+    intents.includes("attendance") || wantsAttendanceAlerts(msg, intents);
   const needResults = intents.includes("results");
   const needExams =
     intents.includes("exams") ||
@@ -654,7 +745,7 @@ const buildFacultyErpContext = async (user, message) => {
   if (needAttendance) {
     const att = await buildFacultyAttendanceSlice(courseIds);
     delete att.courseIds;
-    if (wantsStudentInsights(msg)) {
+    if (wantsAttendanceAlerts(msg, intents)) {
       att.lowAttendanceStudents = await buildLowAttendanceSlice(courseIds);
     }
     ctx.attendance = att;
@@ -961,6 +1052,64 @@ const buildAdminDepartmentsSlice = async () => {
   };
 };
 
+// Course-level performance aggregates — per-course pass rate, failure
+// count, average percentage. AGGREGATES ONLY: no student names, IDs,
+// or individual marks are ever included.
+const buildAdminCoursePerformanceSlice = async () => {
+  const perCourse = await Result.aggregate([
+    {
+      $group: {
+        _id: "$course",
+        total: { $sum: 1 },
+        passed: { $sum: { $cond: [{ $eq: ["$status", "Pass"] }, 1, 0] } },
+        avgPct: { $avg: "$percentage" },
+        students: { $addToSet: "$student" },
+      },
+    },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "_id",
+        foreignField: "_id",
+        as: "course",
+      },
+    },
+    { $unwind: { path: "$course", preserveNullAndEmptyArrays: true } },
+    {
+      $project: {
+        _id: 0,
+        course: "$course.courseCode",
+        courseName: "$course.name",
+        department: "$course.department",
+        studentsWithResults: { $size: "$students" },
+        totalResults: "$total",
+        passed: 1,
+        failed: { $subtract: ["$total", "$passed"] },
+        passRate: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: ["$passed", "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+        failureRate: {
+          $cond: [
+            { $gt: ["$total", 0] },
+            { $round: [{ $multiply: [{ $divide: [{ $subtract: ["$total", "$passed"] }, "$total"] }, 100] }, 1] },
+            0,
+          ],
+        },
+        averagePercentage: { $round: ["$avgPct", 1] },
+      },
+    },
+    // Worst-performing courses first — most useful for admin questions.
+    { $sort: { passRate: 1 } },
+    { $limit: 20 },
+  ]);
+
+  return { perCourse };
+};
+
 // Active course catalog — bounded list (institutional data, admin-only).
 const buildAdminCoursesSlice = async () => {
   const courses = await Course.find({ status: "Active" })
@@ -1016,6 +1165,13 @@ const enforceAdminSizeCap = (ctx) => {
     if (json.length <= MAX_CONTEXT_CHARS) return json;
   }
 
+  // Stage 4b: shrink course-performance list
+  if (ctx.coursePerformance?.perCourse?.length > 10) {
+    ctx.coursePerformance.perCourse = ctx.coursePerformance.perCourse.slice(0, 10);
+    json = JSON.stringify(ctx);
+    if (json.length <= MAX_CONTEXT_CHARS) return json;
+  }
+
   // Stage 5: minimal fallback — overview only
   return JSON.stringify({
     role: ctx.role,
@@ -1038,7 +1194,15 @@ const buildAdminErpContext = async (user, message) => {
   ctx.overview = await buildAdminOverviewSlice();
 
   const needAttendance = intents.includes("attendance");
-  const needResults = intents.includes("results");
+  // Avoid redundant queries: "failure rate"/"academic performance" phrasing
+  // trips the generic "results" intent, but a course-performance-only
+  // question should not also fetch the per-exam results slice. An explicit
+  // results ask (marks/grades/scores/transcript/"results"/percentage)
+  // alongside course_performance still gets both slices.
+  const msg = message || "";
+  const needResults =
+    intents.includes("results") &&
+    (!intents.includes("course_performance") || EXPLICIT_RESULTS_ASK.test(msg));
   const needExams =
     intents.includes("exams") ||
     intents.includes("general") ||
@@ -1046,6 +1210,7 @@ const buildAdminErpContext = async (user, message) => {
     intents.includes("overview");
   const needDepartments = intents.includes("departments");
   const needCourses = intents.includes("courses");
+  const needCoursePerf = intents.includes("course_performance");
 
   if (needAttendance) {
     ctx.attendance = await buildAdminAttendanceSlice();
@@ -1067,8 +1232,63 @@ const buildAdminErpContext = async (user, message) => {
   if (needCourses) {
     ctx.courses = await buildAdminCoursesSlice();
   }
+  if (needCoursePerf) {
+    ctx.coursePerformance = await buildAdminCoursePerformanceSlice();
+  }
 
   return enforceAdminSizeCap(ctx);
+};
+
+// Authoritative cache-scope fingerprint (Phase 3D M3). Resolves the SAME
+// identity/scope the context builders use, BEFORE any cache lookup:
+//   student -> linked academic record identity (re-linking changes key)
+//   faculty -> linked faculty record + CURRENT assigned course IDs
+//              (reassignment immediately invalidates old scoped entries)
+//   admin   -> aggregate marker (admin context is aggregates-only)
+// Message-dependent builder flags (faculty alerts, admin explicit-results)
+// are included so identical intents with different slice selection never
+// share an entry. Returns null on resolution failure -> caller MUST bypass
+// the cache and build fresh context.
+const resolveContextSignature = async (user, message) => {
+  try {
+    const intents = detectIntents(message || "");
+    const intentPart = [...new Set(intents)].sort().join(",");
+    const parts = [user.role, intentPart];
+
+    if (user.role === "student") {
+      const student = await getLinkedStudent(user);
+      // Record identity + updatedAt as the account/record version: any
+      // academic-record edit bumps updatedAt and immediately changes the
+      // fingerprint (stronger than TTL alone).
+      parts.push(
+        student
+          ? `stu:${student._id}:${student.updatedAt ? student.updatedAt.getTime() : 0}`
+          : "stu:unlinked"
+      );
+    } else if (user.role === "faculty") {
+      const faculty = await getLinkedFaculty(user);
+      if (!faculty) {
+        parts.push("fac:nolink");
+      } else {
+        const courseIds = (
+          await Course.find({ faculty: faculty._id }).select("_id").lean()
+        )
+          .map((c) => c._id.toString())
+          .sort();
+        parts.push(`fac:${faculty._id}`, `courses:${courseIds.join(",")}`);
+      }
+      parts.push(wantsAttendanceAlerts(message, intents) ? "alerts" : "-");
+    } else if (user.role === "admin") {
+      parts.push("agg");
+      parts.push(EXPLICIT_RESULTS_ASK.test(message || "") ? "xres" : "-");
+    } else {
+      return null; // unknown role — never cache
+    }
+
+    return `${user._id}|${parts.join("|")}`;
+  } catch (e) {
+    return null;
+  }
 };
 
 module.exports = {
@@ -1076,5 +1296,6 @@ module.exports = {
   buildStudentErpContext,
   buildFacultyErpContext,
   buildAdminErpContext,
+  resolveContextSignature,
   MAX_CONTEXT_CHARS,
 };
