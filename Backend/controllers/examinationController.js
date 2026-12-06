@@ -1,5 +1,6 @@
 const Examination = require('../models/Examination');
 const { getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
+const { notifyExamScheduled } = require('../services/notifications');
 
 // @desc    Get all examinations
 // @route   GET /api/examinations
@@ -86,6 +87,14 @@ const createExamination = async (req, res) => {
     const examination = await Examination.create(req.body);
     const populatedExamination = await Examination.findById(examination._id)
       .populate('course', 'courseCode name department');
+
+    // Notify assigned faculty + students with records in this course
+    // (fire-and-forget; recipients resolved from DB relationships only).
+    notifyExamScheduled({
+      courseId: req.body.course,
+      examName: examination.name || '',
+      examDate: examination.date ? new Date(examination.date).toDateString() : '',
+    });
 
     res.status(201).json({
       success: true,

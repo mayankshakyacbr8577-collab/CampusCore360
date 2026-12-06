@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
   getProfile,
@@ -7,6 +7,8 @@ import {
   changePassword,
   getSystemSettings,
   updateSystemSettings,
+  uploadAvatar,
+  deleteAvatar,
 } from "../../services/settingsService";
 import "./settings.css";
 
@@ -43,6 +45,8 @@ function Settings() {
   const [systemLoaded, setSystemLoaded] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [saving, setSaving] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const avatarInputRef = useRef(null);
 
   // Profile Settings State
   const [profileForm, setProfileForm] = useState({
@@ -187,8 +191,59 @@ function Settings() {
     }
   };
 
-  const avatarLetter =
-    profile?.avatar || (profileForm.name ? profileForm.name.charAt(0).toUpperCase() : "?");
+  const avatarLetter = profileForm.avatar
+    ? null
+    : profileForm.name
+      ? profileForm.name.charAt(0).toUpperCase()
+      : "?";
+
+  const handleAvatarFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showMessage("error", "Avatar must be 2 MB or smaller.");
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const res = await uploadAvatar(file);
+      setProfileForm((f) => ({ ...f, avatar: res.avatar || "" }));
+      setProfile((p) => ({ ...p, avatar: res.avatar || "" }));
+      updateUser?.({ ...user, avatar: res.avatar || "" });
+      showMessage("success", "Avatar updated.");
+    } catch (err) {
+      const status = err.response?.status;
+      const msg =
+        status === 401
+          ? "Session expired — please log in again."
+          : status === 413
+            ? "File exceeds the 2 MB limit."
+            : status === 400
+              ? err.response?.data?.message || "Unsupported image format."
+              : status
+                ? "Upload failed due to a server error."
+                : "Cannot reach the server — check your connection.";
+      showMessage("error", msg);
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarBusy(true);
+    try {
+      await deleteAvatar();
+      setProfileForm((f) => ({ ...f, avatar: "" }));
+      setProfile((p) => ({ ...p, avatar: "" }));
+      updateUser?.({ ...user, avatar: "" });
+      showMessage("success", "Avatar removed.");
+    } catch (err) {
+      showMessage("error", err.response?.data?.message || "Failed to remove avatar.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -259,11 +314,44 @@ function Settings() {
 
             <div className="settings-avatar-section">
               <div className="settings-avatar-large">
-                {avatarLetter}
+                {profileForm.avatar ? (
+                  <img
+                    src={`http://localhost:5000${profileForm.avatar}`}
+                    alt="Avatar"
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
+                  />
+                ) : (
+                  avatarLetter
+                )}
               </div>
-              <button className="avatar-change-btn" disabled title="Avatar upload coming soon">
-                Change Avatar
-              </button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  className="avatar-change-btn"
+                  disabled={avatarBusy}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {avatarBusy ? "Uploading…" : profileForm.avatar ? "Change Avatar" : "Upload Avatar"}
+                </button>
+                {profileForm.avatar && (
+                  <button
+                    className="avatar-change-btn"
+                    disabled={avatarBusy}
+                    onClick={handleAvatarRemove}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                style={{ display: "none" }}
+                onChange={handleAvatarFile}
+              />
+              <p style={{ fontSize: 12, color: "#94a3b8", margin: "6px 0 0" }}>
+                JPEG, PNG or WebP — max 2 MB.
+              </p>
             </div>
 
             <div className="settings-form-grid">

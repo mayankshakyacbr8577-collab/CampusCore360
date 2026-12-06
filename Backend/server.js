@@ -21,6 +21,7 @@ const userRoutes = require("./routes/users");
 const aiRoutes = require("./routes/ai");
 const documentRoutes = require("./routes/documents");
 const activityRoutes = require("./routes/activities");
+const notificationRoutes = require("./routes/notifications");
 const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
@@ -93,6 +94,13 @@ app.use("/api/documents", documentRoutes);
 
 // FR-10 audit log — admin-only
 app.use("/api/activities", activityRoutes);
+
+// In-app notifications — own data only
+app.use("/api/notifications", notificationRoutes);
+
+// Profile avatars — UUID filenames, unguessable but public-by-design
+// (avatar photos are not sensitive; path traversal impossible via static).
+app.use("/uploads/avatars", express.static(require("path").join(__dirname, "uploads", "avatars")));
 
 // ===============================
 // Protected Test Routes

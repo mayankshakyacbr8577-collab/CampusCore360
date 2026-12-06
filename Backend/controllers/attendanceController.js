@@ -2,6 +2,7 @@ const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
 const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
+const { evaluateAttendanceForStudents } = require('../services/academicAlerts');
 
 // Build per-course attendance summary from records
 const buildCourseSummary = (attendance) => {
@@ -216,6 +217,15 @@ const markAttendance = async (req, res) => {
       }
     }
 
+    // Low-attendance evaluation for every student marked in this batch.
+    // Single grouped aggregation; alert state prevents spam. Never throws.
+    const courseDoc = await Course.findById(course).select('courseCode').lean();
+    await evaluateAttendanceForStudents({
+      courseId: course,
+      studentIds: attendanceData.map((i) => i.student || i.studentId),
+      courseCode: courseDoc?.courseCode || '',
+    });
+
     res.status(201).json({
       success: true,
       data: results
@@ -248,6 +258,15 @@ const updateAttendance = async (req, res) => {
       return res.status(404).json({ message: 'Attendance record not found' });
     }
 
+    // Re-evaluate the affected student's course attendance (corrections
+    // can push them above or below the threshold).
+    const updCourse = await Course.findById(attendance.course).select('courseCode').lean();
+    await evaluateAttendanceForStudents({
+      courseId: attendance.course,
+      studentIds: [attendance.student],
+      courseCode: updCourse?.courseCode || '',
+    });
+
     res.status(200).json({
       success: true,
       data: attendance
@@ -273,6 +292,13 @@ const deleteAttendance = async (req, res) => {
     }
 
     await attendance.deleteOne();
+
+    const delCourse = await Course.findById(attendance.course).select('courseCode').lean();
+    await evaluateAttendanceForStudents({
+      courseId: attendance.course,
+      studentIds: [attendance.student],
+      courseCode: delCourse?.courseCode || '',
+    });
 
     res.status(200).json({
       success: true,

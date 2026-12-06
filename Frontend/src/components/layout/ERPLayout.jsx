@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Outlet, Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import {
+  getNotifications,
+  getUnreadCount,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "../../services/notificationService";
 import CampusAIWidget from "../ai/CampusAIWidget";
 import CamiIcon from "../mascot/CamiIcon";
 import "../../App.css";
@@ -14,6 +20,68 @@ function ERPLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileRef = useRef(null);
+
+  // Notifications
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const notifRef = useRef(null);
+
+  const refreshUnread = async () => {
+    try {
+      const res = await getUnreadCount();
+      setUnread(res.unread || 0);
+    } catch { /* bell stays quiet on failure */ }
+  };
+
+  const openNotifications = async () => {
+    setNotifOpen((v) => !v);
+    if (!notifOpen) {
+      setNotifLoading(true);
+      try {
+        const res = await getNotifications();
+        setNotifications(res.data || []);
+      } catch { setNotifications([]); }
+      finally { setNotifLoading(false); }
+      refreshUnread();
+    }
+  };
+
+  const handleMarkRead = async (id) => {
+    try {
+      await markNotificationRead(id);
+      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)));
+      setUnread((u) => Math.max(0, u - 1));
+    } catch { /* ignore */ }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setUnread(0);
+    } catch { /* ignore */ }
+  };
+
+  // Initial unread count + 60s poll; refresh on dropdown interactions too.
+  useEffect(() => {
+    refreshUnread();
+    const t = setInterval(refreshUnread, 60000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Close notification dropdown on outside click
+  useEffect(() => {
+    const handleClick = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
 
   // Close profile dropdown on outside click
   useEffect(() => {
@@ -190,18 +258,64 @@ function ERPLayout() {
           </div>
 
           <div className="erp-topbar-right">
-            <button
-              className="erp-icon-btn"
-              title="Notifications"
-              onClick={() => alert("No new notifications.")}
-            >
-              🔔
-              <span className="notification-dot"></span>
-            </button>
+            <div className="erp-notif" ref={notifRef}>
+              <button
+                className="erp-icon-btn"
+                title="Notifications"
+                onClick={openNotifications}
+              >
+                🔔
+                {unread > 0 && <span className="notification-dot notification-count">{unread > 9 ? "9+" : unread}</span>}
+              </button>
+              {notifOpen && (
+                <div className="notif-dropdown">
+                  <div className="notif-header">
+                    <strong>Notifications</strong>
+                    {unread > 0 && (
+                      <button className="notif-markall" onClick={handleMarkAllRead}>
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notifLoading ? (
+                    <div className="notif-empty">Loading…</div>
+                  ) : notifications.length === 0 ? (
+                    <div className="notif-empty">No notifications yet.</div>
+                  ) : (
+                    <ul className="notif-list">
+                      {notifications.slice(0, 8).map((n) => (
+                        <li
+                          key={n._id}
+                          className={n.read ? "notif-item read" : "notif-item"}
+                          onClick={() => !n.read && handleMarkRead(n._id)}
+                        >
+                          <div className="notif-item-title">
+                            {!n.read && <span className="notif-unread-dot" />}
+                            {n.title}
+                          </div>
+                          <div className="notif-item-msg">{n.message}</div>
+                          <div className="notif-item-time">
+                            {new Date(n.createdAt).toLocaleString()}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="erp-profile" ref={profileRef} onClick={() => setProfileMenuOpen((v) => !v)}>
               <div className="erp-avatar">
-                {user?.name ? user.name.charAt(0).toUpperCase() : "A"}
+                {user?.avatar ? (
+                  <img
+                    src={`http://localhost:5000${user.avatar}`}
+                    alt={user?.name || "avatar"}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
+                  />
+                ) : (
+                  user?.name ? user.name.charAt(0).toUpperCase() : "A"
+                )}
               </div>
               <div className="erp-profile-info">
                 <strong>{user?.name || "User"}</strong>

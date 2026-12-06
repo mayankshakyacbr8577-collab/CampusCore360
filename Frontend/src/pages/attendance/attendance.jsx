@@ -7,6 +7,7 @@ import {
 import { getCourses } from "../../services/courseService";
 import { getStudents } from "../../services/studentService";
 import { getMyFaculty } from "../../services/facultyService";
+import { attPctClass } from "../../utils/attendanceColors";
 import "./attendance.css";
 
 const toDateInput = (value) => {
@@ -424,7 +425,7 @@ function Attendance() {
                   </td>
 
                   <td>
-                    <span className="attendance-percentage">
+                    <span className={`attendance-percentage ${attPctClass(attendancePercentages[record.studentId] || 0)}`}>
                       {attendancePercentages[record.studentId] || "0.0"}%
                     </span>
                   </td>
@@ -503,7 +504,9 @@ function Attendance() {
           <div className="summary-item">
             <div className="summary-icon percentage">%</div>
             <div>
-              <strong>
+              <strong className={attPctClass(attendanceRecords.length > 0
+                ? ((attendanceRecords.filter((r) => r.status === "Present").length / attendanceRecords.length) * 100).toFixed(1)
+                : 0)}>
                 {attendanceRecords.length > 0
                   ? ((attendanceRecords.filter((r) => r.status === "Present").length / attendanceRecords.length) * 100).toFixed(1)
                   : 0}%

@@ -3,6 +3,7 @@ const { getLinkedStudent } = require("../utils/roleAccess");
 const { provisionNewRecord, ProvisioningError } = require("../services/userProvisioning");
 const { syncAcademicIdentity } = require("../services/emailSync");
 const { audit } = require("../services/activityLog");
+const { notifyAdmins } = require("../services/notifications");
 
 const sendProvisioningError = (res, err) => {
   if (err instanceof ProvisioningError) {
@@ -128,6 +129,10 @@ const createStudent = async (req, res) => {
       entityType: "Student",
       entityId: result.doc._id,
       metadata: { ref: result.doc.studentId, accountCreated: !!result.accountCreated },
+    });
+    notifyAdmins({
+      title: "New student account",
+      message: `Student ${result.doc.studentId || result.doc.name || ""} was created.`,
     });
 
     res.status(201).json({

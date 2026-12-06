@@ -1,6 +1,8 @@
 const Result = require('../models/Result');
 const Examination = require('../models/Examination');
 const { getLinkedStudent, getFacultyCourseIds, facultyOwnsCourse, isValidObjectId, normalizeCourseParam } = require('../utils/roleAccess');
+const { notifyResultPublished } = require('../services/notifications');
+const { evaluateResultAlert } = require('../services/academicAlerts');
 
 // Helper function to calculate grade
 const calculateGrade = (percentage) => {
@@ -191,6 +193,26 @@ const createResult = async (req, res) => {
       .populate('course', 'courseCode name')
       .populate('examination', 'name examType');
 
+    // Notify the student their result was published (fire-and-forget).
+    notifyResultPublished({
+      studentId: student,
+      courseCode: populatedResult?.course?.courseCode || '',
+      examName: populatedResult?.examination?.name || exam.name || '',
+    });
+
+    // Low-marks alert — only for published (created) results.
+    await evaluateResultAlert({
+      studentId: student,
+      courseId: course,
+      examinationId: examination,
+      status: result.status,
+      percentage: result.percentage,
+      marksObtained: result.marksObtained,
+      totalMarks: result.totalMarks,
+      courseCode: populatedResult?.course?.courseCode || '',
+      examName: populatedResult?.examination?.name || exam.name || '',
+    });
+
     res.status(201).json({
       success: true,
       data: populatedResult
@@ -237,6 +259,19 @@ const updateResult = async (req, res) => {
       .populate('course', 'courseCode name')
       .populate('examination', 'name examType');
 
+    // Re-evaluate low-marks state — corrections can resolve or trigger alerts.
+    await evaluateResultAlert({
+      studentId: result.student?._id || result.student,
+      courseId: result.course?._id || result.course,
+      examinationId: result.examination?._id || result.examination,
+      status: result.status,
+      percentage: result.percentage,
+      marksObtained: result.marksObtained,
+      totalMarks: result.totalMarks,
+      courseCode: result.course?.courseCode || '',
+      examName: result.examination?.name || '',
+    });
+
     res.status(200).json({
       success: true,
       data: result
@@ -262,6 +297,17 @@ const deleteResult = async (req, res) => {
     }
 
     await result.deleteOne();
+
+    // Deleted result -> resolve any active low-marks alert for it.
+    await evaluateResultAlert({
+      studentId: result.student,
+      courseId: result.course,
+      examinationId: result.examination,
+      status: "Pass",
+      percentage: 100,
+      marksObtained: result.totalMarks,
+      totalMarks: result.totalMarks,
+    });
 
     res.status(200).json({
       success: true,

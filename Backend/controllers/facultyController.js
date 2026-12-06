@@ -3,6 +3,7 @@ const { getLinkedFaculty } = require('../utils/roleAccess');
 const { provisionNewRecord, ProvisioningError } = require('../services/userProvisioning');
 const { syncAcademicIdentity } = require('../services/emailSync');
 const { audit } = require('../services/activityLog');
+const { notifyAdmins } = require('../services/notifications');
 
 const sendProvisioningError = (res, err) => {
   if (err instanceof ProvisioningError) {
@@ -118,6 +119,10 @@ const createFaculty = async (req, res) => {
       entityType: 'Faculty',
       entityId: result.doc._id,
       metadata: { ref: result.doc.facultyId, accountCreated: !!result.accountCreated }
+    });
+    notifyAdmins({
+      title: 'New faculty account',
+      message: `Faculty ${result.doc.facultyId || result.doc.name || ''} was created.`
     });
 
     res.status(201).json({

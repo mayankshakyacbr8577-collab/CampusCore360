@@ -34,6 +34,22 @@ export const changePassword = async (data) => {
   return response.data;
 };
 
+// Upload/replace own avatar (JPEG/PNG/WebP, max 2MB)
+export const uploadAvatar = async (file) => {
+  const formData = new FormData();
+  formData.append("avatar", file);
+  const response = await axios.post(`${API_URL}/avatar`, formData, {
+    headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+};
+
+// Remove own avatar
+export const deleteAvatar = async () => {
+  const response = await axios.delete(`${API_URL}/avatar`, getConfig());
+  return response.data;
+};
+
 // Get system settings
 export const getSystemSettings = async () => {
   const response = await axios.get(`${API_URL}/system`, getConfig());

@@ -569,3 +569,10 @@
     padding: 16px;
   }
 }
+
+/* Attendance % color tiers — must override .attendance-percentage base colors */
+.attendance-percentage.att-pct-safe { background: #dcfce7; color: #15803d; }
+.attendance-percentage.att-pct-low { background: #ffedd5; color: #c2410c; }
+.attendance-percentage.att-pct-critical { background: #fee2e2; color: #b91c1c; }
+.attendance-percentage.att-pct-verycritical { background: #7f1d1d; color: #fecaca; }
+.attendance-percentage.att-pct-na { background: #f1f5f9; color: #64748b; }

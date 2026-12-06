@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMyAttendance } from "../../services/attendanceService";
+import { attPctClass } from "../../utils/attendanceColors";
 import "../../App.css";
 import "./student.css";
 
@@ -90,7 +91,7 @@ function MyAttendance() {
                       <td>{s.present}</td>
                       <td>{s.absent}</td>
                       <td>
-                        <span className={`att-badge ${parseFloat(s.percentage) >= 75 ? "good" : parseFloat(s.percentage) >= 50 ? "warn" : "bad"}`}>
+                        <span className={`att-badge ${attPctClass(s.percentage)}`}>
                           {s.percentage}%
                         </span>
                       </td>
