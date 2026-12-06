@@ -1,0 +1,511 @@
+/* =========================================================
+   CAMPUSCORE360 — PREMIUM ERP THEME (module pages)
+   Scoped overrides: .erp-content prefix guarantees these win
+   over per-page styles regardless of stylesheet order.
+   ========================================================= */
+
+/* ================= CARD / PANEL SURFACES ================= */
+
+.erp-content .students-card,
+.erp-content .faculty-card,
+.erp-content .courses-card,
+.erp-content .attendance-card,
+.erp-content .examinations-table-card,
+.erp-content .reports-table-card,
+.erp-content .reports-summary-card,
+.erp-content .attendance-summary-card,
+.erp-content .settings-card,
+.erp-content .academics-content,
+.erp-content .academics-form-card,
+.erp-content .attendance-marking-card,
+.erp-content .student-form-card,
+.erp-content .faculty-form-card,
+.erp-content .course-form-card,
+.erp-content .examinations-form-card,
+.erp-content .users-table-wrap,
+.erp-content .kh-upload,
+.erp-content .kh-stat-card,
+.erp-content .kh-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.6) 100%);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(203, 213, 225, 0.8);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 14px 36px rgba(16, 24, 40, 0.1);
+}
+
+/* Lift on interactive list/table cards */
+.erp-content .students-card,
+.erp-content .faculty-card,
+.erp-content .courses-card,
+.erp-content .attendance-card,
+.erp-content .examinations-table-card,
+.erp-content .reports-table-card,
+.erp-content .reports-summary-card,
+.erp-content .attendance-summary-card,
+.erp-content .kh-stat-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.erp-content .students-card:hover,
+.erp-content .faculty-card:hover,
+.erp-content .courses-card:hover,
+.erp-content .attendance-card:hover,
+.erp-content .examinations-table-card:hover,
+.erp-content .reports-table-card:hover,
+.erp-content .reports-summary-card:hover,
+.erp-content .attendance-summary-card:hover,
+.erp-content .kh-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(59, 110, 246, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(16, 24, 40, 0.05),
+    0 18px 44px rgba(16, 24, 40, 0.14);
+}
+
+/* Card header dividers — softer, consistent */
+.erp-content .students-card-header,
+.erp-content .faculty-card-header,
+.erp-content .courses-card-header,
+.erp-content .attendance-card-header {
+  border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+/* ================= TABLES ================= */
+
+.erp-content table th {
+  background: rgba(148, 163, 184, 0.14);
+  color: #475569;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid #e4e9f2;
+}
+
+.erp-content table td {
+  border-bottom: 1px solid #eef2f8;
+}
+
+.erp-content table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.erp-content table tbody tr:hover {
+  background: rgba(59, 110, 246, 0.05);
+}
+
+/* ================= FORM CONTROLS ================= */
+
+.erp-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+.erp-content select,
+.erp-content textarea {
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #1f2937;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.erp-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):focus,
+.erp-content select:focus,
+.erp-content textarea:focus {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(59, 110, 246, 0.12);
+  outline: none;
+}
+
+/* ================= PRIMARY ACTION BUTTONS ================= */
+
+.erp-content .students-add-btn,
+.erp-content .faculty-add-btn,
+.erp-content .courses-add-btn,
+.erp-content .academics-add-btn,
+.erp-content .examinations-add-btn,
+.erp-content .attendance-add-btn,
+.erp-content .reports-export-btn,
+.erp-content .settings-form-actions button {
+  border-radius: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.erp-content .students-add-btn:hover,
+.erp-content .faculty-add-btn:hover,
+.erp-content .courses-add-btn:hover,
+.erp-content .academics-add-btn:hover,
+.erp-content .examinations-add-btn:hover,
+.erp-content .attendance-add-btn:hover,
+.erp-content .reports-export-btn:hover,
+.erp-content .settings-form-actions button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(16, 24, 40, 0.2);
+}
+
+/* Secondary / ghost buttons */
+.erp-content .avatar-change-btn,
+.erp-content .refresh-btn,
+.erp-content .attendance-marking-actions button:first-child,
+.erp-content .student-form-actions button:first-child,
+.erp-content .faculty-form-actions button:first-child,
+.erp-content .course-form-actions button:first-child,
+.erp-content .academics-form-actions button:first-child,
+.erp-content .examinations-form-actions button:first-child {
+  border: 1px solid #dde3ee;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #374151;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.erp-content .avatar-change-btn:hover,
+.erp-content .refresh-btn:hover,
+.erp-content .attendance-marking-actions button:first-child:hover,
+.erp-content .student-form-actions button:first-child:hover,
+.erp-content .faculty-form-actions button:first-child:hover,
+.erp-content .course-form-actions button:first-child:hover,
+.erp-content .academics-form-actions button:first-child:hover,
+.erp-content .examinations-form-actions button:first-child:hover {
+  background: #f4f6fb;
+  border-color: #c3ccdd;
+}
+
+/* Inline table action icon buttons */
+.erp-content .student-actions button,
+.erp-content .faculty-actions button,
+.erp-content .course-actions button,
+.erp-content .action-buttons button {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.erp-content .student-actions button:hover,
+.erp-content .faculty-actions button:hover,
+.erp-content .course-actions button:hover,
+.erp-content .action-buttons button:hover {
+  background: #eef3ff;
+  border-color: #c3d4fb;
+}
+
+/* ================= PILLS & BADGES ================= */
+
+.erp-content .student-status,
+.erp-content .faculty-status,
+.erp-content .course-status,
+.erp-content .attendance-status,
+.erp-content .status-badge,
+.erp-content .att-badge,
+.erp-content .percentage-badge,
+.erp-content .present-badge,
+.erp-content .absent-badge,
+.erp-content .pass-badge,
+.erp-content .fail-badge,
+.erp-content .highest-badge,
+.erp-content .lowest-badge,
+.erp-content .role-badge,
+.erp-content .kh-badge,
+.erp-content .course-code {
+  font-weight: 600;
+  letter-spacing: 0.15px;
+}
+
+/* ================= TABS ================= */
+
+/* Academics segmented tabs -> glass pill group */
+.erp-content .academics-tabs {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.erp-content .academics-tab {
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.erp-content .academics-tab.active {
+  background: linear-gradient(135deg, var(--royal), var(--royal-dark));
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(59, 110, 246, 0.35);
+}
+
+/* Underline tabs (examinations / reports / settings) */
+.erp-content .examinations-tabs,
+.erp-content .reports-tabs,
+.erp-content .settings-tabs {
+  border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.erp-content .examinations-tab.active,
+.erp-content .reports-tab.active,
+.erp-content .settings-tab.active {
+  color: var(--royal);
+  border-bottom-color: var(--royal);
+}
+
+/* ================= MODALS ================= */
+
+.erp-content .student-modal-overlay,
+.erp-content .faculty-modal-overlay,
+.erp-content .course-modal-overlay,
+.erp-content .academics-modal-overlay,
+.erp-content .examinations-modal-overlay,
+.erp-content .modal-overlay {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.erp-content .student-modal,
+.erp-content .faculty-modal,
+.erp-content .course-modal,
+.erp-content .academics-modal,
+.erp-content .examinations-modal,
+.erp-content .modal-card {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 30px 80px rgba(15, 23, 42, 0.3);
+}
+
+.erp-content .student-modal-details div,
+.erp-content .faculty-modal-details div,
+.erp-content .course-modal-details div {
+  background: rgba(248, 250, 252, 0.85);
+  border: 1px solid #e6ebf4;
+  border-radius: 14px;
+}
+
+.erp-content .student-modal-close,
+.erp-content .faculty-modal-close,
+.erp-content .course-modal-close,
+.erp-content .academics-modal-close,
+.erp-content .examinations-modal-close {
+  background: #f1f5f9;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.erp-content .student-modal-close:hover,
+.erp-content .faculty-modal-close:hover,
+.erp-content .course-modal-close:hover,
+.erp-content .academics-modal-close:hover,
+.erp-content .examinations-modal-close:hover {
+  background: #e2e8f0;
+  transform: scale(1.05);
+}
+
+/* ================= MISC MODULE SURFACES ================= */
+
+/* Attendance marking toggle buttons */
+.erp-content .attendance-btn {
+  border-radius: 8px;
+  border: 1px solid #dde3ee;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.erp-content .attendance-btn.present.active {
+  background: #ecfdf3;
+  border-color: #86efac;
+}
+
+.erp-content .attendance-btn.absent.active {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+/* Summary tiles (attendance + reports) */
+.erp-content .summary-item {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+}
+
+.erp-content .reports-summary-card .summary-icon,
+.erp-content .attendance-summary-card .summary-icon {
+  border-radius: 14px;
+}
+
+/* Settings toggles container */
+.erp-content .settings-toggles {
+  background: rgba(248, 250, 252, 0.8);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+}
+
+.erp-content .toggle-item {
+  border-bottom: 1px solid #eef2f8;
+}
+
+.erp-content .toggle-slider {
+  box-shadow: inset 0 1px 3px rgba(16, 24, 40, 0.15);
+}
+
+/* Users page */
+.erp-content .action-btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.erp-content .temp-password-box {
+  border-radius: 12px;
+  border: 1px dashed #c3ccdd;
+}
+
+/* Student portal */
+.erp-content .student-avatar-lg {
+  background: linear-gradient(135deg, #3b6ef6, #6d5df6);
+  border-radius: 16px;
+}
+
+.erp-content .student-status {
+  border-radius: 999px;
+}
+
+/* Knowledge Hub cards */
+.erp-content .kh-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.erp-content .kh-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(59, 110, 246, 0.35);
+  box-shadow: 0 10px 28px rgba(16, 24, 40, 0.1);
+}
+
+.erp-content .kh-chat-panel {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(16, 24, 40, 0.1);
+}
+
+.erp-content .kh-dropzone {
+  border-radius: 14px;
+}
+
+/* ================= AI WIDGET + ASSISTANT ================= */
+/* (.ai-* lives outside .erp-content — scope via .erp-dashboard) */
+
+.erp-dashboard .ai-panel {
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.28);
+}
+
+.erp-dashboard .ai-chat-header {
+  background: linear-gradient(135deg, #101d33 0%, #1a2c4d 100%);
+}
+
+.erp-dashboard .ai-prompt-card {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.erp-dashboard .ai-prompt-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(16, 24, 40, 0.1);
+  border-color: rgba(59, 110, 246, 0.4);
+}
+
+.erp-dashboard .ai-chip {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.erp-dashboard .ai-input-bar input {
+  border-radius: 12px;
+}
+
+/* Keep the AI input's violet focus accent (generic input rule uses royal) */
+.erp-content .ai-input-bar input:focus {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+/* Full-page AI assistant chat surface */
+.erp-content .ai-page .ai-chat {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 40px rgba(16, 24, 40, 0.1);
+}
+
+/* Campus AI promo banner — dark glass gradient, high-contrast content.
+   NOTE: must stay DARK — text/icon/button colors are light-on-dark. */
+.erp-dashboard .ai-promo {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 85% -20%, rgba(124, 58, 237, 0.35), transparent 55%),
+    linear-gradient(120deg, #101d33 0%, #1c3054 55%, #3b2d8f 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgba(16, 24, 40, 0.22);
+  color: #ffffff;
+}
+
+.erp-dashboard .ai-promo-icon {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #c4b5fd;
+}
+
+.erp-dashboard .ai-promo-text strong {
+  color: #ffffff;
+}
+
+.erp-dashboard .ai-promo-text span {
+  color: #c3d0ea;
+}
+
+.erp-dashboard .ai-promo-btn {
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #312e81;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+.erp-dashboard .ai-promo-btn:hover {
+  background: #eef2ff;
+  color: #1e1b4b;
+}
+
+/* Keyboard focus visibility across module pages */
+.erp-content button:focus-visible,
+.erp-content a:focus-visible,
+.erp-content [role="button"]:focus-visible,
+.erp-content input:focus-visible,
+.erp-content select:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: 2px;
+}
+
+/* ================= EMPTY STATES ================= */
+
+.erp-content .students-empty-state,
+.erp-content .faculty-empty-state,
+.erp-content .courses-empty-state,
+.erp-content .attendance-empty-state {
+  background: transparent;
+}

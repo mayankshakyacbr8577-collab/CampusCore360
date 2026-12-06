@@ -5,23 +5,29 @@
 }
 
 :root {
-  --navy: #142b4a;
-  --navy-dark: #0e2038;
-  --royal: #2563eb;
-  --royal-dark: #1d4ed8;
-  --royal-light: #eff6ff;
-  --bg: #f4f7fb;
+  --navy: #101d33;
+  --navy-dark: #0a1526;
+  --royal: #3b6ef6;
+  --royal-dark: #2a56d8;
+  --royal-light: #eef3ff;
+  --bg: #f2f5fa;
   --card: #ffffff;
-  --border: #e6eaf2;
-  --text: #16283f;
+  --glass: rgba(255, 255, 255, 0.8);
+  --border: #e3e8f0;
+  --border-soft: rgba(148, 163, 184, 0.28);
+  --text: #17233b;
   --muted: #64748b;
   --success: #16a34a;
   --warning: #d97706;
   --danger: #dc2626;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.07);
+  --shadow-lg: 0 18px 45px rgba(16, 24, 40, 0.14);
 }
 
 body {
   font-family: Inter, Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
   color: var(--text);
   background: var(--bg);
 }
@@ -31,7 +37,11 @@ body {
 .login-page {
   min-height: 100vh;
   display: flex;
-  background: #f4f7fb;
+  background:
+    radial-gradient(ellipse 900px 600px at 12% 8%, rgba(59, 110, 246, 0.16), transparent 60%),
+    radial-gradient(ellipse 800px 550px at 88% 92%, rgba(124, 58, 237, 0.14), transparent 60%),
+    radial-gradient(ellipse 600px 500px at 70% 10%, rgba(34, 211, 238, 0.08), transparent 55%),
+    linear-gradient(135deg, #f6f8fd 0%, #eef2fa 50%, #f3f5fc 100%);
 }
 
 
@@ -46,8 +56,9 @@ body {
   justify-content: space-between;
 
   background:
-    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.22), transparent 38%),
-    radial-gradient(circle at 85% 80%, rgba(96, 165, 250, 0.18), transparent 42%),
+    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.25), transparent 38%),
+    radial-gradient(circle at 85% 80%, rgba(124, 58, 237, 0.2), transparent 42%),
+    radial-gradient(circle at 60% 10%, rgba(34, 211, 238, 0.12), transparent 40%),
     linear-gradient(155deg, #0e2038, #142b4a 55%, #1e3a5f);
 
   color: white;
@@ -165,16 +176,19 @@ body {
   width: 100%;
   max-width: 500px;
 
-  background: white;
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
 
   padding: 45px;
 
-  border-radius: 20px;
+  border-radius: 22px;
 
   box-shadow:
-    0 20px 60px rgba(15, 23, 42, 0.10);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 24px 70px rgba(15, 23, 42, 0.14);
 
-  border: 1px solid #e8edf4;
+  border: 1px solid rgba(255, 255, 255, 0.75);
 }
 
 
@@ -246,9 +260,9 @@ body {
 
   height: 52px;
 
-  border: 1px solid #d8dee8;
+  border: 1px solid rgba(203, 213, 225, 0.9);
 
-  border-radius: 10px;
+  border-radius: 12px;
 
   padding: 0 15px;
 
@@ -256,7 +270,7 @@ body {
 
   outline: none;
 
-  background: #fbfcfe;
+  background: rgba(255, 255, 255, 0.78);
 
   transition: 0.2s ease;
 }
@@ -266,12 +280,12 @@ body {
 }
 
 .input-wrapper input:focus {
-  border-color: #2563eb;
+  border-color: #3b6ef6;
 
-  background: white;
+  background: rgba(255, 255, 255, 0.95);
 
   box-shadow:
-    0 0 0 4px rgba(37, 99, 235, 0.10);
+    0 0 0 4px rgba(59, 110, 246, 0.14);
 }
 
 .input-wrapper input::placeholder {
@@ -381,9 +395,9 @@ body {
 
   border: none;
 
-  border-radius: 10px;
+  border-radius: 12px;
 
-  background: #2563eb;
+  background: linear-gradient(135deg, #3b6ef6 0%, #6d5df6 100%);
 
   color: white;
 
@@ -401,16 +415,18 @@ body {
 
   gap: 10px;
 
+  box-shadow: 0 10px 26px rgba(59, 110, 246, 0.4);
+
   transition: 0.2s ease;
 }
 
 .login-btn:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #2f5fe8 0%, #5f4fe8 100%);
 
   transform: translateY(-1px);
 
   box-shadow:
-    0 8px 22px rgba(37, 99, 235, 0.35);
+    0 14px 32px rgba(59, 110, 246, 0.45);
 }
 
 .login-btn:active {
@@ -706,7 +722,12 @@ body {
 .erp-dashboard {
   min-height: 100vh;
   display: flex;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 1000px 700px at 88% -12%, rgba(109, 93, 246, 0.17), transparent 55%),
+    radial-gradient(ellipse 900px 650px at 8% 108%, rgba(59, 110, 246, 0.14), transparent 55%),
+    radial-gradient(ellipse 700px 500px at 55% 45%, rgba(34, 211, 238, 0.07), transparent 60%),
+    linear-gradient(180deg, #f7f9fe 0%, #f5f7fc 50%, #f3f6fb 100%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: Inter, Arial, sans-serif;
 }
@@ -717,7 +738,11 @@ body {
 .erp-sidebar {
   width: 256px;
   min-height: 100vh;
-  background: var(--navy);
+  background: linear-gradient(180deg, rgba(19, 37, 64, 0.88) 0%, rgba(13, 26, 48, 0.9) 55%, rgba(11, 22, 38, 0.92) 100%);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 8px 0 32px rgba(10, 18, 38, 0.18);
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -741,8 +766,8 @@ body {
 .erp-brand-logo {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  background: var(--royal);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #3b6ef6 0%, #6d5df6 100%);
   color: white;
   display: flex;
   align-items: center;
@@ -750,6 +775,7 @@ body {
   font-size: 20px;
   font-weight: 800;
   flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(59, 110, 246, 0.4);
 }
 
 .erp-brand-text h2 {
@@ -811,6 +837,14 @@ body {
   padding: 0 12px;
   overflow-y: auto;
   flex: 1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.erp-nav::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .erp-nav-item {
@@ -822,25 +856,25 @@ body {
   gap: 12px;
   padding: 10px 12px;
   margin-bottom: 3px;
-  border-radius: 8px;
-  color: #a9bcd6;
+  border-radius: 10px;
+  color: #9db1cc;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
   white-space: nowrap;
 }
 
 .erp-nav-item:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
 }
 
 .erp-nav-item.active {
-  background: var(--royal);
+  background: linear-gradient(135deg, rgba(59, 110, 246, 0.95), rgba(109, 93, 246, 0.95));
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 16px rgba(59, 110, 246, 0.35);
 }
 
 .erp-nav-icon {
@@ -931,8 +965,10 @@ body {
 
 .erp-topbar {
   height: 64px;
-  background: #ffffff;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border-bottom: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -946,9 +982,9 @@ body {
 .erp-search {
   width: 360px;
   height: 38px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   padding: 0 12px;
@@ -1034,7 +1070,7 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--navy);
+  background: linear-gradient(135deg, #3b6ef6, #6d5df6);
   color: white;
   display: flex;
   justify-content: center;
@@ -1071,10 +1107,12 @@ body {
   top: calc(100% + 8px);
   right: 0;
   min-width: 190px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
   padding: 6px;
   z-index: 200;
 }
@@ -1132,17 +1170,25 @@ body {
 }
 
 .erp-welcome {
+  display: inline-block;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 1.4px;
   color: var(--royal);
+  background: rgba(59, 110, 246, 0.1);
+  border: 1px solid rgba(59, 110, 246, 0.22);
+  padding: 4px 11px;
+  border-radius: 999px;
 }
 
 .erp-page-header h1 {
-  margin: 6px 0 4px;
+  margin: 8px 0 4px;
   font-size: 26px;
-  letter-spacing: -0.4px;
-  color: var(--navy);
+  letter-spacing: -0.5px;
+  background: linear-gradient(115deg, #101d33 20%, #2a4bbf 75%, #6d5df6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .erp-page-header p {
@@ -1153,24 +1199,25 @@ body {
 
 .erp-primary-btn {
   border: none;
-  background: var(--royal);
+  background: linear-gradient(135deg, var(--royal) 0%, var(--royal-dark) 100%);
   color: white;
- 
+
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
   display: flex;
   gap: 7px;
   align-items: center;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-  transition: background 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 4px 14px rgba(59, 110, 246, 0.3);
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
 .erp-primary-btn:hover {
-  background: var(--royal-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(59, 110, 246, 0.4);
 }
 
 
@@ -1184,18 +1231,47 @@ body {
 }
 
 .erp-stat-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.62) 100%);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
   padding: 18px;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--shadow-sm);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .erp-stat-card:hover {
-  border-color: #c7d7f2;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+  border-color: rgba(59, 110, 246, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--shadow-md);
+  transform: translateY(-3px);
+}
+
+/* Per-accent tinted glass for stat cards (icon color class drives the tint) */
+.erp-stat-card:has(.erp-stat-icon.blue) {
+  background: linear-gradient(160deg, rgba(239, 246, 255, 0.9) 0%, rgba(219, 234, 254, 0.6) 100%);
+  border-color: rgba(59, 110, 246, 0.28);
+}
+
+.erp-stat-card:has(.erp-stat-icon.purple) {
+  background: linear-gradient(160deg, rgba(245, 243, 255, 0.9) 0%, rgba(237, 233, 254, 0.6) 100%);
+  border-color: rgba(124, 58, 237, 0.28);
+}
+
+.erp-stat-card:has(.erp-stat-icon.orange) {
+  background: linear-gradient(160deg, rgba(255, 247, 237, 0.9) 0%, rgba(255, 237, 213, 0.6) 100%);
+  border-color: rgba(234, 138, 29, 0.3);
+}
+
+.erp-stat-card:has(.erp-stat-icon.green) {
+  background: linear-gradient(160deg, rgba(240, 253, 244, 0.9) 0%, rgba(220, 252, 231, 0.6) 100%);
+  border-color: rgba(22, 163, 74, 0.28);
 }
 
 .erp-stat-top {
@@ -1205,9 +1281,9 @@ body {
 }
 
 .erp-stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1287,10 +1363,15 @@ body {
 }
 
 .erp-panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.62) 100%);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
   padding: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--shadow-sm);
 }
 
 .erp-panel-stack {
@@ -1320,15 +1401,15 @@ body {
 }
 
 .erp-small-btn {
-  border: 1px solid var(--border);
-  background: white;
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.85);
   color: var(--royal);
-  border-radius: 7px;
+  border-radius: 8px;
   padding: 7px 11px;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
 }
 
@@ -1824,8 +1905,10 @@ body {
 .erp-notif { position: relative; }
 .notif-dropdown {
   position: absolute; right: 0; top: calc(100% + 8px); width: 320px;
-  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(15,23,42,0.15); z-index: 60; overflow: hidden;
+  background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid var(--border-soft); border-radius: 14px;
+  box-shadow: var(--shadow-lg); z-index: 60; overflow: hidden;
 }
 .notif-header {
   display: flex; justify-content: space-between; align-items: center;
