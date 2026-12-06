@@ -9,16 +9,17 @@ const {
 } = require("../controllers/authController");
 
 const { protect, authorize } = require("../middleware/auth");
+const { loginLimiter, registerLimiter } = require("../middleware/authRateLimit");
 
 const router = express.Router();
 
 // Register — admin-only. Public/self registration is disabled so account
 // provisioning stays under Admin control (Student/Faculty accounts are
 // created via the provisioning service, not this endpoint).
-router.post("/register", protect, authorize("admin"), registerUser);
+router.post("/register", registerLimiter, protect, authorize("admin"), registerUser);
 
-// Login
-router.post("/login", loginUser);
+// Login — IP-keyed fixed-window throttle against credential guessing.
+router.post("/login", loginLimiter, loginUser);
 
 // Current user
 router.get("/me", protect, getMe);
