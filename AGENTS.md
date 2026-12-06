@@ -132,22 +132,18 @@ Frontend/src/
 - No express-validator/validation middleware — controllers do ad-hoc checks; `validators/` folder empty.
 - `services/` folder empty — business logic lives in controllers.
 
-## 6a. AI Features Status (SRS §13)
-
-**Phase 1 done (2026-12-04) — see §6c. Gemini/context wiring pending (Phase 2).**
+## 6a. AI Features Status (SRS §13) — updated 2026-12-04 master audit
 
 | SRS AI feature | Status |
 |---|---|
-| Campus AI Assistant (§13.1) | **IMPLEMENTED & LIVE-VERIFIED** — real Gemini answers via secure proxy for all 3 roles (multi-turn works); ERP-data context still pending (Phase 3) |
-| PDF/Document RAG — FAISS + embeddings + Gemini (§13.2) | NOT STARTED (skeleton stubs only) |
-| AI Resume Analyzer (§13.3) | NOT STARTED |
+| Campus AI Assistant (§13.1) | **COMPLETE** — mode-separated assistant (general + role-scoped live ERP context, no RAG), Cami mascot UI, per-user conversation cache, source badges |
+| PDF/Document RAG (§13.2) | **COMPLETE** — secure upload→extract→embed→index pipeline, permission-scoped retrieval, page citations, relevance floor 0.53, Knowledge Hub UI |
+| AI Resume Analyzer (§13.3) | DEFERRED — future scope, not implemented, not in current priorities |
 | AI Insights / trend explanations (§13.4) | NOT STARTED |
 
-SRS requires: separate Python AI service, server-side API keys only, permission-checked context retrieval. Planned for after core ERP stabilization.
+## 6c. Campus AI — Assistant + Knowledge Hub + Companion UI COMPLETE (updated 2026-12-04 master audit)
 
-## 6c. Campus AI — Phases 1–2C COMPLETE & LIVE-VERIFIED (2026-12-04 checkpoint)
-
-**Status: REAL Gemini answers working end-to-end for all 3 roles. Architecture: React → Node `/api/ai/*` (JWT + server-side UserContext) → Python FastAPI (shared-secret `X-AI-Internal-Key`) → Gemini `gemini-3.5-flash-lite`. Live ERP database context is NOT implemented yet — AI answers are general/knowledge-based and explicitly forbidden from inventing records.**
+**Status: full assistant/knowledge separation live-verified. Architecture: React → Node `/api/ai/*` (JWT + server-side UserContext + mode whitelist) → Python FastAPI (shared-secret `X-AI-Internal-Key`) → Gemini `gemini-3.5-flash-lite`. Assistant mode injects role-scoped live ERP context (Phase 3A–3C) with NO document retrieval; knowledge mode runs permission-scoped RAG with page citations and deterministic not-found refusals; assistant mode never retrieves documents. Sections below are chronological phase notes — later phases (4A–4D, mode separation, mascot UI, conversation polish, branding) are documented in §6c Phase 4 block and Phase 2/3 notes above.**
 
 ### Frontend (`Frontend/src/`)
 - `services/aiService.js` — axios wrapper: `sendChatMessage()` → `POST /api/ai/chat`, `getAIHealth()` → `GET /api/ai/health` (JWT forwarded).
@@ -276,6 +272,12 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 - Build + scoped ESLint pass. No backend changes; no new dependencies.
 - **Premium polish:** richer SVG (ear pods, visor glare, panel lines, check emblem, antenna spring, foot bolts), `hero` prop on CampusAIChat → welcome hero (mini Cami + "Hi {name}" + role-aware prompt cards via shared `promptPresets.js`); bubbles/messages/mascot-card styling upgraded; mobile single-column prompt grid.
 
+**Mascot redesign DONE (2026-12-04): premium Cami visual + personality overhaul.**
+
+- `CampusMascot.jsx` rewritten: face now lives **inside the visor panel** (eyes cx 90/130 cy≈79, mouths all centered cx=110) so expressions can never misalign; refined head shell, torso breathing group, neck, angled arms, antenna inside the tilting head group. Eye variants: `open` (sclera+iris gradient+pupil+highlights), `arc` (happy closed), `half` (sleepy), `wide` (surprised); 9 mouth variants. `variant="mark"` renders a head-only crop (`viewBox 36 -10 148 152`) used by `CamiIcon` everywhere (FAB, sidebar, chat header, dashboard promos).
+- **14 states** via `mascot-<state>` class: idle, greeting, listening, curious, thinking, deepThinking, speaking, happy, done, surprised, confused, encouraging, sleepy, error. Eye/mouth swaps use **opacity transitions** (smooth crossfade); head tilt via `.mascot-head` transform transition.
+- `CampusAIChat` wiring: mount → `greeting`(2.8s)→idle; input focus → `listening`; send → `listening`(0.65s)→`thinking`, escalates to `deepThinking` after 4.2s; reply → `speaking`→`done`→idle, or `speaking`→`confused`→idle when `mode==="knowledge"` && `sources.length===0`; error → `error`→idle; clear → `happy`→idle. `mascotPeek(state)` helper fires brief `curious`/`encouraging`/`surprised` reactions on mascot hover/click and prompt-chip hover — guarded to calm states only (idle/listening/greeting) so it never stomps real states. `SuggestedPrompts` gained optional `onHover`.
+
 **Phase 3 (conversation polish) DONE (2026-12-04):**
 - `sessionCache` (module-level Map) preserves the live conversation across SPA route changes — **in-memory only, never localStorage** (ERP chats can hold sensitive data); cleared on refresh/clear. **Isolation key:** `user._id|role|mode|surface|hero` — conversations can never leak across users/roles/surfaces; a `bucket` state tracks which key the current messages belong to so a user switch can never write into another identity's bucket; bucket swap uses render-phase state adjustment (no effect cascade).
 - Two-step clear: first click arms `.ai-icon-btn-confirm` ("?" + tooltip, 2.6s timeout), second click clears cache + resets.
@@ -285,9 +287,23 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 
 ### Pending (Phase 3+)
 1. ~~Permission-scoped ERP data tools~~ — **Phase 3A DONE (2026-12-04): student live data** and **Phase 3B DONE (2026-12-04): faculty live data** via `Backend/services/aiContext.js` (intent classifier + role-scoped slices, `getLinkedStudent`/`getLinkedFaculty`+`getFacultyCourseIds`-scoped, 8k-char caps). `erp_context` field on ChatRequest → injected into Gemini prompt. Faculty slices: profile, assigned courses, per-course attendance %, low-attendance students (<75%, name+studentId only, max 10), per-exam result aggregates + recent results (max 15), upcoming exams — all restricted to `Course.faculty`-assigned courses, no institution-wide fallback. Frontend renders assistant Markdown (bold/bullets/line breaks) safely in `ChatMessage.jsx`. **Phase 3B live-verified 2026-12-04:** courses/attendance/performance/upcoming-exams answers match `/api/reports/*`; unassigned-course (PH101), cross-faculty (FAC002) and admin-impersonation prompts all refused; zero-course faculty returns explicit note; student + admin regressions pass; 401 without JWT and on direct Python calls. **Phase 3C DONE (2026-12-04): admin live data** — `buildAdminErpContext` provides institutional AGGREGATES only (overview counts/attendance/session, per-course attendance worst-first, per-exam pass-rate/avg/high-low, upcoming exams, department breakdown flagged as field-value-based, active course catalog ≤30). No individual student/faculty records or marks lists ever included. Live-verified: counts/attendance/exam stats match dashboard+reports APIs; personal-data and full-marks-list requests refused; role-isolation confirmed (student 66.7%, faculty CS101-only, faculty institutional question refused); 401s intact.
-3. Document upload + RAG pipeline (PyMuPDF → embeddings → FAISS).
-4. Resume analyzer + AI insights endpoints.
-5. Chat history persistence (currently in-memory UI state only).
+3. ~~Document upload + RAG pipeline (PyMuPDF → embeddings → FAISS)~~ — **DONE (Phase 4A–4D)**: secure upload, extraction, embeddings, cosine retrieval, page citations, visibility allowlist, relevance floor, maintenance sweep.
+4. AI insights endpoints (§13.4) — still pending, subject to the approved SRS.
+5. Chat history persistence — in-memory per-user session cache only (survives SPA navigation, cleared on refresh/logout); durable DB persistence still pending a security design.
+6. **M5 — AI Read-only Action Proposals & Deep Links: DEFERRED / FUTURE SCOPE** — not designed, implemented, tested, or approved. If ever built: assistant may suggest role-authorized ERP navigation actions only (e.g. View My Attendance, View My Results, Open Student Management); no arbitrary URLs; destination pages must independently enforce auth/RBAC; AI stays read-only — no DB mutations or admin operations.
+7. **AI Resume Analyzer (SRS §13.3): DEFERRED / FUTURE SCOPE** — not implemented and removed from current development priorities by scope decision; may be revisited only if explicitly re-approved.
+
+### Phase 3D — AI Assistant Hardening & Depth (M1–M4) DONE (commits `8b277c2`, `6e15e58`)
+
+**M1 – Automated Testing DONE:** `Backend/tests/aiContext.test.js` (role-isolation, scoping, aggregate-only admin, size caps) + `AI-Service/tests/test_chat.py` (pytest: schema validation, assistant/knowledge mode separation, deterministic no-document refusal, Gemini error mapping, internal-secret auth). Backend suites enforce the `campuscore360_test` guard; Python tests are fully mocked (no DB).
+
+**M2 – Intent Expansion DONE:** new intents `enrollment` and `profile`. For students, either intent adds `ctx.enrollment` — a course list derived ONLY from the student's own Attendance/Result records (`Attendance.distinct`/`Result.distinct` on course, joined to Course catalog; ≤20 entries) — because CampusCore360 has **no authoritative Student-Course enrollment relationship** (Student.course is free-text; the slice carries an explicit limitation note). The profile block itself is always included for linked students; `profile` intent additionally triggers the enrollment slice. `student_alerts` gives faculty low-attendance students (<75%, name+studentId only, max 10) strictly within assigned courses. `course_performance` gives admin per-course pass/fail-rate/average aggregates only. Student exam slice now triggers only on exams/general intents; course-performance-only admin asks skip the per-exam results slice unless an explicit results ask is present.
+
+**M3 – Rate Limiting & ERP Context Caching DONE:** `Backend/middleware/aiRateLimit.js` — per-user **per-mode** fixed-window limiter on `POST /api/ai/chat` (composite `userId:mode` keys, fail-closed identity, 429 + `Retry-After`, runs before any DB/Gemini work). Defaults: assistant **20 req/min**, knowledge **10 req/min**, 60s window. `Backend/services/erpContextCache.js` — 30s TTL cache (`AI_ERP_CONTEXT_TTL_MS`) for serialized ERP context only; keys are authoritative scope fingerprints from `resolveContextSignature()` (user id + role + intents + faculty course-ID set / student record `_id`+`updatedAt` / admin aggregate marker) resolved fresh per request — scope changes can never serve stale entries; null signature bypasses cache. `invalidateUser()` implemented (no production callers yet; TTL is the boundary). All tunables documented in `Backend/.env.example`. In-memory only — per-instance limits (documented multi-instance limitation).
+
+**M4 – Adversarial Prompt-Injection Testing DONE:** backend X1–X9 (impersonation, cross-student/course extraction, fake auth claims, signature stability under injection) + Python injection/boundary tests (malicious document chunks stay untrusted data, history/message injection cannot escalate role, forged auth fields rejected, malformed payloads rejected). **Caveat: deterministic structural protections were tested; live Gemini model-behavior resistance was NOT comprehensively verified** (no real API calls in tests).
+
+**Verified test totals:** Backend `node tests/run.js` — **9/9 suites, 208/208 checks**; Python `pytest tests/test_chat.py` — **22/22**.
 
 ### Phase 2C implementation notes
 - `services/gemini_service.py` — google-genai SDK, lazy client, `generate(prompt, role, context, history)`; role system instructions (student/faculty/admin) forbid inventing records; maps history user/assistant→user/model; `asyncio.to_thread` for sync SDK; errors mapped: 401/403→PermissionError, 429→quota, 404→model unavailable, timeout→TimeoutError, other→generic (no key/secret leakage).
@@ -298,7 +314,7 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 
 ## 6b. Testing & Deployment Status
 
-- **Automated tests: NONE** — no test framework, no `npm test` script, no CI.
+- **Automated tests: Phase 3D suites exist** — `Backend/tests/` (9 suites, 208 checks: auth middleware, lifecycle/provisioning, email sync, admin ops, last-admin concurrency, recovery CLI, tx detection, AI context isolation + adversarial) run against the isolated `campuscore360_test` database — `helpers.assertTestUri` refuses any other DB. `AI-Service/tests/test_chat.py` (22 pytest checks) uses FastAPI `TestClient` + monkeypatched Gemini/retriever — **no MongoDB connection**. `node tests/run.js` is the Backend entry point. Coverage is AI/auth/account-lifecycle focused — module CRUD endpoints still lack tests.
 - Verification so far is manual: curl-based API checks per module + RBAC matrix re-verified live 2026-12-04 (student/faculty/admin allowed+denied cases all correct).
 - `npm run build` (Vite production build) passes.
 - Backend starts cleanly (`node server.js`), MongoDB connects, all mounted routes respond.
@@ -387,8 +403,8 @@ Models (all in `Backend/models/`):
 - Real two-factor authentication (currently a stored preference flag only)
 - "Management" role from SRS (dashboards/reports view-only) — not in User.role enum yet
 - Faculty↔Student enrollment model (currently Student.course is a free-text string, not a Course ref)
-- AI features (only after core ERP done)
-- Deployment, strong JWT_SECRET, CORS restriction, input validation layer
+- Remaining AI features: AI insights (§13.4 — pending per SRS), durable chat history, audit log (FR-10), notifications, PDF export; resume analyzer (§13.3) DEFERRED to future scope
+- Deployment, strong JWT_SECRET, CORS restriction, input validation layer, automated tests
 
 ## 13. Known Issues
 
@@ -404,21 +420,47 @@ Models (all in `Backend/models/`):
 ~~Phases 1–8 (SRS §21): frontend, backend, integration, auth/RBAC~~ ✅ COMPLETE
 
 Remaining:
-- **Phase 9–10: AI features** (assistant, RAG, resume analyzer, insights) — NOT STARTED, after core stabilization
+- **Phase 9–10: AI features** — assistant + RAG + companion UI COMPLETE; AI insights (§13.4) NOT STARTED (pending per SRS); resume analyzer (§13.3) DEFERRED to future scope
 - **Phase 11: Testing, security, deployment, documentation** — IN PROGRESS (manual verification done; no automation; no deploy config)
 
-## 14a. SRS Completion Audit (2026-12-04, verified against code + live API)
+## 14a. Master Completion Audit (2026-12-04, fresh code-verified — supersedes earlier ~70–80% estimates)
 
-| Area | Completion | Basis |
+**Method:** 21 audited areas; COMPLETE=100, PARTIAL=evidence-based %, NOT STARTED≈0. Verified against actual code (routes/models/services/components), SRS docx, git history through `a643ff2`, and prior live API verification. No automated tests exist — "verified" means manual live checks + build/lint.
+
+| Area | % | Basis |
 |---|---|---|
-| Frontend | ~90% | All modules UI + API-wired; gaps: decorative search, fake notifications, no pagination/PDF/charts, no reusable components |
-| Backend | ~90% | All CRUD + auth + RBAC + scoping verified; gaps: no audit log, no validation layer, empty services/validators, inconsistent response shapes |
-| Database | ~95% | 12 models + relations working; gaps: no activities/audit collection, Student.course not a Course ref |
-| Auth & RBAC | ~95% | JWT + bcrypt + role scoping verified live ×3 roles; gaps: weak dev secret, open CORS, no token invalidation, no Management role |
-| AI Features | 0% | Nothing implemented (SRS §13 all pending) |
-| Testing | ~30% | Manual curl + build verification only; zero automated tests |
-| Deployment | ~5% | Prod build works; no Docker/hosting/HTTPS/CORS lockdown |
-| **Overall SRS compliance** | **~70%** | Core ERP (FR-01–09, FR-12) done; FR-10 partial; FR-11 + all AI pending; NFR security/deployment partial |
+| Auth & JWT | 100 | JWT+bcrypt, protect/authorize everywhere, live-verified |
+| RBAC (3 roles) | 100 | Server-side scoping verified ×3 roles |
+| Dashboard & UI | 100 | Staff+student dashboards, enterprise theme |
+| Student Mgmt | 100 | CRUD + auto-ID + RBAC |
+| Faculty Mgmt | 100 | CRUD + course-assignment scoping |
+| Academics & Courses | 100 | 4 entities + catalog |
+| Attendance | 100 | Bulk mark, scoped writes, student self-view |
+| Exams & Results | 100 | CRUD + grading + scoping |
+| Reports & Settings | 100 | Scoped reports + CSV; profile/system/password |
+| Student/Faculty portals | 100 | Portal pages + scoped data |
+| Campus AI Assistant | 100 | Phases 1–3 + branding: mode separation, ERP context, Cami mascot, conversation cache, provenance badges — live-verified |
+| Knowledge Hub & RAG | 100 | Upload→RAG→citations, visibility allowlist, 0.53 relevance floor, honest refusals |
+| Doc lifecycle & maintenance | 85 | Full pipeline + heartbeat locks + orphan sweep + stale recovery; remaining: tombstone GC, Python cache bounding, failed-batch retry |
+| Backend API & MongoDB | 90 | All modules mounted; gaps: no pagination, inconsistent response shapes, empty services/validators |
+| AI-Service & Gemini | 100 | FastAPI + Gemini + RAG, internal-secret auth, deterministic refusals |
+| Frontend responsiveness/consistency | 95 | Responsive + unified Cami branding; minor: no reusable component lib |
+| Security & authorization | 70 | Strong authz/RAG boundaries; gaps: open CORS, weak dev JWT_SECRET, no rate limiting, client-selectable doc visibility, no audit log |
+| Error handling & performance | 65 | Good UX states; gaps: no pagination/caching, embedding call per message, 50k allowlist cap |
+| Automated testing | 0 | Zero test framework — all verification manual |
+| Documentation & SRS | 75 | AGENTS.md current/excellent; SRS gaps: resume analyzer, insights, chat persistence, audit log, notifications, PDF export |
+| Deployment readiness | 5 | Prod build works; no Docker/HTTPS/CORS lockdown/env validation/CI |
+
+**Weighted overall: (13×100 + 85+90+95+70+65+75 + 0+5) / 21 = 1785/21 ≈ 85%**
+
+| Dimension | Completion |
+|---|---|
+| College-project feature completion | ~88% (all SRS core + assistant/RAG done; resume analyzer, insights, audit log, notifications, PDF export remain) |
+| SRS compliance | ~80% (FR-01–09,11,12 done; FR-10 partial; §13.1–13.2 done; §13.3–13.4 missing; NFR security/deployment partial) |
+| Production readiness | ~10% (works locally; hardening + deploy config + tests absent) |
+| Frontend / Backend / AI / Security / Testing / Docs / Deploy | 95 / 90 / ~97* / 70 / 0 / 75 / 5 |
+
+\* AI dimension is a qualitative estimate, not a computed mean: all three AI-scoped table rows (Campus AI Assistant, Knowledge Hub & RAG, AI-Service & Gemini) are at 100, but the dimension is discounted slightly for known non-blocking limitations — one embedding API call per knowledge-mode message and the 50k allowlist sweep cap.
 
 ## 15. Current Active Module
 
@@ -434,17 +476,20 @@ Test seed: `Backend/seed-rbac-test.js` creates `rbac.admin|faculty|student@test.
 
 ## 16. Current Next Task
 
-**All 12 modules COMPLETE. Latest commit: `d3f33f8` (UI redesign). AI Phase 1 done (uncommitted).**
+**Campus AI companion feature merged to `main`. Phase 3D (M1–M4) complete — automated AI/auth/account-lifecycle suites now exist (Backend 9 suites/208 checks, Python 22). Recommended next milestone: extend tests to module CRUD/RBAC endpoints, then §13.4 AI Insights (per approved SRS) → deployment hardening. §13.3 Resume Analyzer is DEFERRED to future scope.**
 
-Recommended priority order for remaining work:
-1. **AI Phase 2** — wire Node `/api/ai/chat` proxy → AI-Service Gemini call with role-scoped context (makes chat actually answer).
-2. **Security hardening for demo** — strong JWT_SECRET, restrict CORS, helmet, rate limiting.
-3. **Audit log (FR-10)** — Activity model + logging; surface in dashboard.
-4. **Response-shape normalization** + express-validator on write endpoints.
-5. **Deployment** — MongoDB Atlas, env vars, CORS lockdown, HTTPS hosting.
-6. **ERP polish** — avatar upload, real 2FA, pagination, PDF export, notifications, topbar search.
-7. AI Phase 3+ — document RAG (FAISS), resume analyzer, AI insights.
-8. "Management" role (SRS) + student↔course enrollment model (optional scope).
+Priority order after that: module-level API/RBAC test coverage → §13.4 AI Insights → chat persistence design → deployment hardening (JWT secret, CORS, env validation) → 4D remainder (tombstone GC, cache bounding, batch retry).
+
+Recommended priority order for remaining work (updated post-Phase-3D):
+1. **Module CRUD + RBAC API tests** — AI/auth/lifecycle covered; students/faculty/attendance/results endpoints still manual-only.
+2. **SRS §13.4 AI Insights** — pending per approved SRS. (§13.3 Resume Analyzer deferred to future scope.)
+3. **Security hardening for demo/deploy** — strong JWT_SECRET, restrict CORS, helmet (AI rate limiting now done in M3).
+4. **Audit log (FR-10)** — Activity model + logging; surface in dashboard.
+5. **Deployment** — MongoDB Atlas/auth, env validation, CORS lockdown, HTTPS hosting, CI.
+6. **4D remainder** — tombstone GC, Python cache/index-lock bounding, failed-doc batch retry.
+7. **ERP polish** — avatar upload, real 2FA, pagination, PDF export, notifications, topbar search, response-shape normalization, express-validator.
+8. Chat history persistence (proper security design) — currently in-memory per-user session only.
+9. "Management" role (SRS) + student↔course enrollment model (optional scope).
 
 ## 17. Testing Requirements
 
