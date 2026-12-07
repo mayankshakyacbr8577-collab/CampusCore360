@@ -1,10 +1,14 @@
-// CampusCore360 mascot — "Cami", an original SVG companion.
+// CampusCore360 mascot — "Cami", an original SVG robot companion.
 // Pure SVG + CSS animation; no dependencies, no gradients, no filters.
-// The face lives inside the visor panel so eyes and mouth never drift.
+// Shape/face restored from the original Cami (pre-recolor): rounded head,
+// ear pods, dark visor, BIG round white eyes with dark pupils, small smile,
+// blush cheeks, chest emblem, antenna + gold tip, round hands/feet.
 //
-// Palette: ivory body #F4F0E6 / shade #E6DFCE, forest #1F4D3A,
-// visor ink #10201A with mint rim #2E5C46, mint eyes #7FE0B0,
-// blush #E8B98A, gold accents #D4A85A. Reads on cream AND dark.
+// Palette (flat): head #3F8F6B / shade #2E7656 / highlight #6FBF98,
+// torso #3A8260 / shade #2A6A4C, limbs #7FCBA4, visor #10201A + rim #5FB38A,
+// white sclera + #14213D pupils, blush #E8B98A, mouths #F6F3EC,
+// chest emblem gold #D4A85A / cream / forest check, outline #1F4D3A @40%.
+// Reads on cream AND dark.
 //
 // States: idle | greeting | listening | curious | thinking | deepThinking |
 //         speaking | happy | done | surprised | confused | encouraging |
@@ -33,20 +37,23 @@ const STATE_LABEL = {
   worried: "Don't worry",
 };
 
-const EYE_X = [88, 132];
-const MINT = "#7FE0B0";
-const INK = "#071009";
+const EYE_X = [90, 130];
+const CREAM = "#F6F3EC";
+const MINT_LINE = "#B7E4C7";
+const INK = "#0B0F0D";
 
 /* ---- Eye variants (one group visible per state via CSS) ---- */
 
 function EyeOpen({ cx }) {
   return (
     <g className="mascot-eye">
-      <circle cx={cx} cy={80} r={11.5} fill={MINT} />
-      <circle cx={cx} cy={80} r={11.5} fill="none" stroke="#2E5C46" strokeWidth="1" opacity="0.65" />
+      <ellipse cx={cx} cy={79} rx={9.5} ry={11} fill="#FFFFFF" />
+      <ellipse cx={cx} cy={79} rx={9.5} ry={11} fill="none" stroke="#2E7656" strokeWidth="0.8" opacity="0.35" />
       <g className="mascot-pupil">
-        <circle cx={cx - 3.4} cy={76.5} r={2.4} fill="#ffffff" opacity="0.95" />
-        <circle cx={cx + 3.2} cy={83.5} r={1.2} fill="#ffffff" opacity="0.55" />
+        <ellipse cx={cx} cy={80} rx={5.4} ry={6.6} fill="#14213D" />
+        <ellipse cx={cx} cy={81.4} rx={2.6} ry={3.2} fill={INK} />
+        <circle cx={cx + 2.8} cy={75.5} r={2.1} fill="#ffffff" opacity="0.95" />
+        <circle cx={cx - 2.4} cy={83.5} r={1.1} fill="#ffffff" opacity="0.5" />
       </g>
     </g>
   );
@@ -56,9 +63,9 @@ function EyeArc({ cx }) {
   return (
     <g className="mascot-eye">
       <path
-        d={`M${cx - 10} 82 Q${cx} 70 ${(cx + 10).toFixed(1)} 82`}
-        stroke={MINT}
-        strokeWidth="4.6"
+        d={`M${cx - 9} 81 Q${cx} 70 ${(cx + 9).toFixed(1)} 81`}
+        stroke={MINT_LINE}
+        strokeWidth="5"
         strokeLinecap="round"
         fill="none"
       />
@@ -70,16 +77,18 @@ function EyeHalf({ cx }) {
   return (
     <g className="mascot-eye">
       <path
-        d={`M${cx - 10} 74 Q${cx} 70 ${(cx + 10).toFixed(1)} 74`}
-        stroke={MINT}
-        strokeWidth="2.4"
+        d={`M${cx - 9.5} 75 Q${cx} 71 ${(cx + 9.5).toFixed(1)} 75`}
+        stroke={MINT_LINE}
+        strokeWidth="2.2"
         strokeLinecap="round"
         fill="none"
         opacity="0.9"
       />
-      <ellipse cx={cx} cy={83} rx={10} ry={6} fill={MINT} opacity="0.85" />
+      <ellipse cx={cx} cy={82} rx={9} ry="5.6" fill="#EAF4EE" />
+      <ellipse cx={cx} cy={82.4} rx={9} ry={5.6} fill="none" stroke="#B7E4C7" strokeWidth="0.8" opacity="0.8" />
       <g className="mascot-pupil">
-        <circle cx={cx - 3} cy={80.5} r={1.8} fill="#ffffff" opacity="0.9" />
+        <ellipse cx={cx} cy={83} rx={4.4} ry={3.2} fill="#14213D" />
+        <circle cx={cx - 2} cy={80.5} r={1.6} fill="#ffffff" opacity="0.85" />
       </g>
     </g>
   );
@@ -88,11 +97,13 @@ function EyeHalf({ cx }) {
 function EyeWide({ cx }) {
   return (
     <g className="mascot-eye">
-      <circle cx={cx} cy={79} r={13} fill={MINT} />
-      <circle cx={cx} cy={79} r={13} fill="none" stroke="#2E5C46" strokeWidth="1" opacity="0.65" />
+      <ellipse cx={cx} cy={78} rx={10.5} ry={12} fill="#FFFFFF" />
+      <ellipse cx={cx} cy={78} rx={10.5} ry={12} fill="none" stroke="#2E7656" strokeWidth="0.8" opacity="0.35" />
       <g className="mascot-pupil">
-        <circle cx={cx - 3.8} cy={75} r={2.8} fill="#ffffff" opacity="0.95" />
-        <circle cx={cx + 3.6} cy={83} r={1.4} fill="#ffffff" opacity="0.55" />
+        <ellipse cx={cx} cy={79} rx={6} ry={7.4} fill="#14213D" />
+        <ellipse cx={cx} cy={80.4} rx={3} ry={3.8} fill={INK} />
+        <circle cx={cx + 3} cy="74" r={2.4} fill="#ffffff" opacity="0.95" />
+        <circle cx={cx - 2.6} cy={82.5} r={1.2} fill="#ffffff" opacity="0.5" />
       </g>
     </g>
   );
@@ -102,11 +113,12 @@ function EyeHeart({ cx }) {
   return (
     <g className="mascot-eye">
       <path
-        d={`M${cx} 92 C${cx - 9} 84 ${cx - 8} 74 ${cx} 78 C${cx + 8} 74 ${cx + 9} 84 ${cx} 92 Z`}
-        fill={MINT}
-        transform={`translate(0,-4)`}
+        d={`M${cx} 91 C${cx - 10.5} 80 ${cx - 9.5} 67 ${cx} 73.5 C${cx + 9.5} 67 ${cx + 10.5} 80 ${cx} 91 Z`}
+        fill="#E8B98A"
+        stroke="#D4A85A"
+        strokeWidth="1.2"
       />
-      <circle cx={cx - 3} cy={79} r={1.8} fill="#ffffff" opacity="0.9" />
+      <circle cx={cx - 2.5} cy={76} r="1.7" fill="#ffffff" opacity="0.9" />
     </g>
   );
 }
@@ -114,14 +126,14 @@ function EyeHeart({ cx }) {
 function EyeStar({ cx }) {
   const pts = [];
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 11 : 4.8;
+    const r = i % 2 === 0 ? 11.5 : 5;
     const a = (Math.PI / 5) * i - Math.PI / 2;
     pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(80 + r * Math.sin(a)).toFixed(1)}`);
   }
   return (
     <g className="mascot-eye">
-      <polygon points={pts.join(" ")} fill={MINT} />
-      <circle cx={cx - 2.5} cy={76} r={1.6} fill="#ffffff" opacity="0.9" />
+      <polygon points={pts.join(" ")} fill="#D4A85A" stroke="#B8893B" strokeWidth="1" strokeLinejoin="round" />
+      <circle cx={cx - 2.5} cy={76} r="1.6" fill="#ffffff" opacity="0.9" />
     </g>
   );
 }
@@ -130,16 +142,17 @@ function EyeDroopy({ cx }) {
   return (
     <g className="mascot-eye">
       <path
-        d={`M${cx - 10} 72 Q${cx} 68 ${(cx + 10).toFixed(1)} 74`}
-        stroke={MINT}
+        d={`M${cx - 10} 71 Q${cx} 67 ${(cx + 10).toFixed(1)} 74`}
+        stroke={MINT_LINE}
         strokeWidth="2.2"
         strokeLinecap="round"
         fill="none"
         opacity="0.85"
       />
-      <ellipse cx={cx} cy={84} rx={9.5} ry={7} fill={MINT} opacity="0.9" />
+      <ellipse cx={cx} cy={84} rx={9} ry={6.5} fill="#EAF4EE" opacity="0.9" />
       <g className="mascot-pupil">
-        <circle cx={cx - 2.5} cy={82} r={1.7} fill="#ffffff" opacity="0.85" />
+        <ellipse cx={cx} cy={85} rx={4.2} ry={3.4} fill="#14213D" />
+        <circle cx={cx - 1.8} cy={82.5} r={1.5} fill="#ffffff" opacity="0.8" />
       </g>
     </g>
   );
@@ -148,30 +161,30 @@ function EyeDroopy({ cx }) {
 /* ---- Mouth variants (centered inside the visor) ---- */
 
 const MOUTH = {
-  smile: <path d="M100 103 Q110 113 120 103" stroke={MINT} strokeWidth="3.6" strokeLinecap="round" fill="none" />,
+  smile: <path d="M99 101 Q110 110 121 101" stroke={CREAM} strokeWidth="3.4" strokeLinecap="round" fill="none" />,
   bigsmile: (
     <>
-      <path d="M95 101 Q110 118 125 101" stroke={MINT} strokeWidth="6" strokeLinecap="round" fill="none" opacity="0.25" />
-      <path d="M95 101 Q110 118 125 101" stroke={MINT} strokeWidth="3.8" strokeLinecap="round" fill="none" />
+      <path d="M95 99 Q110 115 125 99" stroke="#7FCBA4" strokeWidth="6" strokeLinecap="round" fill="none" opacity="0.3" />
+      <path d="M95 99 Q110 115 125 99" stroke={CREAM} strokeWidth="3.8" strokeLinecap="round" fill="none" />
     </>
   ),
   open: (
     <>
-      <ellipse cx="110" cy="106" rx="7" ry="5.6" fill={INK} />
-      <ellipse cx="110" cy="108" rx="4" ry="2.2" fill="#D4A85A" opacity="0.9" />
+      <ellipse cx="110" cy="104" rx="7" ry="5.6" fill={INK} />
+      <ellipse cx="110" cy="106" rx="4" ry="2.2" fill="#D4A85A" opacity="0.9" />
     </>
   ),
-  oh: <ellipse cx="110" cy="104" rx="4.4" ry="5.4" fill={INK} />,
+  oh: <ellipse cx="110" cy="102" rx="4.4" ry="5.4" fill={INK} />,
   ohbig: (
     <>
-      <ellipse cx="110" cy="103" rx="6.4" ry="7.6" fill={INK} />
-      <ellipse cx="110" cy="105.5" rx="3" ry="3.8" fill={INK} opacity="0.7" />
+      <ellipse cx="110" cy="101" rx="6.4" ry="7.6" fill={INK} />
+      <ellipse cx="110" cy="103.5" rx="3" ry="3.8" fill={INK} opacity="0.7" />
     </>
   ),
-  flat: <path d="M102 105 Q110 103 118 105" stroke={MINT} strokeWidth="3" strokeLinecap="round" fill="none" />,
-  frown: <path d="M102 108 Q110 100 118 108" stroke={MINT} strokeWidth="3.4" strokeLinecap="round" fill="none" />,
-  wavy: <path d="M100 105 Q105 101 110 105 T120 105" stroke={MINT} strokeWidth="2.8" strokeLinecap="round" fill="none" />,
-  tiny: <path d="M106 106 Q110 108.5 114 106" stroke={MINT} strokeWidth="2.6" strokeLinecap="round" fill="none" opacity="0.85" />,
+  flat: <path d="M102 104 Q110 102 118 104" stroke={CREAM} strokeWidth="3" strokeLinecap="round" fill="none" />,
+  frown: <path d="M102 107 Q110 99 118 107" stroke={CREAM} strokeWidth="3.4" strokeLinecap="round" fill="none" />,
+  wavy: <path d="M100 104 Q105 100 110 104 T120 104" stroke={CREAM} strokeWidth="2.8" strokeLinecap="round" fill="none" />,
+  tiny: <path d="M106 105 Q110 107.5 114 105" stroke={CREAM} strokeWidth="2.6" strokeLinecap="round" fill="none" opacity="0.85" />,
 };
 
 /* ---- Emote particles (SVG shapes, no emoji) ---- */
@@ -183,7 +196,7 @@ const SPARKLE = (
   <path d="M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z" fill="#D4A85A" />
 );
 const QUESTION = (
-  <text x="0" y="4" textAnchor="middle" fontSize="13" fontWeight="700" fill={MINT} fontFamily="var(--font-sans)">?</text>
+  <text x="0" y="4" textAnchor="middle" fontSize="13" fontWeight="700" fill="#B7E4C7" fontFamily="var(--font-sans)">?</text>
 );
 const EXCLAIM = (
   <text x="0" y="4" textAnchor="middle" fontSize="13" fontWeight="700" fill="#D4A85A" fontFamily="var(--font-sans)">!</text>
@@ -196,13 +209,13 @@ const SWEAT = (
 );
 
 const EMOTE = {
-  heart: { node: HEART, x: 168, y: 26, cls: "heart" },
-  sparkle: { node: SPARKLE, x: 168, y: 30, cls: "sparkle" },
-  sparkles: { node: SPARKLE, x: 172, y: 24, cls: "sparkle" },
-  question: { node: QUESTION, x: 166, y: 30, cls: "question" },
-  exclaim: { node: EXCLAIM, x: 166, y: 30, cls: "exclaim" },
-  zzz: { node: ZZZ, x: 164, y: 26, cls: "zzz" },
-  sweat: { node: SWEAT, x: 164, y: 28, cls: "sweat" },
+  heart: { node: HEART, x: 172, y: 30, cls: "heart" },
+  sparkle: { node: SPARKLE, x: 172, y: 34, cls: "sparkle" },
+  sparkles: { node: SPARKLE, x: 176, y: 28, cls: "sparkle" },
+  question: { node: QUESTION, x: 170, y: 34, cls: "question" },
+  exclaim: { node: EXCLAIM, x: 170, y: 34, cls: "exclaim" },
+  zzz: { node: ZZZ, x: 168, y: 30, cls: "zzz" },
+  sweat: { node: SWEAT, x: 168, y: 32, cls: "sweat" },
 };
 
 const STATE_EMOTE = {
@@ -253,8 +266,8 @@ function CampusMascot({
     >
       <svg
         width={size}
-        height={mark ? size * 1.05 : size * 1.14}
-        viewBox={mark ? "34 -14 152 160" : "0 0 220 252"}
+        height={mark ? size * 0.97 : size * 1.14}
+        viewBox={mark ? "38 -8 144 136" : "0 0 220 252"}
         fill="none"
         aria-hidden="true"
         onPointerMove={animated ? onPointerMove : undefined}
@@ -264,63 +277,65 @@ function CampusMascot({
         {!mark && (
           <>
             {/* ground shadow */}
-            <ellipse className="mascot-shadow" cx="110" cy="243" rx="50" ry="7" fill="#14213D" opacity="0.14" />
+            <ellipse className="mascot-shadow" cx="110" cy="241" rx="52" ry="7.5" fill="#14213D" opacity="0.16" />
 
-            {/* legs + feet — ivory with green soles */}
-            <rect x="92" y="212" width="13" height="20" rx="6.5" fill="#E6DFCE" />
-            <rect x="115" y="212" width="13" height="20" rx="6.5" fill="#E6DFCE" />
-            <rect x="82" y="228" width="32" height="15" rx="7.5" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1" />
-            <rect x="106" y="228" width="32" height="15" rx="7.5" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1" />
-            <rect x="86" y="238" width="24" height="4" rx="2" fill="#1F4D3A" opacity="0.85" />
-            <rect x="110" y="238" width="24" height="4" rx="2" fill="#1F4D3A" opacity="0.85" />
+            {/* legs + feet — mint-green rounded feet */}
+            <rect x="90" y="195" width="15" height="28" rx="7.5" fill="#2A6A4C" />
+            <rect x="115" y="195" width="15" height="28" rx="7.5" fill="#2A6A4C" />
+            <rect x="82" y="218" width="31" height="15" rx="7.5" fill="#7FCBA4" stroke="#1F4D3A" strokeWidth="0.8" strokeOpacity="0.4" />
+            <rect x="107" y="218" width="31" height="15" rx="7.5" fill="#7FCBA4" stroke="#1F4D3A" strokeWidth="0.8" strokeOpacity="0.4" />
+            <rect x="88" y="221" width="5" height="3" rx="1.5" fill="#3F8F6B" opacity="0.8" />
+            <rect x="127" y="221" width="5" height="3" rx="1.5" fill="#3F8F6B" opacity="0.8" />
 
-            {/* arms — ivory sleeves, forest hands */}
+            {/* arms — forest sleeves, mint round hands (behind torso) */}
             <g className="mascot-arm mascot-arm-l">
-              <rect x="48" y="150" width="13" height="30" rx="6.5" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1" transform="rotate(16 54 165)" />
-              <circle cx="45" cy="181" r="8" fill="#1F4D3A" />
+              <rect x="46" y="146" width="14" height="34" rx="7" fill="#3A8260" transform="rotate(18 53 163)" />
+              <circle cx="45" cy="181" r="8.5" fill="#7FCBA4" stroke="#1F4D3A" strokeWidth="1" strokeOpacity="0.4" />
             </g>
             <g className="mascot-arm mascot-arm-r">
-              <rect x="159" y="150" width="13" height="30" rx="6.5" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1" transform="rotate(-16 166 165)" />
-              <circle cx="175" cy="181" r="8" fill="#1F4D3A" />
+              <rect x="160" y="146" width="14" height="34" rx="7" fill="#3A8260" transform="rotate(-18 167 163)" />
+              <circle cx="175" cy="181" r="8.5" fill="#7FCBA4" stroke="#1F4D3A" strokeWidth="1" strokeOpacity="0.4" />
             </g>
 
-            {/* torso — small, rounded, ivory with gold chest core */}
+            {/* torso + neck (breathing group) */}
             <g className="mascot-bodyg">
-              <rect x="66" y="132" width="88" height="80" rx="24" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1.2" />
-              <path d="M66 148 Q66 132 82 132 L138 132 Q154 132 154 148 L154 160 Q110 172 66 160 Z" fill="#E6DFCE" opacity="0.7" />
-              <rect x="100" y="118" width="20" height="16" rx="7" fill="#E6DFCE" />
+              <rect x="63" y="126" width="94" height="84" rx="26" fill="#3A8260" stroke="#1F4D3A" strokeWidth="1" strokeOpacity="0.4" />
+              <path d="M63 152 Q63 168 77 168 L143 168 Q157 168 157 152 L157 178 Q157 210 126 210 L94 210 Q63 210 63 178 Z" fill="#2A6A4C" opacity="0.55" />
+              <rect x="101" y="110" width="18" height="18" rx="7" fill="#2E7656" />
+              <rect x="105" y="112" width="10" height="3" rx="1.5" fill="#7FCBA4" opacity="0.8" />
+              {/* chest emblem — gold ring, cream disc, forest check */}
               <g className="mascot-core">
-                <circle cx="110" cy="166" r="15" fill="#E6DFCE" />
-                <circle cx="110" cy="166" r="11" fill="#D4A85A" />
-                <circle cx="110" cy="166" r="11" fill="none" stroke="#F4F0E6" strokeWidth="1.2" opacity="0.8" />
-                <path d="M105 163 L109.5 167.5 L116 157" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
+                <circle cx="110" cy="165" r="16" fill="#2A6A4C" opacity="0.5" />
+                <circle cx="110" cy="165" r="13" fill={CREAM} stroke="#D4A85A" strokeWidth="2.4" />
+                <path d="M104 162 L109.5 167.5 L117 156.5" stroke="#1F4D3A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
               </g>
             </g>
           </>
         )}
 
-        {/* head — big, round, ivory shell + thin outline */}
+        {/* head — ear pods, shell, visor, face, antenna (tilts as one unit) */}
         <g className="mascot-head">
           {/* ear pods — forest green with gold dots */}
-          <rect x="42" y="74" width="13" height="30" rx="6.5" fill="#1F4D3A" />
-          <rect x="165" y="74" width="13" height="30" rx="6.5" fill="#1F4D3A" />
-          <circle cx="48.5" cy="88" r="2.8" fill="#D4A85A" />
-          <circle cx="171.5" cy="88" r="2.8" fill="#D4A85A" />
+          <rect x="44" y="82" width="12" height="26" rx="6" fill="#2E7656" stroke="#1F4D3A" strokeWidth="0.8" strokeOpacity="0.4" />
+          <rect x="164" y="82" width="12" height="26" rx="6" fill="#2E7656" stroke="#1F4D3A" strokeWidth="0.8" strokeOpacity="0.4" />
+          <circle cx="50" cy="95" r="2.6" fill="#D4A85A" />
+          <circle cx="170" cy="95" r="2.6" fill="#D4A85A" />
 
-          {/* head shell */}
-          <rect x="50" y="16" width="120" height="124" rx="52" fill="#F4F0E6" stroke="#CFC8B8" strokeWidth="1.4" />
-          <path d="M72 30 Q110 16 148 30" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.5" fill="none" />
-          <path d="M76 132 Q110 140 144 132" stroke="#E6DFCE" strokeWidth="3" strokeLinecap="round" opacity="0.8" fill="none" />
+          {/* head shell — green with underside shade + top highlight stripe */}
+          <rect x="56" y="28" width="108" height="94" rx="34" fill="#3F8F6B" stroke="#1F4D3A" strokeWidth="1" strokeOpacity="0.4" />
+          <path d="M70 33 Q110 20 150 33 L150 38 Q110 26 70 38 Z" fill="#6FBF98" opacity="0.6" />
+          <path d="M60 112 Q110 126 160 112 L160 122 Q110 136 60 122 Z" fill="#2E7656" opacity="0.65" />
+          <path d="M84 117 Q110 123 136 117" stroke="#1F4D3A" strokeWidth="1.6" strokeLinecap="round" opacity="0.3" fill="none" />
 
-          {/* visor — deep ink face screen with mint rim */}
-          <rect x="64" y="50" width="92" height="66" rx="26" fill="#10201A" />
-          <rect x="64" y="50" width="92" height="66" rx="26" fill="none" stroke="#2E5C46" strokeWidth="1.6" opacity="0.9" />
-          <rect x="70" y="56" width="80" height="10" rx="5" fill="#ffffff" opacity="0.07" />
-          <rect x="70" y="98" width="80" height="12" rx="6" fill="#000000" opacity="0.18" />
+          {/* visor — the face screen; eyes + mouth live inside it */}
+          <rect x="68" y="58" width="84" height="56" rx="22" fill="#10201A" />
+          <rect x="68" y="58" width="84" height="56" rx="22" fill="none" stroke="#5FB38A" strokeWidth="1.5" opacity="0.5" />
+          <rect x="73" y="63" width="74" height="14" rx="7" fill="#ffffff" opacity="0.07" />
+          <rect x="73" y="94" width="74" height="14" rx="7" fill="#000000" opacity="0.18" />
 
-          {/* blush cheeks inside the visor */}
-          <circle cx="76" cy="103" r="5" fill="#E8B98A" opacity="0.45" />
-          <circle cx="144" cy="103" r="5" fill="#E8B98A" opacity="0.45" />
+          {/* blush cheeks inside the visor (pulse on happy states) */}
+          <circle className="mascot-cheek" cx="81" cy="104" r="4.6" fill="#E8B98A" opacity="0.55" />
+          <circle className="mascot-cheek" cx="139" cy="104" r="4.6" fill="#E8B98A" opacity="0.55" />
 
           {/* eyes — one variant visible per state */}
           <g className="mascot-eyes mascot-eyes-open">
@@ -352,13 +367,12 @@ function CampusMascot({
             </g>
           ))}
 
-          {/* antenna — spring + gold tip */}
+          {/* antenna — forest stem + gold tip with lighter dot */}
           <g className="mascot-antenna">
-            <rect x="105" y="2" width="10" height="16" rx="5" fill="#E6DFCE" stroke="#CFC8B8" strokeWidth="0.8" />
-            <path d="M106 6 h8 M106 10 h8" stroke="#1F4D3A" strokeWidth="1.3" opacity="0.6" />
-            <circle cx="110" cy="-2" r="8.5" fill="#D4A85A" />
-            <circle cx="110" cy="-2" r="8.5" fill="none" stroke="#B8893B" strokeWidth="1" opacity="0.6" />
-            <circle cx="107.5" cy="-4.5" r="2" fill="#ffffff" opacity="0.85" />
+            <rect x="105" y="10" width="10" height="20" rx="5" fill="#2E7656" stroke="#1F4D3A" strokeWidth="0.8" strokeOpacity="0.4" />
+            <path d="M106 14 h8 M106 18 h8" stroke="#7FCBA4" strokeWidth="1.4" opacity="0.7" />
+            <circle cx="110" cy="8" r="9.5" fill="#D4A85A" stroke="#B8893B" strokeWidth="1" opacity="0.9" />
+            <circle cx="107" cy="5" r="2.2" fill="#F1E3C2" opacity="0.9" />
           </g>
 
           {/* emote particle — floats up and fades */}

@@ -564,3 +564,23 @@
     transition: none !important;
   }
 }
+
+/* ================= Cheek pulse (happy states) ================= */
+
+.mascot-cheek {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mascot-happy .mascot-cheek,
+.mascot-heartEyes .mascot-cheek,
+.mascot-celebrate .mascot-cheek,
+.mascot-greeting .mascot-cheek,
+.mascot-encouraging .mascot-cheek {
+  animation: mascot-cheek-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes mascot-cheek-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
