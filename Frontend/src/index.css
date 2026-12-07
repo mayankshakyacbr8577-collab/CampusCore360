@@ -102,7 +102,7 @@ button {
 [data-theme="dark"] body {
   background-image: radial-gradient(
     1100px 480px at 50% -8%,
-    var(--glow),
+    color-mix(in srgb, var(--accent) 7%, transparent),
     transparent 70%
   );
   background-repeat: no-repeat;

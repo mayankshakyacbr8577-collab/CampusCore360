@@ -103,18 +103,18 @@
 
 [data-theme="dark"] {
   /* Deep charcoal-forest — layered: page < chrome < cards < raised */
-  --bg: #0b0f0c;
-  --chrome: #121814;
-  --surface: #1a211c;
-  --surface-2: #222a24;
-  --raised: #28322b;
-  --sidebar-bg: #121814;
-  --border: #2e3a33;
-  --border-strong: #3f4c44;
+  --bg: #0b0f0d;
+  --chrome: #101512;
+  --surface: #151b17;
+  --surface-2: #1a211c;
+  --raised: #1b221d;
+  --sidebar-bg: #101512;
+  --border: #232b25;
+  --border-strong: #34403a;
 
-  --ink: #eef2ec;
-  --ink-2: #bcc4bc;
-  --muted: #8b958c;
+  --ink: #ecefea;
+  --ink-2: #c3c9c1;
+  --muted: #8a958d;
 
   --accent: #5fb38a;
   --accent-hover: #7cc7a2;
