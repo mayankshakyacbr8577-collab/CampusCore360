@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
+  PolarAngleAxis,
+  RadialBar,
+  RadialBarChart,
   ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
 } from "recharts";
 import { Sparkles,
   GraduationCap,
@@ -76,16 +73,6 @@ const fadeUp = {
   }),
 };
 
-function AttendanceTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="dash-chart-tooltip">
-      <span className="dash-chart-tooltip__label">{label}</span>
-      <span className="dash-chart-tooltip__value">{payload[0].value}%</span>
-    </div>
-  );
-}
-
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -96,6 +83,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [chartColors, setChartColors] = useState({ accent: "", track: "" });
 
   useEffect(() => {
     const load = async () => {
@@ -110,6 +98,20 @@ function Dashboard() {
       }
     };
     load();
+  }, []);
+
+  // Chart colors come from CSS variables so they follow light/dark theme.
+  useEffect(() => {
+    const read = () => {
+      const cs = getComputedStyle(document.documentElement);
+      setChartColors({
+        accent: cs.getPropertyValue("--accent").trim(),
+        track: cs.getPropertyValue("--surface-2").trim(),
+      });
+    };
+    read();
+    window.addEventListener("cc360:theme", read);
+    return () => window.removeEventListener("cc360:theme", read);
   }, []);
 
   const handleMenuClick = (name) => {
@@ -130,11 +132,8 @@ function Dashboard() {
   const firstName = (user?.name || "there").split(" ")[0];
   const todayPct = parseFloat(attendance.percentage) || 0;
   const overallPct = parseFloat(stats?.attendance?.overall?.percentage) || 0;
-
-  const chartData = [
-    { name: "Today", value: Number(todayPct.toFixed(1)) },
-    { name: "Overall", value: Number(overallPct.toFixed(1)) },
-  ];
+  const hasToday = attendance.total > 0;
+  const heroPct = hasToday ? todayPct : overallPct;
 
   if (loading) {
     return (
@@ -197,20 +196,26 @@ function Dashboard() {
           <div className="dash-hero__main">
             <div className="dash-hero__label">
               <ClipboardCheck size={16} strokeWidth={1.75} />
-              Attendance today
+              {hasToday ? "Attendance today" : "Attendance"}
             </div>
             <div className="dash-hero__number">
-              {attendance.total > 0 ? `${attendance.percentage}%` : "—"}
+              {heroPct.toFixed(1)}%
             </div>
-            <div className="dash-hero__meta">
-              <span><b className="dash-dot dash-dot--present" />{attendance.present.toLocaleString()} present</span>
-              <span><b className="dash-dot dash-dot--absent" />{attendance.absent.toLocaleString()} absent</span>
-              <span className="dash-hero__total">{attendance.total.toLocaleString()} records</span>
-            </div>
+            {hasToday ? (
+              <div className="dash-hero__meta">
+                <span><b className="dash-dot dash-dot--present" />{attendance.present.toLocaleString()} present</span>
+                <span><b className="dash-dot dash-dot--absent" />{attendance.absent.toLocaleString()} absent</span>
+                <span className="dash-hero__total">{attendance.total.toLocaleString()} records</span>
+              </div>
+            ) : (
+              <div className="dash-hero__meta">
+                <span className="dash-hero__total">No attendance marked today</span>
+              </div>
+            )}
             <div className="attendance-progress dash-hero__progress">
               <div
                 className="attendance-progress-fill"
-                style={{ width: `${Math.min(todayPct, 100)}%` }}
+                style={{ width: `${Math.min(heroPct, 100)}%` }}
               />
             </div>
           </div>
@@ -218,29 +223,32 @@ function Dashboard() {
           <div className="dash-hero__chart">
             <div className="dash-hero__chart-title">Attendance rate</div>
             <div className="dash-hero__chart-sub">
-              Today vs. all-time · {overallPct}% overall
+              {hasToday
+                ? `Today ${todayPct.toFixed(1)}% · ${overallPct.toFixed(1)}% overall`
+                : `No attendance marked today · ${overallPct.toFixed(1)}% overall`}
             </div>
-            <div className="dash-chart">
-              <ResponsiveContainer width="100%" height={150}>
-                <BarChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }} barCategoryGap="28%">
-                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 11, fill: "var(--muted)", fontFamily: "var(--font-sans)" }}
-                    axisLine={false}
-                    tickLine={false}
+            <div className="dash-gauge">
+              <ResponsiveContainer width="100%" height={168}>
+                <RadialBarChart
+                  innerRadius="70%"
+                  outerRadius="92%"
+                  data={[{ value: Math.min(heroPct, 100) }]}
+                  startAngle={90}
+                  endAngle={-270}
+                >
+                  <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
+                  <RadialBar
+                    dataKey="value"
+                    cornerRadius={8}
+                    fill={chartColors.accent}
+                    background={{ fill: chartColors.track }}
                   />
-                  <YAxis
-                    domain={[0, 100]}
-                    tick={{ fontSize: 10, fill: "var(--muted)", fontFamily: "var(--font-mono)" }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `${v}%`}
-                  />
-                  <Tooltip content={<AttendanceTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                  <Bar dataKey="value" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={44} />
-                </BarChart>
+                </RadialBarChart>
               </ResponsiveContainer>
+              <div className="dash-gauge__center">
+                <strong>{heroPct.toFixed(1)}%</strong>
+                <span>{hasToday ? "today" : "overall"}</span>
+              </div>
             </div>
             <button
               className="erp-small-btn dash-hero__cta"
@@ -264,25 +272,25 @@ function Dashboard() {
           </div>
           <div className="dash-snapshot__rows">
             <button className="dash-snapshot__row" onClick={() => handleMenuClick("Students")}>
-              <span className="dash-snapshot__icon blue"><GraduationCap size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__icon"><GraduationCap size={16} strokeWidth={1.75} /></span>
               <span className="dash-snapshot__label">Students</span>
               <span className="dash-snapshot__value">{(counts.students ?? 0).toLocaleString()}</span>
               <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
             </button>
             <button className="dash-snapshot__row" onClick={() => handleMenuClick("Faculty")}>
-              <span className="dash-snapshot__icon purple"><Users size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__icon"><Users size={16} strokeWidth={1.75} /></span>
               <span className="dash-snapshot__label">Faculty</span>
               <span className="dash-snapshot__value">{(counts.faculty ?? 0).toLocaleString()}</span>
               <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
             </button>
             <button className="dash-snapshot__row" onClick={() => handleMenuClick("Courses")}>
-              <span className="dash-snapshot__icon orange"><LibraryBig size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__icon"><LibraryBig size={16} strokeWidth={1.75} /></span>
               <span className="dash-snapshot__label">Courses</span>
               <span className="dash-snapshot__value">{(counts.courses ?? 0).toLocaleString()}</span>
               <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
             </button>
             <div className="dash-snapshot__row dash-snapshot__row--static">
-              <span className="dash-snapshot__icon green"><FileText size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__icon"><FileText size={16} strokeWidth={1.75} /></span>
               <span className="dash-snapshot__label">Departments</span>
               <span className="dash-snapshot__value">{counts.departments ?? 0}</span>
             </div>

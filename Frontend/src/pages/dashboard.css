@@ -136,31 +136,37 @@
   margin: 2px 0 var(--space-2);
 }
 
-.dash-chart {
+.dash-gauge {
+  position: relative;
   width: 100%;
 }
 
-.dash-chart-tooltip {
+.dash-gauge__center {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: var(--shadow-md);
-  padding: 6px 10px;
-  font-size: var(--text-xs);
+  justify-content: center;
+  pointer-events: none;
 }
 
-.dash-chart-tooltip__label {
-  color: var(--muted);
-}
-
-.dash-chart-tooltip__value {
-  font-family: var(--font-mono);
+.dash-gauge__center strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.dash-gauge__center span {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 2px;
 }
 
 .dash-hero__cta {
@@ -207,16 +213,13 @@ button.dash-snapshot__row:hover {
   width: 30px;
   height: 30px;
   border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-
-.dash-snapshot__icon.blue { background: var(--info-soft); color: var(--info); }
-.dash-snapshot__icon.purple { background: var(--accent-soft); color: var(--accent); }
-.dash-snapshot__icon.orange { background: var(--warning-soft); color: var(--warning); }
-.dash-snapshot__icon.green { background: var(--success-soft); color: var(--success); }
 
 .dash-snapshot__label {
   font-size: var(--text-sm);
@@ -225,8 +228,8 @@ button.dash-snapshot__row:hover {
 }
 
 .dash-snapshot__value {
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;

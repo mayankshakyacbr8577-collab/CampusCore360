@@ -1,12 +1,26 @@
-import { useState } from "react";
+import { Sparkles, ShieldCheck, Database, BookOpen } from "lucide-react";
 import CampusAIChat from "../../components/ai/CampusAIChat";
-import CampusMascot from "../../components/mascot/CampusMascot";
 import "../../components/ai/ai.css";
-import "../../components/mascot/mascot.css";
+
+const SCOPE_ITEMS = [
+  {
+    icon: ShieldCheck,
+    title: "Role-scoped access",
+    text: "Answers only include data your role is permitted to see — students see their own records, faculty their courses.",
+  },
+  {
+    icon: Database,
+    title: "Live ERP data",
+    text: "Attendance, results, exams, courses and campus records, read directly from your institution's database.",
+  },
+  {
+    icon: BookOpen,
+    title: "Uploaded documents",
+    text: "Knowledge Hub PDFs are searched with page-level citations you can verify.",
+  },
+];
 
 function AIAssistant() {
-  const [mascotState, setMascotState] = useState("idle");
-
   return (
     <section className="erp-content">
       <div className="erp-page-header">
@@ -21,29 +35,36 @@ function AIAssistant() {
       </div>
 
       <div className="ai-assistant-layout">
-        {/* Mascot hero — dedicated to this page only */}
-        <aside className="ai-mascot-card">
-          <div className="ai-mascot-stage">
-            <CampusMascot state={mascotState} size={190} />
+        {/* What Campus AI can see — scope & privacy summary */}
+        <aside className="ai-scope-card">
+          <div className="ai-scope-card__head">
+            <span className="ai-scope-card__icon">
+              <Sparkles size={16} strokeWidth={1.75} />
+            </span>
+            <strong>What Campus AI can see</strong>
           </div>
-          <div className="ai-mascot-info">
-            <strong>Meet Cami</strong>
-            <p>
-              Your campus companion. I can answer general questions and look up
-              your live attendance, results, exams and courses — always within
-              your role permissions.
-            </p>
-            <ul className="ai-mascot-features">
-              <li>Live ERP answers</li>
-              <li>Role-aware data</li>
-              <li>Always secure</li>
-            </ul>
-          </div>
+          <ul className="ai-scope-list">
+            {SCOPE_ITEMS.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <span className="ai-scope-list__icon">
+                  <Icon size={15} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="ai-scope-note">
+            Conversations are private to your account and are never shared
+            with other users.
+          </p>
         </aside>
 
         {/* Chat panel */}
         <div className="ai-page">
-          <CampusAIChat hero onMascotState={setMascotState} />
+          <CampusAIChat hero />
         </div>
       </div>
     </section>

@@ -474,3 +474,15 @@
     transition: none !important;
   }
 }
+
+/* ================= Dark theme: lift body tones for contrast ================= */
+
+[data-theme="dark"] .mascot rect[fill="#2E5C46"],
+[data-theme="dark"] .mascot rect[fill="#1F4D3A"] {
+  fill: #3e7057;
+}
+
+[data-theme="dark"] .mascot rect[fill="#173B2C"],
+[data-theme="dark"] .mascot rect[fill="#0F1F18"] {
+  fill: #24493a;
+}
