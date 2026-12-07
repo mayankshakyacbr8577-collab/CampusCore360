@@ -1,4 +1,5 @@
-import { BotIcon } from "./icons";
+import CamiIcon from "../mascot/CamiIcon";
+import "../mascot/mascot.css";
 
 // Decode HTML entities (&#x20;, &amp;, &nbsp; ...) into literal characters.
 // Output is rendered as React text — never injected as HTML, so decoding
@@ -103,7 +104,7 @@ const dedupeSources = (sources) => {
   });
 };
 
-function ChatMessage({ message }) {
+function ChatMessage({ message, showAvatar = true }) {
   const isUser = message.role === "user";
   const isError = message.error;
 
@@ -119,11 +120,12 @@ function ChatMessage({ message }) {
 
   return (
     <div className={`ai-msg ${isUser ? "ai-msg-user" : "ai-msg-assistant"}`}>
-      {!isUser && (
+      {!isUser && showAvatar && (
         <div className="ai-msg-avatar" aria-hidden="true">
-          <BotIcon size={15} />
+          <CamiIcon size={20} />
         </div>
       )}
+      {!isUser && !showAvatar && <span className="ai-msg-avatar-spacer" aria-hidden="true" />}
       <div className={`ai-bubble ${isError ? "ai-bubble-error" : ""}`}>
         {isError && <strong className="ai-error-title">Campus AI offline</strong>}
         {isUser ? decodeEntities(content) : renderMarkdown(content)}

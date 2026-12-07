@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Sparkles, ShieldCheck, Database, BookOpen } from "lucide-react";
 import CampusAIChat from "../../components/ai/CampusAIChat";
+import CampusMascot from "../../components/mascot/CampusMascot";
 import "../../components/ai/ai.css";
+import "../../components/mascot/mascot.css";
 
 const SCOPE_ITEMS = [
   {
@@ -21,6 +24,8 @@ const SCOPE_ITEMS = [
 ];
 
 function AIAssistant() {
+  const [mascotState, setMascotState] = useState("greeting");
+
   return (
     <section className="erp-content">
       <div className="erp-page-header">
@@ -35,7 +40,7 @@ function AIAssistant() {
       </div>
 
       <div className="ai-assistant-layout">
-        {/* What Campus AI can see — scope & privacy summary */}
+        {/* What Campus AI can see — scope & privacy summary + live Cami */}
         <aside className="ai-scope-card">
           <div className="ai-scope-card__head">
             <span className="ai-scope-card__icon">
@@ -56,6 +61,12 @@ function AIAssistant() {
               </li>
             ))}
           </ul>
+
+          <div className="ai-mood-card">
+            <span className="ai-mood-card__label">Cami's mood</span>
+            <CampusMascot state={mascotState} size={140} showCaption={false} />
+          </div>
+
           <p className="ai-scope-note">
             Conversations are private to your account and are never shared
             with other users.
@@ -64,7 +75,7 @@ function AIAssistant() {
 
         {/* Chat panel */}
         <div className="ai-page">
-          <CampusAIChat hero />
+          <CampusAIChat hero onMascotState={setMascotState} showHeroMascot={false} />
         </div>
       </div>
     </section>

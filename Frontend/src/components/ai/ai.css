@@ -232,6 +232,7 @@
   justify-content: space-between;
   gap: 8px;
   text-align: left;
+  min-height: 54px;
   padding: 12px 14px;
   border-radius: var(--r-md);
   border: 1px solid var(--border);
@@ -303,6 +304,16 @@
   margin-top: 2px;
 }
 
+.ai-msg-avatar:has(.mascot) {
+  background: transparent;
+}
+
+.ai-msg-avatar-spacer {
+  width: 28px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 .ai-bubble {
   padding: 11px 14px;
   border-radius: var(--r-lg);
@@ -322,6 +333,7 @@
 }
 
 .ai-msg-assistant .ai-bubble {
+  background: var(--surface-2);
   border-bottom-left-radius: var(--r-sm);
 }
 
@@ -740,14 +752,14 @@
   max-width: 780px;
   margin: 0 auto;
   width: 100%;
-  height: calc(100vh - 150px);
+  height: calc(100dvh - 150px);
   min-height: 480px;
 }
 
 .ai-assistant-layout .ai-page {
   max-width: none;
   margin: 0;
-  height: calc(100vh - 200px);
+  height: calc(100dvh - 210px);
   min-height: 540px;
 }
 
@@ -833,7 +845,7 @@
   }
 
   .ai-assistant-layout .ai-page {
-    height: calc(100vh - 240px);
+    height: calc(100dvh - 250px);
     min-height: 480px;
   }
 }
@@ -969,4 +981,25 @@
 @keyframes ai-pill-in {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- "Cami's mood" mini card (scope panel) ---- */
+.ai-mood-card {
+  margin-top: 16px;
+  padding: 12px 14px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ai-mood-card__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
 }

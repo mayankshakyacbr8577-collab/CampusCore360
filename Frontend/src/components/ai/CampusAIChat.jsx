@@ -7,9 +7,10 @@ import SuggestedPrompts from "./SuggestedPrompts";
 import { PROMPTS } from "./promptPresets";
 import CampusMascot from "../mascot/CampusMascot";
 import "../mascot/mascot.css";
-import { SparklesIcon, BotIcon, ClearIcon, BookIcon } from "./icons";
+import { SparklesIcon, ClearIcon, BookIcon } from "./icons";
 import { ArrowRight } from "lucide-react";
 import { reactionFor } from "../mascot/reactionEngine";
+import CamiIcon from "../mascot/CamiIcon";
 import "./ai.css";
 
 const DEFAULT_WELCOME = {
@@ -25,7 +26,7 @@ function TypingIndicator() {
   return (
     <div className="ai-msg ai-msg-assistant">
       <div className="ai-msg-avatar" aria-hidden="true">
-        <BotIcon size={15} />
+        <CamiIcon size={18} />
       </div>
       <div className="ai-bubble ai-typing" aria-label="Assistant is typing">
         <span></span>
@@ -41,7 +42,7 @@ function TypingIndicator() {
 // ERP conversations can contain sensitive student/faculty data.
 const sessionCache = new Map();
 
-function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false, headerTitle = "Campus AI", headerSubtitle = "Academic Assistant", headerIcon = "cami" }) {
+function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant", onMascotState, hero = false, showHeroMascot = true, headerTitle = "Campus AI", headerSubtitle = "Academic Assistant", headerIcon = "cami" }) {
   const { user } = useAuth();
   const role = user?.role || "admin";
 
@@ -312,14 +313,16 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
       <div className="ai-messages" ref={scrollRef} aria-live="polite">
         {hero && messages.length <= 1 ? (
           <div className="ai-welcome-hero">
-            <div
-              className="ai-welcome-mascot"
-              onMouseEnter={() => mascotPeek("curious")}
-              onClick={() => mascotPeek("surprised", 1200)}
-              title="Cami"
-            >
-              <CampusMascot state={mascotState} size={92} />
-            </div>
+            {showHeroMascot && (
+              <div
+                className="ai-welcome-mascot"
+                onMouseEnter={() => mascotPeek("curious")}
+                onClick={() => mascotPeek("surprised", 1200)}
+                title="Cami"
+              >
+                <CampusMascot state={mascotState} size={92} />
+              </div>
+            )}
             <h2 className="ai-welcome-title">Hi {firstName}, I'm Cami</h2>
             <p className="ai-welcome-sub">{greeting}</p>
             <div className="ai-welcome-label">
@@ -343,11 +346,15 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           </div>
         ) : (
           <>
-            {messages
-              .filter((_, i) => !(hero && i === 0))
-              .map((m, i) => (
-                <ChatMessage key={i} message={m} />
-              ))}
+            {(() => {
+              const visible = messages.filter((_, i) => !(hero && i === 0));
+              return visible.map((m, i) => {
+                const prev = visible[i - 1];
+                const showAvatar =
+                  m.role !== "user" && (!prev || prev.role === "user" || prev.error);
+                return <ChatMessage key={i} message={m} showAvatar={showAvatar} />;
+              });
+            })()}
             {typing && <TypingIndicator />}
           </>
         )}
