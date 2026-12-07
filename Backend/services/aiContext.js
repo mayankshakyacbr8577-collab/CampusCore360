@@ -555,8 +555,11 @@ const buildLowAttendanceSlice = async (courseIds) => {
   }));
 };
 
-// Per-exam + per-course result aggregates for assigned courses, plus a
-// bounded list of the most recent individual results (name + studentId only).
+// Per-exam + per-course result AGGREGATES for assigned courses.
+// Individual student results (names, IDs, marks, grades, pass/fail) are
+// NEVER included — faculty must not receive individual student result
+// data through the AI Assistant (enforced additionally by
+// services/aiChatPolicy.js before this builder even runs).
 const buildFacultyResultsSlice = async (courseIds) => {
   const perExam = await Result.aggregate([
     { $match: { course: { $in: courseIds } } },
@@ -615,33 +618,7 @@ const buildFacultyResultsSlice = async (courseIds) => {
     { $limit: 15 },
   ]);
 
-  const recent = await Result.find({ course: { $in: courseIds } })
-    .populate("student", "name studentId")
-    .populate("course", "courseCode name")
-    .populate("examination", "name examType date")
-    .sort({ createdAt: -1 })
-    .limit(15)
-    .select(
-      "student course examination marksObtained totalMarks percentage grade status createdAt"
-    )
-    .lean();
-
-  return {
-    perExam,
-    recent: recent.map((r) => ({
-      student: r.student?.name || "Unknown",
-      studentId: r.student?.studentId || null,
-      course: r.course?.courseCode || null,
-      exam: r.examination?.name || null,
-      examType: r.examination?.examType || null,
-      examDate: r.examination?.date || null,
-      marksObtained: r.marksObtained,
-      totalMarks: r.totalMarks,
-      percentage: r.percentage,
-      grade: r.grade,
-      status: r.status,
-    })),
-  };
+  return { perExam };
 };
 
 // Faculty size cap — staged trimming tailored to the faculty context shape.
@@ -656,14 +633,7 @@ const enforceFacultySizeCap = (ctx) => {
     if (json.length <= MAX_CONTEXT_CHARS) return json;
   }
 
-  // Stage 2: shrink recent results to 5
-  if (ctx.results?.recent?.length > 5) {
-    ctx.results.recent = ctx.results.recent.slice(0, 5);
-    json = JSON.stringify(ctx);
-    if (json.length <= MAX_CONTEXT_CHARS) return json;
-  }
-
-  // Stage 3: drop per-exam detail
+  // Stage 2: shrink per-exam detail
   if (ctx.results?.perExam) {
     ctx.results.perExam = ctx.results.perExam.slice(0, 5);
     json = JSON.stringify(ctx);
@@ -1253,7 +1223,10 @@ const resolveContextSignature = async (user, message) => {
   try {
     const intents = detectIntents(message || "");
     const intentPart = [...new Set(intents)].sort().join(",");
-    const parts = [user.role, intentPart];
+    // "ctxv2": context-shape version — bumped when slice contents change
+    // (e.g. faculty results went aggregate-only) so entries cached by an
+    // older shape can never be served after deploy.
+    const parts = [user.role, intentPart, "ctxv2"];
 
     if (user.role === "student") {
       const student = await getLinkedStudent(user);

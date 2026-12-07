@@ -14,6 +14,7 @@ const {
 } = require("../services/aiContext");
 const { checkAiRateLimit } = require("../middleware/aiRateLimit");
 const { erpContextCache } = require("../services/erpContextCache");
+const { checkAiChatPolicy } = require("../services/aiChatPolicy");
 const Document = require("../models/Document");
 const { visibilityQuery } = require("../controllers/documentController");
 
@@ -104,6 +105,23 @@ router.post("/chat", async (req, res) => {
     }
     if (message.length > 2000) {
       return res.status(400).json({ success: false, message: "Message is too long." });
+    }
+
+    // Deterministic result/marks access policy — runs BEFORE rate
+    // limiting, ERP context building, caching and the AI-service proxy.
+    // Individual student result/marks requests are refused here for
+    // faculty/admin (and for students asking about anyone but their own
+    // linked record), so no sensitive data is ever queried or sent to
+    // Gemini. Applies to both assistant and knowledge modes.
+    const policy = checkAiChatPolicy(req.user?.role, message.trim());
+    if (policy.blocked) {
+      return res.status(200).json({
+        success: true,
+        reply: policy.reply,
+        sources: [],
+        context_used: [],
+        blocked: true,
+      });
     }
 
     // Answer mode — resolved BEFORE rate limiting so assistant/knowledge

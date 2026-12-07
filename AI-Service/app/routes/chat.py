@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.models.schemas import ChatRequest, ChatResponse
 from app.rag import retriever
 from app.services import gemini_service
+from app.utils import chat_policy
 from app.utils.internal_auth import verify_internal_key
 
 logger = logging.getLogger("campuscore360-ai.chat")
@@ -47,6 +48,16 @@ async def chat(req: ChatRequest):
         )
 
     ctx = req.user_context
+
+    # Deterministic result/marks access policy — defense-in-depth mirror
+    # of the Node backend check (Backend/services/aiChatPolicy.js). Runs
+    # BEFORE document retrieval and Gemini generation: individual
+    # student result/marks requests are refused deterministically so no
+    # sensitive phrasing — including prompt injection or follow-ups —
+    # can reach the model. Applies to both assistant and knowledge modes.
+    refusal = chat_policy.individual_result_refusal(ctx.role, req.message)
+    if refusal:
+        return ChatResponse(reply=refusal, sources=[], context_used=[])
 
     # Phase 4B2/5: permission-scoped document retrieval — knowledge mode only.
     # "assistant" mode skips retrieval entirely: no embedding call, no doc

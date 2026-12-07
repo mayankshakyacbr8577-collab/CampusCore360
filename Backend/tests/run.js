@@ -9,6 +9,7 @@ const SUITES = [
   "authFlow.test.js",
   "lifecycle.test.js",
   "aiContext.test.js",
+  "aiResultPolicy.test.js",
   "aiRateLimit.test.js",
   "reportFilters.test.js",
   "authRateLimit.test.js",

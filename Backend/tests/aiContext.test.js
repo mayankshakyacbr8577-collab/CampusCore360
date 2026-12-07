@@ -160,6 +160,9 @@ const parse = (json) => JSON.parse(json);
     check("F3 courses only assigned", facACtx.courses?.length === 1 && facACtx.courses[0].courseCode === "CS101");
     check("F4 attendance scoped to CS101", facACtx.attendance?.perCourse?.every((c) => c.course === "CS101"));
     check("F5 results scoped to CS101", !JSON.stringify(facACtx.results || {}).includes("PH101") && !JSON.stringify(facACtx.results || {}).includes("Context Student Two"));
+    // Aggregate-only: faculty must NEVER receive individual student
+    // results/marks through the AI context (names, IDs, marksObtained).
+    check("F5b faculty results slice has no individual data", !JSON.stringify(facACtx.results || {}).includes("marksObtained") && !JSON.stringify(facACtx.results || {}).includes("Context Student") && !JSON.stringify(facACtx.results || {}).includes('"recent"'));
     check("F6 low-attendance scoped", !JSON.stringify(facACtx).includes("PH101"));
     check("F7 size cap", JSON.stringify(facACtx).length <= MAX_CONTEXT_CHARS);
 
