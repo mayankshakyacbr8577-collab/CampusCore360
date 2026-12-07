@@ -1750,3 +1750,35 @@
 [data-theme="dark"] .ai-panel {
   background: var(--raised);
 }
+
+/* Soft accent glow on the active nav item (dark only, <=10% alpha) */
+[data-theme="dark"] .erp-nav-item.active {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 14px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* ---- Login brand panel: line grid + oversized watermark ---- */
+.login-brand-section {
+  position: relative;
+  overflow: hidden;
+  background-image:
+    linear-gradient(color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.login-brand-section::after {
+  content: "360";
+  position: absolute;
+  right: -0.08em;
+  bottom: -0.28em;
+  font-family: var(--font-serif);
+  font-size: clamp(180px, 24vw, 320px);
+  font-weight: 600;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, currentColor 12%, transparent);
+  pointer-events: none;
+  user-select: none;
+}

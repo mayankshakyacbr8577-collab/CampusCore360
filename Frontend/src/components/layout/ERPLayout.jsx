@@ -136,6 +136,22 @@ function ERPLayout() {
     } catch { /* ignore */ }
   };
 
+  // Pointer-tracking spotlight coordinates for .dash-hero/.kh-card etc.
+  // Only on precise pointers; the CSS also gates on prefers-reduced-motion.
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const onMove = (e) => {
+      const el = e.target?.closest?.(".dash-hero, .dash-snapshot, .ai-promo, .kh-card");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onMove);
+  }, []);
+
   // Initial unread count + 60s poll; refresh on dropdown interactions too.
   useEffect(() => {
     const id = setTimeout(refreshUnread, 0);

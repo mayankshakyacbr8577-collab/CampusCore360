@@ -95,3 +95,73 @@ button {
     clip-path: circle(160vmax at var(--vt-x, 50vw) var(--vt-y, 50vh));
   }
 }
+
+/* ---- Restrained atmosphere (single accent hue, <=8-10% alpha) ---- */
+
+/* Dark only: faint radial light at the top of the page */
+[data-theme="dark"] body {
+  background-image: radial-gradient(
+    1100px 480px at 50% -8%,
+    var(--glow),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Film grain over the whole UI — 3%, never interactive */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: var(--grain);
+  background-size: 140px 140px;
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: 5000;
+}
+
+/* Pointer-tracking spotlight on dashboard tiles + knowledge cards */
+@media (hover: hover) and (pointer: fine) {
+  .dash-hero,
+  .dash-snapshot,
+  .ai-promo,
+  .kh-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dash-hero::after,
+  .dash-snapshot::after,
+  .ai-promo::after,
+  .kh-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, -20%),
+      var(--glow),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity var(--dur-med) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .dash-hero:hover::after,
+  .dash-snapshot:hover::after,
+  .ai-promo:hover::after,
+  .kh-card:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-hero::after,
+  .dash-snapshot::after,
+  .ai-promo::after,
+  .kh-card::after {
+    transition: none;
+  }
+}
