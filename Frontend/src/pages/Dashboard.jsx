@@ -1,17 +1,47 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  GraduationCap,
+  Users,
+  LibraryBig,
+  ClipboardCheck,
+  FileText,
+  ArrowRight,
+  ArrowUpRight,
+  UserPlus,
+  ChartColumn,
+  CalendarClock,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardStats } from "../services/dashboardService";
 import CamiIcon from "../components/mascot/CamiIcon";
 import "../components/ai/ai.css";
 import "../App.css";
+import "./dashboard.css";
 
 const ACTIVITY_META = {
-  student: { avatar: "blue", icon: "♙" },
-  faculty: { avatar: "purple", icon: "♟" },
-  course: { avatar: "orange", icon: "▣" },
-  exam: { avatar: "green", icon: "✓" },
+  student: { avatar: "blue", icon: GraduationCap },
+  faculty: { avatar: "purple", icon: Users },
+  course: { avatar: "orange", icon: LibraryBig },
+  exam: { avatar: "green", icon: FileText },
 };
+
+const QUICK_ACTIONS = [
+  { name: "Students", label: "Add Student", sub: "Create student record", icon: UserPlus, tone: "blue", adminOnly: true },
+  { name: "Faculty", label: "Manage Faculty", sub: "View faculty records", icon: Users, tone: "purple" },
+  { name: "Courses", label: "Manage Courses", sub: "View active courses", icon: LibraryBig, tone: "orange" },
+  { name: "Reports", label: "Generate Report", sub: "Download campus report", icon: ChartColumn, tone: "green" },
+];
 
 const timeAgo = (dateStr) => {
   const seconds = Math.floor((Date.now() - new Date(dateStr)) / 1000);
@@ -31,10 +61,37 @@ const formatExamDate = (dateStr) =>
     year: "numeric",
   });
 
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 8 },
+  show: (i = 0) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.22, delay: i * 0.04, ease: [0.22, 0.61, 0.36, 1] },
+  }),
+};
+
+function AttendanceTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="dash-chart-tooltip">
+      <span className="dash-chart-tooltip__label">{label}</span>
+      <span className="dash-chart-tooltip__value">{payload[0].value}%</span>
+    </div>
+  );
+}
+
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const reduceMotion = useReducedMotion();
 
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,17 +125,25 @@ function Dashboard() {
 
   const counts = stats?.counts || {};
   const attendance = stats?.attendance?.today || { present: 0, absent: 0, total: 0, percentage: "0.0" };
-  const absentPct = attendance.total > 0
-    ? (100 - parseFloat(attendance.percentage)).toFixed(1)
-    : "0.0";
   const activities = stats?.recentActivity || [];
   const upcomingExams = stats?.upcomingExams || [];
+
+  const firstName = (user?.name || "there").split(" ")[0];
+  const todayPct = parseFloat(attendance.percentage) || 0;
+  const overallPct = parseFloat(stats?.attendance?.overall?.percentage) || 0;
+
+  const chartData = [
+    { name: "Today", value: Number(todayPct.toFixed(1)) },
+    { name: "Overall", value: Number(overallPct.toFixed(1)) },
+  ];
 
   if (loading) {
     return (
       <section className="erp-content">
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center" }}>
-          Loading dashboard...
+        <div className="erp-panel dash-loading">
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--card" />
+          <span className="ui-skeleton ui-skeleton--card" />
         </div>
       </section>
     );
@@ -87,327 +152,182 @@ function Dashboard() {
   if (error) {
     return (
       <section className="erp-content">
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center", color: "#c0392b" }}>
+        <div className="erp-panel dash-loading" style={{ color: "var(--danger)" }}>
           {error}
         </div>
       </section>
     );
   }
 
+  const MotionSection = reduceMotion ? "div" : motion.section;
+  const motionProps = reduceMotion
+    ? {}
+    : { variants: fadeUp, initial: "hidden", animate: "show" };
+
   return (
     <section className="erp-content">
 
-      {/* PAGE HEADER */}
-      <div className="erp-page-header">
-
+      {/* GREETING HEADER */}
+      <MotionSection className="dash-header" {...motionProps} custom={0}>
         <div>
-          <span className="erp-welcome">
-            OVERVIEW
-          </span>
-
-          <h1>Dashboard</h1>
-
-          <p>
-            Welcome back, {user?.name || "User"}. Here's what's happening on your campus.
+          <span className="erp-welcome">Overview</span>
+          <h1 className="dash-greeting">{greeting()}, {firstName}</h1>
+          <p className="dash-subtitle">
+            {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            {" — "}here's what's happening on your campus.
           </p>
         </div>
-
         {isAdmin && (
           <button
             className="erp-primary-btn"
             onClick={() => navigate("/students")}
           >
-            <span>＋</span>
+            <UserPlus size={15} strokeWidth={1.75} />
             Add Student
           </button>
         )}
+      </MotionSection>
 
+      {/* BENTO GRID */}
+      <div className="dash-bento">
+
+        {/* HERO — today's attendance */}
+        <MotionSection
+          className="dash-hero erp-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 1 })}
+        >
+          <div className="dash-hero__main">
+            <div className="dash-hero__label">
+              <ClipboardCheck size={16} strokeWidth={1.75} />
+              Attendance today
+            </div>
+            <div className="dash-hero__number">
+              {attendance.total > 0 ? `${attendance.percentage}%` : "—"}
+            </div>
+            <div className="dash-hero__meta">
+              <span><b className="dash-dot dash-dot--present" />{attendance.present.toLocaleString()} present</span>
+              <span><b className="dash-dot dash-dot--absent" />{attendance.absent.toLocaleString()} absent</span>
+              <span className="dash-hero__total">{attendance.total.toLocaleString()} records</span>
+            </div>
+            <div className="attendance-progress dash-hero__progress">
+              <div
+                className="attendance-progress-fill"
+                style={{ width: `${Math.min(todayPct, 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="dash-hero__chart">
+            <div className="dash-hero__chart-title">Attendance rate</div>
+            <div className="dash-hero__chart-sub">
+              Today vs. all-time · {overallPct}% overall
+            </div>
+            <div className="dash-chart">
+              <ResponsiveContainer width="100%" height={150}>
+                <BarChart data={chartData} margin={{ top: 8, right: 4, left: -18, bottom: 0 }} barCategoryGap="28%">
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 11, fill: "var(--muted)", fontFamily: "var(--font-sans)" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 10, fill: "var(--muted)", fontFamily: "var(--font-mono)" }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `${v}%`}
+                  />
+                  <Tooltip content={<AttendanceTooltip />} cursor={{ fill: "var(--surface-2)" }} />
+                  <Bar dataKey="value" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={44} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <button
+              className="erp-small-btn dash-hero__cta"
+              onClick={() => handleMenuClick("Attendance")}
+            >
+              View details
+            </button>
+          </div>
+        </MotionSection>
+
+        {/* SIDE — campus snapshot */}
+        <MotionSection
+          className="dash-snapshot erp-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 2 })}
+        >
+          <div className="erp-panel-header">
+            <div>
+              <h2>Campus snapshot</h2>
+              <p>People &amp; programs</p>
+            </div>
+          </div>
+          <div className="dash-snapshot__rows">
+            <button className="dash-snapshot__row" onClick={() => handleMenuClick("Students")}>
+              <span className="dash-snapshot__icon blue"><GraduationCap size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__label">Students</span>
+              <span className="dash-snapshot__value">{(counts.students ?? 0).toLocaleString()}</span>
+              <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
+            </button>
+            <button className="dash-snapshot__row" onClick={() => handleMenuClick("Faculty")}>
+              <span className="dash-snapshot__icon purple"><Users size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__label">Faculty</span>
+              <span className="dash-snapshot__value">{(counts.faculty ?? 0).toLocaleString()}</span>
+              <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
+            </button>
+            <button className="dash-snapshot__row" onClick={() => handleMenuClick("Courses")}>
+              <span className="dash-snapshot__icon orange"><LibraryBig size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__label">Courses</span>
+              <span className="dash-snapshot__value">{(counts.courses ?? 0).toLocaleString()}</span>
+              <ArrowUpRight size={14} strokeWidth={1.75} className="dash-snapshot__arrow" />
+            </button>
+            <div className="dash-snapshot__row dash-snapshot__row--static">
+              <span className="dash-snapshot__icon green"><FileText size={16} strokeWidth={1.75} /></span>
+              <span className="dash-snapshot__label">Departments</span>
+              <span className="dash-snapshot__value">{counts.departments ?? 0}</span>
+            </div>
+          </div>
+        </MotionSection>
       </div>
 
-
-      {/* STAT CARDS */}
-      <div className="erp-stats-grid">
-
-        <button
-          className="erp-stat-card"
-          onClick={() => handleMenuClick("Students")}
-        >
-          <div className="erp-stat-top">
-            <div className="erp-stat-icon blue">
-              ♙
-            </div>
-          </div>
-
-          <div className="erp-stat-number">
-            {(counts.students ?? 0).toLocaleString()}
-          </div>
-
-          <div className="erp-stat-label">
-            Total Students
-          </div>
-
-          <div className="erp-stat-footer">
-            <span>Active students</span>
-            <span>→</span>
-          </div>
-        </button>
-
-
-        <button
-          className="erp-stat-card"
-          onClick={() => handleMenuClick("Faculty")}
-        >
-          <div className="erp-stat-top">
-            <div className="erp-stat-icon purple">
-              ♟
-            </div>
-          </div>
-
-          <div className="erp-stat-number">
-            {(counts.faculty ?? 0).toLocaleString()}
-          </div>
-
-          <div className="erp-stat-label">
-            Total Faculty
-          </div>
-
-          <div className="erp-stat-footer">
-            <span>Active faculty</span>
-            <span>→</span>
-          </div>
-        </button>
-
-
-        <button
-          className="erp-stat-card"
-          onClick={() => handleMenuClick("Courses")}
-        >
-          <div className="erp-stat-top">
-            <div className="erp-stat-icon orange">
-              ▣
-            </div>
-          </div>
-
-          <div className="erp-stat-number">
-            {(counts.courses ?? 0).toLocaleString()}
-          </div>
-
-          <div className="erp-stat-label">
-            Active Courses
-          </div>
-
-          <div className="erp-stat-footer">
-            <span>{counts.departments ?? 0} departments</span>
-            <span>→</span>
-          </div>
-        </button>
-
-
-        <button
-          className="erp-stat-card"
-          onClick={() => handleMenuClick("Attendance")}
-        >
-          <div className="erp-stat-top">
-            <div className="erp-stat-icon green">
-              ✓
-            </div>
-          </div>
-
-          <div className="erp-stat-number">
-            {attendance.total > 0 ? `${attendance.percentage}%` : "—"}
-          </div>
-
-          <div className="erp-stat-label">
-            Today's Attendance
-          </div>
-
-          <div className="erp-stat-footer">
-            <span>Overall: {stats?.attendance?.overall?.percentage ?? "0.0"}%</span>
-            <span>→</span>
-          </div>
-        </button>
-
-      </div>
-
-
-      {/* CAMPUS AI PROMO */}
-      <div className="ai-promo">
+      {/* AI PROMO — flat banner */}
+      <MotionSection
+        className="ai-promo"
+        {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 3 })}
+      >
         <div className="ai-promo-icon">
-          <CamiIcon size={30} />
+          <CamiIcon size={26} />
         </div>
         <div className="ai-promo-text">
           <strong>Campus AI Assistant</strong>
           <span>Ask questions about attendance, results, exams and campus insights.</span>
         </div>
         <button className="ai-promo-btn" onClick={() => navigate("/ai-assistant")}>
-          Open Assistant →
+          Open Assistant <ArrowRight size={14} strokeWidth={1.75} />
         </button>
-      </div>
+      </MotionSection>
 
-
-      {/* MAIN GRID */}
+      {/* LOWER GRID */}
       <div className="erp-main-grid">
 
-
-        {/* ATTENDANCE */}
-        <div className="erp-panel attendance-panel">
-
-          <div className="erp-panel-header">
-
-            <div>
-              <h2>Attendance Overview</h2>
-              <p>Today's records</p>
-            </div>
-
-            <button
-              className="erp-small-btn"
-              onClick={() => handleMenuClick("Attendance")}
-            >
-              View Details
-            </button>
-
-          </div>
-
-
-          <div className="attendance-content">
-
-            <div className="attendance-circle">
-
-              <div>
-                <strong>{attendance.total > 0 ? `${attendance.percentage}%` : "—"}</strong>
-                <span>Attendance</span>
-              </div>
-
-            </div>
-
-
-            <div className="attendance-details">
-
-              <div className="attendance-item">
-                <span className="attendance-dot present"></span>
-                <div>
-                  <strong>Present</strong>
-                  <span>{attendance.present.toLocaleString()} Records</span>
-                </div>
-                <b>{attendance.percentage}%</b>
-              </div>
-
-              <div className="attendance-item">
-                <span className="attendance-dot absent"></span>
-                <div>
-                  <strong>Absent</strong>
-                  <span>{attendance.absent.toLocaleString()} Records</span>
-                </div>
-                <b>{absentPct}%</b>
-              </div>
-
-              <div className="attendance-progress">
-                <div
-                  className="attendance-progress-fill"
-                  style={{ width: `${Math.min(parseFloat(attendance.percentage) || 0, 100)}%` }}
-                ></div>
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-        {/* QUICK ACTIONS */}
-        <div className="erp-panel">
-
-          <div className="erp-panel-header">
-
-            <div>
-              <h2>Quick Actions</h2>
-              <p>Frequently used modules</p>
-            </div>
-
-          </div>
-
-          <div className="quick-actions">
-
-            {isAdmin && (
-              <button
-                onClick={() => navigate("/students")}
-              >
-                <span className="quick-icon blue">＋</span>
-                <div>
-                  <strong>Add Student</strong>
-                  <small>Create student record</small>
-                </div>
-                <span>→</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => navigate("/faculty")}
-            >
-              <span className="quick-icon purple">♟</span>
-              <div>
-                <strong>Manage Faculty</strong>
-                <small>View faculty records</small>
-              </div>
-              <span>→</span>
-            </button>
-
-            <button
-              onClick={() => navigate("/courses")}
-            >
-              <span className="quick-icon orange">▣</span>
-              <div>
-                <strong>Manage Courses</strong>
-                <small>View active courses</small>
-              </div>
-              <span>→</span>
-            </button>
-
-            <button
-              onClick={() => navigate("/reports")}
-            >
-              <span className="quick-icon green">◫</span>
-              <div>
-                <strong>Generate Report</strong>
-                <small>Download campus report</small>
-              </div>
-              <span>→</span>
-            </button>
-
-          </div>
-
-        </div>
-
-      </div>
-
-
-      {/* BOTTOM GRID */}
-      <div className="erp-bottom-grid">
-
-
         {/* RECENT ACTIVITIES */}
-        <div className="erp-panel">
-
+        <MotionSection
+          className="erp-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 4 })}
+        >
           <div className="erp-panel-header">
-
             <div>
-              <h2>Recent Activities</h2>
+              <h2>Recent activity</h2>
               <p>Latest campus updates</p>
             </div>
-
-            <button
-              className="erp-text-btn"
-              onClick={() => navigate("/reports")}
-            >
-              View All
+            <button className="erp-text-btn" onClick={() => navigate("/reports")}>
+              View all
             </button>
-
           </div>
 
-
           <div className="activity-list">
-
             {activities.length === 0 && (
               <div className="activity-item">
                 <div>
@@ -419,153 +339,136 @@ function Dashboard() {
 
             {activities.map((item, index) => {
               const meta = ACTIVITY_META[item.type] || ACTIVITY_META.course;
+              const Icon = meta.icon;
               return (
                 <div className="activity-item" key={index}>
-
                   <div className={`activity-avatar ${meta.avatar}`}>
-                    {meta.icon}
+                    <Icon size={14} strokeWidth={1.75} />
                   </div>
-
                   <div>
-                    <strong>
-                      {item.title}
-                    </strong>
-
-                    <span>
-                      {item.subtitle} • {timeAgo(item.createdAt)}
-                    </span>
+                    <strong>{item.title}</strong>
+                    <span>{item.subtitle} • {timeAgo(item.createdAt)}</span>
                   </div>
-
                 </div>
               );
             })}
+          </div>
+        </MotionSection>
 
+        {/* QUICK ACTIONS */}
+        <MotionSection
+          className="erp-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 5 })}
+        >
+          <div className="erp-panel-header">
+            <div>
+              <h2>Quick actions</h2>
+              <p>Frequently used modules</p>
+            </div>
           </div>
 
-        </div>
-
-
-        {/* RIGHT STACK: UPCOMING EXAMS + SYSTEM STATUS */}
-        <div className="erp-panel-stack">
-
-          <div className="erp-panel">
-
-            <div className="erp-panel-header">
-
-              <div>
-                <h2>Upcoming Exams</h2>
-                <p>Next scheduled examinations</p>
-              </div>
-
-              <button
-                className="erp-small-btn"
-                onClick={() => navigate("/examinations")}
-              >
-                View All
-              </button>
-
-            </div>
-
-            <div className="activity-list">
-
-              {upcomingExams.length === 0 && (
-                <div className="activity-item">
+          <div className="quick-actions">
+            {QUICK_ACTIONS.filter((a) => !a.adminOnly || isAdmin).map((action) => {
+              const Icon = action.icon;
+              const routes = {
+                Students: "/students",
+                Faculty: "/faculty",
+                Courses: "/courses",
+                Attendance: "/attendance",
+                Reports: "/reports",
+              };
+              return (
+                <button key={action.name} onClick={() => navigate(routes[action.name])}>
+                  <span className={`quick-icon ${action.tone}`}>
+                    <Icon size={15} strokeWidth={1.75} />
+                  </span>
                   <div>
-                    <strong>No upcoming exams</strong>
-                    <span>Scheduled exams will appear here</span>
+                    <strong>{action.label}</strong>
+                    <small>{action.sub}</small>
                   </div>
-                </div>
-              )}
+                  <ArrowRight size={14} strokeWidth={1.75} />
+                </button>
+              );
+            })}
+          </div>
+        </MotionSection>
+      </div>
 
-              {upcomingExams.map((exam, index) => (
-                <div className="activity-item" key={index}>
+      {/* BOTTOM GRID */}
+      <div className="erp-bottom-grid">
 
-                  <div className="activity-avatar orange">
-                    ✓
-                  </div>
-
-                  <div>
-                    <strong>
-                      {exam.name}
-                    </strong>
-
-                    <span>
-                      {exam.course?.name || "—"} ({exam.course?.courseCode || "—"}) • {exam.examType} • {formatExamDate(exam.date)}
-                    </span>
-                  </div>
-
-                </div>
-              ))}
-
+        {/* UPCOMING EXAMS */}
+        <MotionSection
+          className="erp-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 6 })}
+        >
+          <div className="erp-panel-header">
+            <div>
+              <h2>Upcoming exams</h2>
+              <p>Next scheduled examinations</p>
             </div>
-
+            <button className="erp-small-btn" onClick={() => navigate("/examinations")}>
+              View all
+            </button>
           </div>
 
-
-          <div className="erp-panel system-panel">
-
-            <div className="erp-panel-header">
-
-              <div>
-                <h2>System Status</h2>
-                <p>CampusCore360 services</p>
+          <div className="activity-list">
+            {upcomingExams.length === 0 && (
+              <div className="activity-item">
+                <div>
+                  <strong>No upcoming exams</strong>
+                  <span>Scheduled exams will appear here</span>
+                </div>
               </div>
+            )}
 
-              <span className="system-online">
-                ● Online
-              </span>
+            {upcomingExams.map((exam, index) => (
+              <div className="activity-item" key={index}>
+                <div className="activity-avatar orange">
+                  <CalendarClock size={14} strokeWidth={1.75} />
+                </div>
+                <div>
+                  <strong>{exam.name}</strong>
+                  <span>
+                    {exam.course?.name || "—"} ({exam.course?.courseCode || "—"}) • {exam.examType} • {formatExamDate(exam.date)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </MotionSection>
 
+        {/* SYSTEM STATUS */}
+        <MotionSection
+          className="erp-panel system-panel"
+          {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 7 })}
+        >
+          <div className="erp-panel-header">
+            <div>
+              <h2>System status</h2>
+              <p>CampusCore360 services</p>
             </div>
-
-
-            <div className="system-status-list">
-
-              <div>
-                <span>Database</span>
-                <b>Operational</b>
-                <i></i>
-              </div>
-
-              <div>
-                <span>Authentication</span>
-                <b>Operational</b>
-                <i></i>
-              </div>
-
-              <div>
-                <span>Student Portal</span>
-                <b>Operational</b>
-                <i></i>
-              </div>
-
-              <div>
-                <span>API Services</span>
-                <b>Operational</b>
-                <i></i>
-              </div>
-
-            </div>
-
-            <div className="system-footer">
-              Last updated {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}
-            </div>
-
+            <span className="system-online">Online</span>
           </div>
 
-        </div>
+          <div className="system-status-list">
+            <div><span>Database</span><b>Operational</b><i /></div>
+            <div><span>Authentication</span><b>Operational</b><i /></div>
+            <div><span>Student Portal</span><b>Operational</b><i /></div>
+            <div><span>API Services</span><b>Operational</b><i /></div>
+          </div>
+
+          <div className="system-footer">
+            Last updated {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}
+          </div>
+        </MotionSection>
 
       </div>
 
-
       {/* FOOTER */}
       <footer className="erp-footer">
-        <span>
-          © 2026 CampusCore360
-        </span>
-
-        <span>
-          Intelligent Campus ERP
-        </span>
+        <span>© 2026 CampusCore360</span>
+        <span>Intelligent Campus ERP</span>
       </footer>
 
     </section>
