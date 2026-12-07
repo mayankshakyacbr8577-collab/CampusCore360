@@ -70,3 +70,28 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Theme switch view-transition: circular reveal from the toggle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: cc360-theme-reveal 380ms var(--ease-out) both;
+}
+
+@keyframes cc360-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50vw) var(--vt-y, 50vh));
+  }
+  to {
+    clip-path: circle(160vmax at var(--vt-x, 50vw) var(--vt-y, 50vh));
+  }
+}

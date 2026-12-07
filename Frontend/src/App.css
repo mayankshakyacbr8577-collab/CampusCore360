@@ -28,6 +28,16 @@
   min-height: 100vh;
   display: flex;
   background: var(--bg);
+  position: relative;
+}
+
+.login-theme-toggle {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-5);
+  z-index: var(--z-dropdown);
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 /* ---- Left brand panel ---- */
@@ -359,7 +369,7 @@
 .erp-sidebar {
   width: 256px;
   min-height: 100vh;
-  background: var(--sidebar-bg, var(--surface));
+  background: var(--chrome, var(--sidebar-bg, var(--surface)));
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -504,6 +514,7 @@
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .erp-nav-item.active::before {
@@ -606,7 +617,7 @@
 
 .erp-topbar {
   height: 64px;
-  background: var(--surface);
+  background: var(--chrome, var(--surface));
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -1729,4 +1740,13 @@
 
 [data-theme="dark"] .brand-footer {
   color: var(--muted);
+}
+
+/* ---- Dark theme: raised popovers sit a layer above cards ---- */
+[data-theme="dark"] .erp-profile-menu,
+[data-theme="dark"] .notif-dropdown,
+[data-theme="dark"] .kh-modal,
+[data-theme="dark"] .ui-modal,
+[data-theme="dark"] .ai-panel {
+  background: var(--raised);
 }

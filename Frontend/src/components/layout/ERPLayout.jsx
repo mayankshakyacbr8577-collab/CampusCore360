@@ -29,7 +29,8 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "../../services/notificationService";
-import { getProfile } from "../../services/settingsService";
+import { getProfile, updatePreferences } from "../../services/settingsService";
+import ThemeToggle from "../ui/ThemeToggle";
 import { applyTheme } from "../../utils/theme";
 import CampusAIWidget from "../ai/CampusAIWidget";
 import "../../App.css";
@@ -372,6 +373,11 @@ function ERPLayout() {
           </div>
 
           <div className="erp-topbar-right">
+            <ThemeToggle
+              onPersist={(theme) => {
+                updatePreferences({ theme }).catch(() => { /* theme still applied locally */ });
+              }}
+            />
             <div className="erp-notif" ref={notifRef}>
               <button
                 className="erp-icon-btn"

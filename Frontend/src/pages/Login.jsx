@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Lock, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "../components/ui/ThemeToggle";
 import "../App.css";
 
 const FEATURES = [
@@ -65,6 +66,8 @@ function Login() {
 
   return (
     <div className="login-page">
+
+      <ThemeToggle className="login-theme-toggle" />
 
       {/* LEFT BRANDING SECTION */}
 

@@ -434,3 +434,26 @@ button.ui-stat:hover { border-color: var(--border-strong); transform: translateY
 
 .ui-muted { color: var(--muted); }
 .ui-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- Theme toggle ---------- */
+.ui-theme-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.ui-theme-toggle:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--border);
+}
