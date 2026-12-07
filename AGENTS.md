@@ -514,6 +514,35 @@ Recommended priority order for remaining work (updated post-Phase-3D):
 - Do not force-push, do not discard user changes, do not switch/merge branches without permission.
 - Inspect `git status` before every commit; stage only relevant files.
 
+## 18a. UI Design System — "Warm Academic Premium" (branch `ui/premium-redesign`)
+
+The frontend was visually redesigned (presentation only — zero functional/API changes). All pages use the token system; hard-coded colors, gradients, glassmorphism, emoji/unicode icons are banned outside the exceptions below.
+
+### Files
+- `Frontend/src/styles/tokens.css` — ALL design tokens (imported first in `main.jsx`). Only file allowed to contain raw hex colors.
+- `Frontend/src/styles/erp-premium.css` — shared module helpers (`.inline-alert`, `.temp-password-box`, `.table-empty-cell`, `.panel-loading`, spinner, focus rings) scoped under `.erp-content`.
+- `Frontend/src/components/ui/` — primitives: `Button`, `Modal`, `Badge`, `StatCard`, `PageHeader`, `Field`, `EmptyState`, `Skeleton` (+ `ui.css`, imported globally in `main.jsx`).
+- `Frontend/src/utils/theme.js` — `resolveTheme`/`applyTheme`/`initTheme`; maps stored `preferences.theme` (`light|dark|system`) to `<html data-theme>`, respects `prefers-color-scheme`.
+- `Frontend/src/components/ai/icons.jsx` — thin-stroke Lucide wrappers (project standard: `lucide-react`, strokeWidth 1.75).
+
+### Tokens (essentials)
+- Light: `--bg #F6F3EC` (warm cream), `--surface #FFF`, `--surface-2 #FBF9F4`, `--border #E4DFD3`, `--ink #14213D`, `--accent #1F4D3A` (forest green), `--accent-soft #E6EFEA`, `--gold #B8893B` (≤3% of UI).
+- Dark (`[data-theme="dark"]`): `--bg #0E1210`, `--surface #151A17`, `--accent #5FB38A`, matching neutrals.
+- Status colors (`--success/--warning/--danger/--info` + `-soft` variants) are for data meaning only.
+- Scale: `--space-1..8` (4–64px), `--r-sm/md/lg/pill`, `--shadow-sm/md` (restrained), `--dur-fast/med`, `--z-*`, type scale `--text-*`, fonts `--font-serif` (Fraunces), `--font-sans` (DM Sans), `--font-mono` (JetBrains Mono, tabular-nums).
+
+### Rules
+- Typography: serif for page/section titles + hero numbers; mono+tabular for IDs/timestamps/stats; 11px uppercase muted labels.
+- Buttons/inputs: 40px height, 1px `--border`, `--r-md`; focus = 2px accent ring @35%; primary = solid `--accent` + `--on-accent`.
+- Cards/panels: 1px `--border`, `--r-lg`, `--shadow-sm` max; tables = hairline row dividers, `--surface-2` sticky headers, no zebra.
+- Badges: soft-tinted pill (`-soft` bg + status/accent text) with optional dot.
+- Modals: `--surface`, 1px border, `--shadow-md`, overlay `rgba(14,18,16,.5)` no blur; Esc closes.
+- Motion: page fade-up 220ms/40ms stagger, stat count-up 600–800ms, hover ≤2px — all disabled under `prefers-reduced-motion`.
+- Icons: Lucide only (`lucide-react`); no emoji/unicode glyphs as icons.
+- Cami mascot: ONLY chat header/FAB icon (`CamiIcon`) + `/ai-assistant` hero; recolored to forest/ink/cream/gold flat fills in `CampusMascot.jsx`.
+- Allowed deps added: `lucide-react`, `framer-motion`, `recharts`. No Tailwind/MUI.
+- Exceptions to "no hex": `tokens.css`, `CampusMascot.jsx` SVG fills (on-palette illustration colors), Recharts palette in `Dashboard.jsx`.
+
 ## 19. Important Development Rules
 
 1. Work with the existing project — never rewrite from scratch.
