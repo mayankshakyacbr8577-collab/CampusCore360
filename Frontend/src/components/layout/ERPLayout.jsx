@@ -1,18 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation, Outlet, Navigate } from "react-router-dom";
 import {
-  LayoutDashboard,
-  GraduationCap,
-  Users,
-  BookOpen,
-  ClipboardCheck,
-  ClipboardList,
-  LibraryBig,
-  FileText,
-  ChartColumn,
-  UserCog,
-  ScrollText,
-  Sparkles,
   Settings,
   LogOut,
   Search,
@@ -31,46 +19,11 @@ import {
 } from "../../services/notificationService";
 import { getProfile, updatePreferences } from "../../services/settingsService";
 import ThemeToggle from "../ui/ThemeToggle";
+import CommandPalette from "../ui/CommandPalette";
+import { navItemPath, filterNavByRole } from "./navConfig";
 import { applyTheme } from "../../utils/theme";
 import CampusAIWidget from "../ai/CampusAIWidget";
 import "../../App.css";
-
-const NAV_SECTIONS = [
-  {
-    label: "Overview",
-    items: [
-      { name: "Dashboard", icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: "Academics",
-    items: [
-      { name: "Students", icon: GraduationCap, roles: ["admin", "faculty"] },
-      { name: "Faculty", icon: Users, roles: ["admin", "faculty"] },
-      { name: "Academics", icon: BookOpen, roles: ["admin", "faculty"] },
-      { name: "Attendance", icon: ClipboardCheck, roles: ["admin", "faculty"] },
-      { name: "My Attendance", icon: ClipboardCheck, path: "/my-attendance", roles: ["student"] },
-      { name: "My Results", icon: ClipboardList, path: "/my-results", roles: ["student"] },
-      { name: "Courses", icon: LibraryBig },
-      { name: "Examinations", icon: FileText, roles: ["admin", "faculty"] },
-    ],
-  },
-  {
-    label: "Insights",
-    items: [
-      { name: "Reports", icon: ChartColumn, roles: ["admin", "faculty"] },
-    ],
-  },
-  {
-    label: "Campus",
-    items: [
-      { name: "User Accounts", icon: UserCog, path: "/users", roles: ["admin"] },
-      { name: "Audit Log", icon: ScrollText, path: "/audit-log", roles: ["admin"] },
-      { name: "Knowledge Hub", icon: BookOpen, path: "/knowledge-hub" },
-      { name: "Campus AI", icon: Sparkles, path: "/ai-assistant" },
-    ],
-  },
-];
 
 function ERPLayout() {
   const navigate = useNavigate();
@@ -83,6 +36,7 @@ function ERPLayout() {
   const profileRef = useRef(null);
 
   // Notifications
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -135,6 +89,18 @@ function ERPLayout() {
       setUnread(0);
     } catch { /* ignore */ }
   };
+
+  // Ctrl/Cmd+K opens the command palette
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Pointer-tracking spotlight coordinates for .dash-hero/.kh-card etc.
   // Only on precise pointers; the CSS also gates on prefers-reduced-motion.
@@ -194,33 +160,15 @@ function ERPLayout() {
   const role = user?.role;
 
   // role = undefined shows the item to everyone; otherwise only listed roles
-  const navSections = NAV_SECTIONS.map((section) => ({
-    ...section,
-    items: section.items.filter((item) => !item.roles || item.roles.includes(role)),
-  })).filter((section) => section.items.length > 0);
+  const navSections = filterNavByRole(role);
 
   // Breadcrumb derived from the current route + role-filtered nav config.
-  const itemPath = (item) =>
-    item.path ||
-    {
-      Dashboard: "/dashboard",
-      Students: "/students",
-      Faculty: "/faculty",
-      Academics: "/academics",
-      Attendance: "/attendance",
-      Courses: "/courses",
-      Examinations: "/examinations",
-      Reports: "/reports",
-      "User Accounts": "/users",
-      "Audit Log": "/audit-log",
-    }[item.name];
-
   const breadcrumb = (() => {
     if (location.pathname === "/settings") {
       return { section: "Account", page: "Settings" };
     }
     for (const section of navSections) {
-      const item = section.items.find((i) => itemPath(i) === location.pathname);
+      const item = section.items.find((i) => navItemPath(i) === location.pathname);
       if (item) {
         return {
           section: section.label === "Overview" ? null : section.label,
@@ -234,20 +182,7 @@ function ERPLayout() {
   const handleMenuClick = (item) => {
     setSidebarOpen(false);
 
-    const routes = {
-      Dashboard: "/dashboard",
-      Students: "/students",
-      Faculty: "/faculty",
-      Academics: "/academics",
-      Attendance: "/attendance",
-      Courses: "/courses",
-      Examinations: "/examinations",
-      Reports: "/reports",
-      "User Accounts": "/users",
-      "Audit Log": "/audit-log",
-    };
-
-    navigate(item.path || routes[item.name]);
+    navigate(navItemPath(item));
   };
 
   const handleLogout = async () => {
@@ -378,15 +313,16 @@ function ERPLayout() {
             </nav>
           )}
 
-          <div className="erp-search">
+          <button
+            type="button"
+            className="erp-search"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search pages (Ctrl K)"
+          >
             <Search size={15} strokeWidth={1.75} className="erp-search-icon" />
-            <input
-              type="text"
-              placeholder="Search students, faculty, courses..."
-              aria-label="Search"
-            />
+            <span className="erp-search-placeholder">Search pages…</span>
             <kbd className="erp-search-kbd">Ctrl K</kbd>
-          </div>
+          </button>
 
           <div className="erp-topbar-right">
             <ThemeToggle
@@ -477,6 +413,12 @@ function ERPLayout() {
           <Outlet />
         </section>
       </main>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        sections={navSections}
+      />
 
       {/* Floating Campus AI assistant */}
       <CampusAIWidget />
