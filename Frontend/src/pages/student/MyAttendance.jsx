@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getMyAttendance } from "../../services/attendanceService";
 import { attPctClass } from "../../utils/attendanceColors";
 import "../../App.css";
+import { ClipboardCheck, ClipboardList, Clock3 } from "lucide-react";
 import "./student.css";
 
 const formatDate = (d) =>
@@ -43,26 +44,29 @@ function MyAttendance() {
       </div>
 
       {loading ? (
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center" }}>Loading attendance...</div>
+        <div className="erp-panel" style={{ padding: "40px" }}>
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--card" />
+        </div>
       ) : error ? (
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center", color: "#c0392b" }}>{error}</div>
+        <div className="erp-panel inline-alert error">{error}</div>
       ) : (
         <>
           <div className="erp-stats-grid">
             <div className="erp-stat-card">
-              <div className="erp-stat-top"><div className="erp-stat-icon green">✓</div></div>
+              <div className="erp-stat-top"><div className="erp-stat-icon green"><ClipboardCheck size={16} strokeWidth={1.75} /></div></div>
               <div className="erp-stat-number">{overallPct}%</div>
               <div className="erp-stat-label">Overall Attendance</div>
               <div className="erp-stat-footer"><span>Average across courses</span></div>
             </div>
             <div className="erp-stat-card">
-              <div className="erp-stat-top"><div className="erp-stat-icon blue">▣</div></div>
+              <div className="erp-stat-top"><div className="erp-stat-icon blue"><ClipboardList size={16} strokeWidth={1.75} /></div></div>
               <div className="erp-stat-number">{summary.length}</div>
               <div className="erp-stat-label">Courses</div>
               <div className="erp-stat-footer"><span>With attendance records</span></div>
             </div>
             <div className="erp-stat-card">
-              <div className="erp-stat-top"><div className="erp-stat-icon orange">◷</div></div>
+              <div className="erp-stat-top"><div className="erp-stat-icon orange"><Clock3 size={16} strokeWidth={1.75} /></div></div>
               <div className="erp-stat-number">{records.length}</div>
               <div className="erp-stat-label">Total Records</div>
               <div className="erp-stat-footer"><span>All marked sessions</span></div>

@@ -18,6 +18,7 @@ import {
   updateSession,
   deleteSession,
 } from "../../services/academicsService";
+import { Plus, Pencil, Trash2, X, TriangleAlert } from "lucide-react";
 import "./academics.css";
 
 const toDateInput = (value) => {
@@ -136,7 +137,8 @@ function Academics() {
   }, []);
 
   useEffect(() => {
-    loadAll();
+    const id = setTimeout(loadAll, 0);
+    return () => clearTimeout(id);
   }, [loadAll]);
 
   // ================= DEPARTMENTS =================
@@ -373,32 +375,9 @@ function Academics() {
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadAll}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadAll}>Retry</button>
         </div>
       )}
 
@@ -440,7 +419,7 @@ function Academics() {
                 className="academics-add-btn"
                 onClick={() => setShowDepartmentForm(true)}
               >
-                ＋ Add Department
+                <Plus size={15} strokeWidth={1.75} /> Add Department
               </button>
             )}
           </div>
@@ -550,8 +529,8 @@ function Academics() {
                     <td>
                       {canManage && (
                         <div className="action-buttons">
-                          <button onClick={() => setEditingDepartment(dept)}>✏</button>
-                          <button onClick={() => { setDeleteConfirmation(dept); setDeleteType("department"); }}>🗑</button>
+                          <button title="Edit" onClick={() => setEditingDepartment(dept)}><Pencil size={14} strokeWidth={1.75} /></button>
+                          <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(dept); setDeleteType("department"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                         </div>
                       )}
                     </td>
@@ -559,14 +538,14 @@ function Academics() {
                 ))}
                 {!loading && departments.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       No departments yet. Add your first department.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       Loading departments...
                     </td>
                   </tr>
@@ -587,7 +566,7 @@ function Academics() {
                 className="academics-add-btn"
                 onClick={() => setShowProgramForm(true)}
               >
-                ＋ Add Program
+                <Plus size={15} strokeWidth={1.75} /> Add Program
               </button>
             )}
           </div>
@@ -719,8 +698,8 @@ function Academics() {
                     <td>
                       {canManage && (
                         <div className="action-buttons">
-                          <button onClick={() => setEditingProgram(prog)}>✏</button>
-                          <button onClick={() => { setDeleteConfirmation(prog); setDeleteType("program"); }}>🗑</button>
+                          <button title="Edit" onClick={() => setEditingProgram(prog)}><Pencil size={14} strokeWidth={1.75} /></button>
+                          <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(prog); setDeleteType("program"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                         </div>
                       )}
                     </td>
@@ -728,14 +707,14 @@ function Academics() {
                 ))}
                 {!loading && programs.length === 0 && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       No programs yet. Add your first program.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       Loading programs...
                     </td>
                   </tr>
@@ -756,7 +735,7 @@ function Academics() {
                 className="academics-add-btn"
                 onClick={() => setShowSemesterForm(true)}
               >
-                ＋ Add Semester
+                <Plus size={15} strokeWidth={1.75} /> Add Semester
               </button>
             )}
           </div>
@@ -876,8 +855,8 @@ function Academics() {
                     <td>
                       {canManage && (
                         <div className="action-buttons">
-                          <button onClick={() => setEditingSemester(sem)}>✏</button>
-                          <button onClick={() => { setDeleteConfirmation(sem); setDeleteType("semester"); }}>🗑</button>
+                          <button title="Edit" onClick={() => setEditingSemester(sem)}><Pencil size={14} strokeWidth={1.75} /></button>
+                          <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(sem); setDeleteType("semester"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                         </div>
                       )}
                     </td>
@@ -885,14 +864,14 @@ function Academics() {
                 ))}
                 {!loading && semesters.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       No semesters yet. Add your first semester.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       Loading semesters...
                     </td>
                   </tr>
@@ -913,7 +892,7 @@ function Academics() {
                 className="academics-add-btn"
                 onClick={() => setShowSessionForm(true)}
               >
-                ＋ Add Session
+                <Plus size={15} strokeWidth={1.75} /> Add Session
               </button>
             )}
           </div>
@@ -1025,8 +1004,8 @@ function Academics() {
                     <td>
                       {canManage && (
                         <div className="action-buttons">
-                          <button onClick={() => setEditingSession(sess)}>✏</button>
-                          <button onClick={() => { setDeleteConfirmation(sess); setDeleteType("session"); }}>🗑</button>
+                          <button title="Edit" onClick={() => setEditingSession(sess)}><Pencil size={14} strokeWidth={1.75} /></button>
+                          <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(sess); setDeleteType("session"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                         </div>
                       )}
                     </td>
@@ -1034,14 +1013,14 @@ function Academics() {
                 ))}
                 {!loading && sessions.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       No sessions yet. Add your first session.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       Loading sessions...
                     </td>
                   </tr>
@@ -1060,9 +1039,9 @@ function Academics() {
               className="academics-modal-close"
               onClick={() => { setDeleteConfirmation(null); setDeleteType(""); }}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
-            <div className="academics-modal-avatar warning">!</div>
+            <div className="academics-modal-avatar warning"><TriangleAlert size={20} strokeWidth={1.75} /></div>
             <h2>Delete {deleteType.charAt(0).toUpperCase() + deleteType.slice(1)}?</h2>
             <p className="confirm-message">
               Are you sure you want to delete this {deleteType}? This action cannot be undone.

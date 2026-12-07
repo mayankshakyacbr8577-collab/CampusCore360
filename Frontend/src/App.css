@@ -9,6 +9,19 @@
   box-sizing: border-box;
 }
 
+/* Auth-guard loading screen */
+.auth-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.auth-loading .ui-skeleton--card {
+  width: 320px;
+}
+
 /* ================= LOGIN PAGE ================= */
 
 .login-page {

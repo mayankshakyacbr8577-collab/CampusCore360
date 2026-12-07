@@ -5,6 +5,7 @@ import {
   getAttendanceReports,
   getExaminationReports,
 } from "../../services/reportService";
+import { Download, Users, Check, BookOpen, Award, BarChart3, X, Percent, FileText } from "lucide-react";
 import "./reports.css";
 
 const toDateInput = (value) => {
@@ -170,7 +171,8 @@ function Reports() {
   }, [isAdmin]);
 
   useEffect(() => {
-    loadAll();
+    const id = setTimeout(loadAll, 0);
+    return () => clearTimeout(id);
   }, [loadAll]);
 
   // Filter options derived from real data
@@ -237,32 +239,9 @@ function Reports() {
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadAll}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadAll}>Retry</button>
         </div>
       )}
 
@@ -297,7 +276,7 @@ function Reports() {
             <h2>Student Performance Reports</h2>
             {isAdmin && (
               <button className="reports-export-btn" onClick={exportStudents}>
-                📥 Export CSV
+                <Download size={14} strokeWidth={1.75} /> Export CSV
               </button>
             )}
           </div>
@@ -361,14 +340,14 @@ function Reports() {
                 ))}
                 {!loading && filteredStudentReports.length === 0 && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       No student reports available.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       Loading reports...
                     </td>
                   </tr>
@@ -380,28 +359,28 @@ function Reports() {
           {/* Summary Cards */}
           <div className="reports-summary-grid">
             <div className="reports-summary-card">
-              <div className="summary-icon blue">♙</div>
+              <div className="summary-icon blue"><Users size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>{filteredStudentReports.length}</strong>
                 <span>Total Students</span>
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon green">✓</div>
+              <div className="summary-icon green"><Check size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>{avgOrZero(filteredStudentReports, (s) => s.attendance)}%</strong>
                 <span>Avg Attendance</span>
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon orange">▣</div>
+              <div className="summary-icon orange"><BookOpen size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>{avgOrZero(filteredStudentReports, (s) => s.averageMarks)}</strong>
                 <span>Avg Marks</span>
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon purple">A+</div>
+              <div className="summary-icon purple"><Award size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredStudentReports.filter((s) => s.grade.startsWith("A")).length}
@@ -420,7 +399,7 @@ function Reports() {
             <h2>Attendance Reports</h2>
             {isAdmin && (
               <button className="reports-export-btn" onClick={exportAttendance}>
-                📥 Export CSV
+                <Download size={14} strokeWidth={1.75} /> Export CSV
               </button>
             )}
           </div>
@@ -476,14 +455,14 @@ function Reports() {
                 ))}
                 {!loading && filteredAttendanceReports.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       No attendance records yet.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       Loading reports...
                     </td>
                   </tr>
@@ -495,14 +474,14 @@ function Reports() {
           {/* Summary Cards */}
           <div className="reports-summary-grid">
             <div className="reports-summary-card">
-              <div className="summary-icon blue">📊</div>
+              <div className="summary-icon blue"><BarChart3 size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>{filteredAttendanceReports.length}</strong>
                 <span>Total Records</span>
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon green">✓</div>
+              <div className="summary-icon green"><Check size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredAttendanceReports.reduce((acc, r) => acc + r.present, 0)}
@@ -511,7 +490,7 @@ function Reports() {
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon red">✗</div>
+              <div className="summary-icon red"><X size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredAttendanceReports.reduce((acc, r) => acc + r.absent, 0)}
@@ -520,7 +499,7 @@ function Reports() {
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon orange">%</div>
+              <div className="summary-icon orange"><Percent size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {avgOrZero(filteredAttendanceReports, (r) => parseFloat(r.percentage))}%
@@ -539,7 +518,7 @@ function Reports() {
             <h2>Examination Reports</h2>
             {isAdmin && (
               <button className="reports-export-btn" onClick={exportExams}>
-                📥 Export CSV
+                <Download size={14} strokeWidth={1.75} /> Export CSV
               </button>
             )}
           </div>
@@ -608,14 +587,14 @@ function Reports() {
                 ))}
                 {!loading && filteredExamReports.length === 0 && (
                   <tr>
-                    <td colSpan="9" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="9" className="table-empty-cell">
                       No exam results yet.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="9" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="9" className="table-empty-cell">
                       Loading reports...
                     </td>
                   </tr>
@@ -627,14 +606,14 @@ function Reports() {
           {/* Summary Cards */}
           <div className="reports-summary-grid">
             <div className="reports-summary-card">
-              <div className="summary-icon blue">▤</div>
+              <div className="summary-icon blue"><FileText size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>{filteredExamReports.length}</strong>
                 <span>Total Exams</span>
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon green">✓</div>
+              <div className="summary-icon green"><Check size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredExamReports.reduce((acc, r) => acc + r.passed, 0)}
@@ -643,7 +622,7 @@ function Reports() {
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon red">✗</div>
+              <div className="summary-icon red"><X size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredExamReports.reduce((acc, r) => acc + r.failed, 0)}
@@ -652,7 +631,7 @@ function Reports() {
               </div>
             </div>
             <div className="reports-summary-card">
-              <div className="summary-icon orange">%</div>
+              <div className="summary-icon orange"><Percent size={16} strokeWidth={1.75} /></div>
               <div>
                 <strong>
                   {filteredExamReports.length > 0 &&

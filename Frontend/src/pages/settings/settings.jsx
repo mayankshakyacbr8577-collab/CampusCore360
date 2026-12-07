@@ -10,6 +10,8 @@ import {
   uploadAvatar,
   deleteAvatar,
 } from "../../services/settingsService";
+import { Sun, Moon, Monitor, Upload, Trash2 } from "lucide-react";
+import { applyTheme } from "../../utils/theme";
 import "./settings.css";
 
 const ROLE_LABELS = {
@@ -17,12 +19,6 @@ const ROLE_LABELS = {
   faculty: "Faculty",
   student: "Student",
 };
-
-const THEME_OPTIONS = [
-  { label: "Light", value: "light" },
-  { label: "Dark", value: "dark" },
-  { label: "System Default", value: "system" },
-];
 
 const DEFAULT_PREFERENCES = {
   theme: "light",
@@ -248,8 +244,10 @@ function Settings() {
   if (loading) {
     return (
       <div className="settings-page">
-        <div className="settings-card" style={{ textAlign: "center", padding: "40px" }}>
-          Loading settings...
+        <div className="settings-card settings-loading">
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--text" />
+          <span className="ui-skeleton ui-skeleton--text" />
         </div>
       </div>
     );
@@ -318,19 +316,19 @@ function Settings() {
                   <img
                     src={`http://localhost:5000${profileForm.avatar}`}
                     alt="Avatar"
-                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
+                    className="settings-avatar-img"
                   />
                 ) : (
                   avatarLetter
                 )}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="settings-avatar-actions">
                 <button
                   className="avatar-change-btn"
                   disabled={avatarBusy}
                   onClick={() => avatarInputRef.current?.click()}
                 >
-                  {avatarBusy ? "Uploading…" : profileForm.avatar ? "Change Avatar" : "Upload Avatar"}
+                  <><Upload size={13} strokeWidth={1.75} /> {avatarBusy ? "Uploading…" : profileForm.avatar ? "Change Avatar" : "Upload Avatar"}</>
                 </button>
                 {profileForm.avatar && (
                   <button
@@ -338,7 +336,7 @@ function Settings() {
                     disabled={avatarBusy}
                     onClick={handleAvatarRemove}
                   >
-                    Remove
+                    <Trash2 size={13} strokeWidth={1.75} /> Remove
                   </button>
                 )}
               </div>
@@ -349,7 +347,7 @@ function Settings() {
                 style={{ display: "none" }}
                 onChange={handleAvatarFile}
               />
-              <p style={{ fontSize: 12, color: "#94a3b8", margin: "6px 0 0" }}>
+              <p className="settings-avatar-hint">
                 JPEG, PNG or WebP — max 2 MB.
               </p>
             </div>
@@ -528,14 +526,26 @@ function Settings() {
             <div className="settings-form-grid">
               <div className="form-group">
                 <label>Theme</label>
-                <select
-                  value={preferences.theme}
-                  onChange={(e) => setPreferences({ ...preferences, theme: e.target.value })}
-                >
-                  {THEME_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                <div className="theme-segmented" role="group" aria-label="Theme">
+                  {[
+                    { value: "light", label: "Light", icon: Sun },
+                    { value: "dark", label: "Dark", icon: Moon },
+                    { value: "system", label: "System", icon: Monitor },
+                  ].map(({ value, label, icon: Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={preferences.theme === value ? "active" : ""}
+                      onClick={() => {
+                        setPreferences({ ...preferences, theme: value });
+                        applyTheme(value);
+                      }}
+                    >
+                      <Icon size={14} strokeWidth={1.75} />
+                      {label}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
 
               <div className="form-group">

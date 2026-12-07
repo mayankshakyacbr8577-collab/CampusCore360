@@ -8,6 +8,7 @@ import { getCourses } from "../../services/courseService";
 import { getStudents } from "../../services/studentService";
 import { getMyFaculty } from "../../services/facultyService";
 import { attPctClass } from "../../utils/attendanceColors";
+import { ClipboardCheck, Check, X, BarChart3, Percent, Loader2 } from "lucide-react";
 import "./attendance.css";
 
 const toDateInput = (value) => {
@@ -106,7 +107,8 @@ function Attendance() {
   }, [isFaculty]);
 
   useEffect(() => {
-    loadAll();
+    const id = setTimeout(loadAll, 0);
+    return () => clearTimeout(id);
   }, [loadAll]);
 
   const filteredAttendance = attendanceRecords.filter((record) => {
@@ -199,38 +201,15 @@ function Attendance() {
           className="attendance-add-btn"
           onClick={() => setShowMarking(true)}
         >
-          📝 Mark Attendance
+          <ClipboardCheck size={15} strokeWidth={1.75} /> Mark Attendance
         </button>
       </div>
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadAll}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadAll}>Retry</button>
         </div>
       )}
 
@@ -299,7 +278,7 @@ function Attendance() {
                             })
                           }
                         >
-                          ✓ Present
+                          <Check size={13} strokeWidth={2} /> Present
                         </button>
                         <button
                           className={`attendance-btn absent ${
@@ -312,7 +291,7 @@ function Attendance() {
                             })
                           }
                         >
-                          ✗ Absent
+                          <X size={13} strokeWidth={2} /> Absent
                         </button>
                       </div>
                     </td>
@@ -320,7 +299,7 @@ function Attendance() {
                 ))}
                 {!loading && students.length === 0 && (
                   <tr>
-                    <td colSpan="2" style={{ textAlign: "center", padding: "16px", color: "#94a3b8" }}>
+                    <td colSpan="2" className="table-empty-cell">
                       No students found. Add students first.
                     </td>
                   </tr>
@@ -442,7 +421,7 @@ function Attendance() {
 
         {!loading && filteredAttendance.length === 0 && (
           <div className="attendance-empty-state">
-            <div className="empty-icon">📊</div>
+            <div className="empty-icon"><BarChart3 size={22} strokeWidth={1.5} /></div>
             <h3>No Attendance Records Found</h3>
             <p>
               No attendance records found for the selected course and date.
@@ -451,14 +430,14 @@ function Attendance() {
               className="attendance-add-btn"
               onClick={() => setShowMarking(true)}
             >
-              📝 Mark Attendance
+              <ClipboardCheck size={15} strokeWidth={1.75} /> Mark Attendance
             </button>
           </div>
         )}
 
         {loading && (
           <div className="attendance-empty-state">
-            <div className="empty-icon">⏳</div>
+            <div className="empty-icon"><Loader2 size={22} strokeWidth={1.5} className="spin" /></div>
             <h3>Loading Attendance...</h3>
             <p>Fetching records from the server.</p>
           </div>
@@ -474,7 +453,7 @@ function Attendance() {
         <div className="attendance-summary-grid">
 
           <div className="summary-item">
-            <div className="summary-icon present">✓</div>
+            <div className="summary-icon present"><Check size={16} strokeWidth={1.75} /></div>
             <div>
               <strong>
                 {attendanceRecords.filter((r) => r.status === "Present").length}
@@ -484,7 +463,7 @@ function Attendance() {
           </div>
 
           <div className="summary-item">
-            <div className="summary-icon absent">✗</div>
+            <div className="summary-icon absent"><X size={16} strokeWidth={1.75} /></div>
             <div>
               <strong>
                 {attendanceRecords.filter((r) => r.status === "Absent").length}
@@ -494,7 +473,7 @@ function Attendance() {
           </div>
 
           <div className="summary-item">
-            <div className="summary-icon total">📊</div>
+            <div className="summary-icon total"><BarChart3 size={16} strokeWidth={1.75} /></div>
             <div>
               <strong>{attendanceRecords.length}</strong>
               <span>Total Records</span>
@@ -502,7 +481,7 @@ function Attendance() {
           </div>
 
           <div className="summary-item">
-            <div className="summary-icon percentage">%</div>
+            <div className="summary-icon percentage"><Percent size={16} strokeWidth={1.75} /></div>
             <div>
               <strong className={attPctClass(attendanceRecords.length > 0
                 ? ((attendanceRecords.filter((r) => r.status === "Present").length / attendanceRecords.length) * 100).toFixed(1)

@@ -5,6 +5,7 @@ import CamiIcon from "../../components/mascot/CamiIcon";
 import { useNavigate } from "react-router-dom";
 import "../../App.css";
 import "../../components/ai/ai.css";
+import { ClipboardCheck, ClipboardList, Percent, CalendarClock, Check, ArrowRight, FileText } from "lucide-react";
 import "./student.css";
 
 const formatDate = (d) =>
@@ -34,7 +35,10 @@ function StudentDashboard() {
   if (loading) {
     return (
       <section className="erp-content">
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center" }}>Loading dashboard...</div>
+        <div className="erp-panel" style={{ padding: "40px" }}>
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--card" />
+        </div>
       </section>
     );
   }
@@ -42,7 +46,7 @@ function StudentDashboard() {
   if (error) {
     return (
       <section className="erp-content">
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center", color: "#c0392b" }}>{error}</div>
+        <div className="erp-panel inline-alert error">{error}</div>
       </section>
     );
   }
@@ -79,28 +83,28 @@ function StudentDashboard() {
       {/* STAT CARDS */}
       <div className="erp-stats-grid">
         <div className="erp-stat-card">
-          <div className="erp-stat-top"><div className="erp-stat-icon green">✓</div></div>
+          <div className="erp-stat-top"><div className="erp-stat-icon green"><ClipboardCheck size={16} strokeWidth={1.75} /></div></div>
           <div className="erp-stat-number">{attendance?.percentage ?? "0"}%</div>
           <div className="erp-stat-label">My Attendance</div>
           <div className="erp-stat-footer"><span>{attendance?.present ?? 0} present / {attendance?.total ?? 0} total</span></div>
         </div>
 
         <div className="erp-stat-card">
-          <div className="erp-stat-top"><div className="erp-stat-icon blue">▤</div></div>
+          <div className="erp-stat-top"><div className="erp-stat-icon blue"><ClipboardList size={16} strokeWidth={1.75} /></div></div>
           <div className="erp-stat-number">{results?.total ?? 0}</div>
           <div className="erp-stat-label">Total Results</div>
           <div className="erp-stat-footer"><span>{results?.passed ?? 0} passed / {results?.failed ?? 0} failed</span></div>
         </div>
 
         <div className="erp-stat-card">
-          <div className="erp-stat-top"><div className="erp-stat-icon orange">◫</div></div>
+          <div className="erp-stat-top"><div className="erp-stat-icon orange"><Percent size={16} strokeWidth={1.75} /></div></div>
           <div className="erp-stat-number">{results?.averagePercentage ?? "0"}%</div>
           <div className="erp-stat-label">Average Score</div>
           <div className="erp-stat-footer"><span>Across all courses</span></div>
         </div>
 
         <div className="erp-stat-card">
-          <div className="erp-stat-top"><div className="erp-stat-icon purple">▣</div></div>
+          <div className="erp-stat-top"><div className="erp-stat-icon purple"><CalendarClock size={16} strokeWidth={1.75} /></div></div>
           <div className="erp-stat-number">{upcomingExams?.length ?? 0}</div>
           <div className="erp-stat-label">Upcoming Exams</div>
           <div className="erp-stat-footer"><span>For your courses</span></div>
@@ -117,7 +121,7 @@ function StudentDashboard() {
           <span>Ask about your attendance, results and upcoming exams.</span>
         </div>
         <button className="ai-promo-btn" onClick={() => navigate("/ai-assistant")}>
-          Open Assistant →
+          Open Assistant <ArrowRight size={14} strokeWidth={1.75} />
         </button>
       </div>
 
@@ -136,7 +140,7 @@ function StudentDashboard() {
             )}
             {(results?.recent || []).map((r) => (
               <div className="activity-item" key={r._id}>
-                <div className={`activity-avatar ${r.status === "Pass" ? "green" : "orange"}`}>✓</div>
+                <div className={`activity-avatar ${r.status === "Pass" ? "green" : "orange"}`}>{r.status === "Pass" ? <Check size={13} strokeWidth={2} /> : <FileText size={13} strokeWidth={1.75} />}</div>
                 <div>
                   <strong>{r.course?.name || "Course"} — {r.examination?.name || "Exam"}</strong>
                   <span>
@@ -162,7 +166,7 @@ function StudentDashboard() {
             )}
             {(upcomingExams || []).map((exam) => (
               <div className="activity-item" key={exam._id}>
-                <div className="activity-avatar orange">✓</div>
+                <div className="activity-avatar orange"><CalendarClock size={13} strokeWidth={1.75} /></div>
                 <div>
                   <strong>{exam.name}</strong>
                   <span>

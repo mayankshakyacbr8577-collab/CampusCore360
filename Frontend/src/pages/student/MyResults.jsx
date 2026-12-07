@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { getMyResults } from "../../services/resultService";
 import "../../App.css";
+import { Award, ClipboardList, Percent } from "lucide-react";
 import "./student.css";
-
-const formatDate = (d) =>
-  d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 function MyResults() {
   const [summary, setSummary] = useState(null);
@@ -38,27 +36,30 @@ function MyResults() {
       </div>
 
       {loading ? (
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center" }}>Loading results...</div>
+        <div className="erp-panel" style={{ padding: "40px" }}>
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--card" />
+        </div>
       ) : error ? (
-        <div className="erp-panel" style={{ padding: "40px", textAlign: "center", color: "#c0392b" }}>{error}</div>
+        <div className="erp-panel inline-alert error">{error}</div>
       ) : (
         <>
           {summary && (
             <div className="erp-stats-grid">
               <div className="erp-stat-card">
-                <div className="erp-stat-top"><div className="erp-stat-icon green">✓</div></div>
+                <div className="erp-stat-top"><div className="erp-stat-icon green"><Award size={16} strokeWidth={1.75} /></div></div>
                 <div className="erp-stat-number">{summary.overallGrade || "—"}</div>
                 <div className="erp-stat-label">Overall Grade</div>
                 <div className="erp-stat-footer"><span>{summary.overallPercentage}% aggregate</span></div>
               </div>
               <div className="erp-stat-card">
-                <div className="erp-stat-top"><div className="erp-stat-icon blue">▤</div></div>
+                <div className="erp-stat-top"><div className="erp-stat-icon blue"><ClipboardList size={16} strokeWidth={1.75} /></div></div>
                 <div className="erp-stat-number">{summary.totalResults}</div>
                 <div className="erp-stat-label">Total Exams</div>
                 <div className="erp-stat-footer"><span>{summary.passed} passed / {summary.failed} failed</span></div>
               </div>
               <div className="erp-stat-card">
-                <div className="erp-stat-top"><div className="erp-stat-icon orange">◫</div></div>
+                <div className="erp-stat-top"><div className="erp-stat-icon orange"><Percent size={16} strokeWidth={1.75} /></div></div>
                 <div className="erp-stat-number">{summary.overallPercentage}%</div>
                 <div className="erp-stat-label">Overall Percentage</div>
                 <div className="erp-stat-footer"><span>Marks aggregated</span></div>

@@ -6,36 +6,40 @@
   min-height: 100vh;
   background: transparent;
   padding: 0;
-  color: #1f2937;
+  color: var(--ink);
 }
 
-/* ================================
-   HEADER
-================================ */
-
 .examinations-header {
-  margin-bottom: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
 .examinations-badge {
   display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  color: #2563eb;
-  margin-bottom: 8px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: var(--space-1);
 }
 
 .examinations-header h1 {
   margin: 0;
-  font-size: 26px;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .examinations-header p {
-  margin: 8px 0 0;
-  color: #6b7280;
-  font-size: 15px;
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-base);
 }
 
 /* ================================
@@ -43,33 +47,37 @@
 ================================ */
 
 .examinations-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
-  border-bottom: 2px solid #e5e7eb;
-  padding-bottom: 0;
+  display: inline-flex;
+  gap: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--space-1);
+  margin-bottom: var(--space-5);
 }
 
 .examinations-tab {
-  padding: 12px 20px;
   border: none;
   background: transparent;
-  color: #6b7280;
-  font-size: 14px;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: var(--text-sm);
   font-weight: 600;
+  padding: 8px var(--space-4);
+  border-radius: var(--r-md);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  transition: 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .examinations-tab:hover {
-  color: #2563eb;
+  color: var(--ink);
+  background: var(--surface-2);
 }
 
 .examinations-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* ================================
@@ -77,36 +85,46 @@
 ================================ */
 
 .examinations-content {
-  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .examinations-section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  gap: var(--space-3);
 }
 
 .examinations-section-header h2 {
   margin: 0;
-  font-size: 20px;
-  color: #1f2937;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .examinations-add-btn {
   border: none;
-  background: #2563eb;
-  color: white;
-  padding: 10px 18px;
-  border-radius: 8px;
-  font-size: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 9px var(--space-4);
+  border-radius: var(--r-md);
+  font-family: inherit;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition: background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+  white-space: nowrap;
 }
 
 .examinations-add-btn:hover {
-  background: #1d4ed8;
+  background: var(--accent-hover);
   transform: translateY(-1px);
 }
 
@@ -115,86 +133,105 @@
 ================================ */
 
 .examinations-form-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--space-5);
 }
 
 .examinations-form-card h2 {
-  margin: 0 0 20px;
-  font-size: 20px;
-  color: #1f2937;
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .examinations-form-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .examinations-form-grid input,
 .examinations-form-grid select {
   width: 100%;
-  height: 44px;
+  height: 40px;
   box-sizing: border-box;
-  padding: 0 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #374151;
-  font-size: 14px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-base);
   outline: none;
-  transition: 0.2s ease;
+  transition: border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .examinations-form-grid input::placeholder {
-  color: #9ca3af;
+  color: var(--muted);
 }
 
 .examinations-form-grid input:focus,
 .examinations-form-grid select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.form-hint {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  padding-top: 10px;
 }
 
 .examinations-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
 }
 
 .examinations-form-actions button {
-  height: 42px;
-  padding: 0 18px;
-  border-radius: 8px;
-  font-size: 14px;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-md);
+  font-family: inherit;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
 .examinations-form-actions button:first-child {
-  background: #ffffff;
-  color: #374151;
-  border: 1px solid #d1d5db;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--border-strong);
 }
 
 .examinations-form-actions button:first-child:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .examinations-form-actions button:last-child {
-  background: #2563eb;
-  color: #ffffff;
-  border: 1px solid #2563eb;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
 }
 
-.examinations-form-actions button:last-child:hover {
-  background: #1d4ed8;
+.examinations-form-actions button:last-child:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.examinations-form-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ================================
@@ -202,134 +239,144 @@
 ================================ */
 
 .examinations-table-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow-x: auto;
 }
 
-.examinations-table{
+.examinations-table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.examinations-table th{
-  padding: 10px 16px;
+.examinations-table th {
+  padding: 10px var(--space-4);
   text-align: left;
-  background: #f9fafb;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid #eef0f3;
+  letter-spacing: 0.07em;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
-.examinations-table td{
-  padding: 11px 16px;
-  border-bottom: 1px solid #f0f2f5;
-  font-size: 13px;
-  color: #374151;
+.examinations-table td {
+  padding: 12px var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.examinations-table td strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.examinations-table td small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin-top: 1px;
 }
 
 .examinations-table tbody tr {
-  transition: background 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 
 .examinations-table tbody tr:hover {
-  background: #f9fbff;
+  background: var(--surface-2);
 }
 
 .examinations-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.examinations-table small {
-  display: block;
-  color: #6b7280;
-  font-size: 12px;
-  margin-top: 2px;
-}
-
 /* ================================
-   STATUS BADGES
+   BADGES
 ================================ */
 
 .status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
+.status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .status-badge.scheduled {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .status-badge.completed {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .status-badge.cancelled {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
-
-/* ================================
-   GRADE BADGES
-================================ */
 
 .grade-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 13px;
+  min-width: 32px;
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-xs);
   font-weight: 700;
+  font-family: var(--font-mono);
 }
 
 .grade-badge.grade-a {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .grade-badge.grade-b {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .grade-badge.grade-c {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .grade-badge.grade-f {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
-
-/* ================================
-   RANK BADGE
-================================ */
 
 .rank-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #fef3c7;
-  color: #b45309;
-  font-size: 13px;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-xs);
   font-weight: 700;
+  font-family: var(--font-mono);
 }
 
 /* ================================
@@ -338,22 +385,35 @@
 
 .action-buttons {
   display: flex;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .action-buttons button {
   width: 32px;
   height: 32px;
-  border: 1px solid #e5e7eb;
-  background: white;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: var(--r-sm);
   cursor: pointer;
-  transition: 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
 
 .action-buttons button:hover {
-  background: #f3f4f6;
-  transform: translateY(-1px);
+  background: var(--surface-2);
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.action-buttons button.danger:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-soft);
 }
 
 /* ================================
@@ -363,103 +423,104 @@
 .examinations-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(14, 18, 16, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  padding: 20px;
+  z-index: var(--z-modal);
+  padding: var(--space-5);
 }
 
 .examinations-modal {
   position: relative;
   width: 100%;
   max-width: 480px;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 32px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
-  animation: examinationsModalIn 0.2s ease-out;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-6);
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  animation: examinationsModalIn var(--dur-med) var(--ease-out);
 }
 
 .examinations-modal-close {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 36px;
-  height: 36px;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: 32px;
+  height: 32px;
   border: none;
-  border-radius: 50%;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 24px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
-}
-
-.examinations-modal-close:hover {
-  background: #e2e8f0;
-}
-
-.examinations-modal-avatar {
-  width: 70px;
-  height: 70px;
-  border-radius: 50%;
-  background: #eff6ff;
-  color: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  font-weight: 700;
-  margin: 0 auto 18px;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 
-.examinations-modal-avatar.warning {
-  background: #fef2f2;
-  color: #dc2626;
+.examinations-modal-close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .examinations-modal h2 {
   margin: 0;
-  font-size: 24px;
-  color: #0f172a;
-  text-align: center;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.examinations-modal-id {
-  margin: 5px 0 15px;
-  color: #64748b;
-  font-size: 14px;
-  text-align: center;
-}
-
-.confirm-message {
-  margin: 15px 0 25px;
-  color: #6b7280;
-  font-size: 14px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.examinations-form-actions .delete-btn {
-  background: #dc2626;
-  color: #ffffff;
-  border: 1px solid #dc2626;
-}
-
-.examinations-form-actions .delete-btn:hover {
-  background: #b91c1c;
+.examinations-modal-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  margin-bottom: var(--space-4);
 }
 
 @keyframes examinationsModalIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
+}
+
+.confirm-modal {
+  text-align: center;
+}
+
+.confirm-message {
+  margin: var(--space-3) 0 var(--space-5);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.examinations-form-actions .delete-btn {
+  background: var(--danger);
+  color: #fff;
+  border: 1px solid var(--danger);
+}
+
+.examinations-form-actions .delete-btn:hover:not(:disabled) {
+  background: var(--danger);
+  filter: brightness(0.92);
 }
 
 /* ================================
@@ -467,22 +528,13 @@
 ================================ */
 
 @media (max-width: 768px) {
-  .examinations-page {
-    padding: 20px;
-  }
-
-  .examinations-header h1 {
-    font-size: 26px;
-  }
-
   .examinations-tabs {
-    flex-wrap: wrap;
+    width: 100%;
   }
 
-  .examinations-section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  .examinations-tab {
+    flex: 1;
+    padding: 8px var(--space-2);
   }
 
   .examinations-form-grid {
@@ -490,25 +542,10 @@
   }
 
   .examinations-form-actions {
-    justify-content: stretch;
+    flex-direction: column-reverse;
   }
 
   .examinations-form-actions button {
-    flex: 1;
-  }
-}
-
-@media (max-width: 480px) {
-  .examinations-page {
-    padding: 14px;
-  }
-
-  .examinations-header h1 {
-    font-size: 22px;
-  }
-
-  .examinations-tab {
-    padding: 10px 14px;
-    font-size: 13px;
+    width: 100%;
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getActivities } from "../../services/activityService";
+import { RefreshCw } from "lucide-react";
 import "../users/users.css";
 
 // FR-10 admin audit log — read-only, newest first, paginated.
@@ -21,7 +22,10 @@ function AuditLog() {
     }
   }, []);
 
-  useEffect(() => { load(1); }, [load]);
+  useEffect(() => {
+    const id = setTimeout(() => load(1), 0);
+    return () => clearTimeout(id);
+  }, [load]);
 
   const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString() : "—");
 
@@ -32,13 +36,17 @@ function AuditLog() {
           <h1>Audit Log</h1>
           <p>Administrative actions recorded by the system (FR-10).</p>
         </div>
-        <button className="refresh-btn" onClick={() => load(data.page)}>↻ Refresh</button>
+        <button className="refresh-btn" onClick={() => load(data.page)}><RefreshCw size={14} strokeWidth={1.75} /> Refresh</button>
       </div>
 
       {error && <div className="users-error">{error}</div>}
 
       {loading ? (
-        <div className="users-loading">Loading audit log…</div>
+        <div className="users-loading">
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--row" />
+          <span className="ui-skeleton ui-skeleton--row" />
+        </div>
       ) : (
         <>
           <div className="users-table-wrap">
@@ -71,13 +79,13 @@ function AuditLog() {
             </table>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14 }}>
-            <span style={{ color: "#64748b", fontSize: 13 }}>
+          <div className="audit-pagination">
+            <span className="audit-pagination__info">
               Page {data.page} of {Math.max(1, data.pages)} · {data.total} records
             </span>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="refresh-btn" disabled={data.page <= 1} onClick={() => load(data.page - 1)}>← Prev</button>
-              <button className="refresh-btn" disabled={data.page >= data.pages} onClick={() => load(data.page + 1)}>Next →</button>
+            <div className="audit-pagination__actions">
+              <button className="refresh-btn" disabled={data.page <= 1} onClick={() => load(data.page - 1)}><RefreshCw size={13} strokeWidth={1.75} style={{ transform: "scaleX(-1)" }} /> Prev</button>
+              <button className="refresh-btn" disabled={data.page >= data.pages} onClick={() => load(data.page + 1)}>Next <RefreshCw size={13} strokeWidth={1.75} /></button>
             </div>
           </div>
         </>

@@ -8,6 +8,7 @@ import {
 } from "../../services/courseService";
 import { getFaculty } from "../../services/facultyService";
 import { getDepartments } from "../../services/academicsService";
+import { Search, Eye, Pencil, Trash2, Plus, X, BookOpen, Loader2, TriangleAlert } from "lucide-react";
 import "./courses.css";
 
 const SEMESTER_OPTIONS = [
@@ -51,7 +52,8 @@ const emptyForm = {
 
 function Courses() {
   const { user } = useAuth();
-  const canManage = user?.role === "admin";
+  const role = user?.role;
+  const canManage = role === "admin";
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All Departments");
   const [semesterFilter, setSemesterFilter] = useState("All Semesters");
@@ -82,7 +84,7 @@ function Courses() {
       );
 
       // Faculty list is admin/faculty-only on the backend – skip for students
-      if (canManage || user?.role === "faculty") {
+      if (canManage || role === "faculty") {
         const facultyData = await getFaculty();
         setFacultyOptions(
           (facultyData.data || []).map((f) => ({ _id: f._id, name: f.name }))
@@ -95,10 +97,11 @@ function Courses() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, user?.role]);
+  }, [canManage, role]);
 
   useEffect(() => {
-    loadCourses();
+    const id = setTimeout(loadCourses, 0);
+    return () => clearTimeout(id);
   }, [loadCourses]);
 
   const filteredCourses = courses.filter((course) => {
@@ -207,39 +210,16 @@ function Courses() {
             className="courses-add-btn"
             onClick={() => setShowForm(true)}
           >
-            ＋ Add Course
+            <Plus size={15} strokeWidth={1.75} /> Add Course
           </button>
         )}
       </div>
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadCourses}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadCourses}>Retry</button>
         </div>
       )}
 
@@ -495,7 +475,7 @@ function Courses() {
       <div className="courses-toolbar">
 
         <div className="courses-search">
-          <span>⌕</span>
+          <Search size={15} strokeWidth={1.75} />
 
           <input
             type="text"
@@ -603,7 +583,7 @@ function Courses() {
                         title="View Course"
                         onClick={() => setSelectedCourse(course)}
                       >
-                        👁
+                        <Eye size={15} strokeWidth={1.75} />
                       </button>
 
                       {canManage && (
@@ -612,14 +592,14 @@ function Courses() {
                             title="Edit Course"
                             onClick={() => setEditingCourse(course)}
                           >
-                            ✏
+                            <Pencil size={14} strokeWidth={1.75} />
                           </button>
 
                           <button
                             title="Delete Course"
                             onClick={() => setDeleteConfirmation(course)}
                           >
-                            🗑
+                            <Trash2 size={14} strokeWidth={1.75} className="danger" />
                           </button>
                         </>
                       )}
@@ -640,7 +620,7 @@ function Courses() {
 
         {!loading && filteredCourses.length === 0 && (
           <div className="courses-empty-state">
-            <div className="empty-icon">📚</div>
+            <div className="empty-icon"><BookOpen size={22} strokeWidth={1.5} /></div>
             <h3>No Courses Found</h3>
             <p>
               {search || departmentFilter !== "All Departments" || semesterFilter !== "All Semesters"
@@ -652,7 +632,7 @@ function Courses() {
                 className="courses-add-btn"
                 onClick={() => setShowForm(true)}
               >
-                ＋ Add First Course
+                <Plus size={15} strokeWidth={1.75} /> Add First Course
               </button>
             )}
           </div>
@@ -660,7 +640,7 @@ function Courses() {
 
         {loading && (
           <div className="courses-empty-state">
-            <div className="empty-icon">⏳</div>
+            <div className="empty-icon"><Loader2 size={22} strokeWidth={1.5} className="spin" /></div>
             <h3>Loading Courses...</h3>
             <p>Fetching records from the server.</p>
           </div>
@@ -676,11 +656,11 @@ function Courses() {
               className="course-modal-close"
               onClick={() => setSelectedCourse(null)}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
 
             <div className="course-modal-avatar">
-              📚
+              <BookOpen size={22} strokeWidth={1.5} />
             </div>
 
             <h2>{selectedCourse.courseName}</h2>
@@ -727,11 +707,11 @@ function Courses() {
               className="course-modal-close"
               onClick={() => setDeleteConfirmation(null)}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
 
             <div className="course-modal-avatar warning">
-              !
+              <TriangleAlert size={20} strokeWidth={1.75} />
             </div>
 
             <h2>Delete Course?</h2>

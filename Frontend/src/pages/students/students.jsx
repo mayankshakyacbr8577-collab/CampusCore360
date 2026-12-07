@@ -6,6 +6,7 @@ import {
   updateStudent,
   deleteStudent,
 } from "../../services/studentService";
+import { Search, Eye, Pencil, Trash2, Plus, X, Inbox, Loader2, KeyRound, TriangleAlert } from "lucide-react";
 import "./students.css";
 
 const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
@@ -77,7 +78,8 @@ function Students() {
   }, []);
 
   useEffect(() => {
-    loadStudents();
+    const id = setTimeout(loadStudents, 0);
+    return () => clearTimeout(id);
   }, [loadStudents]);
 
   const filteredStudents = students.filter((student) => {
@@ -199,39 +201,16 @@ function Students() {
             className="students-add-btn"
             onClick={() => setShowForm(true)}
           >
-            ＋ Add Student
+            <Plus size={15} strokeWidth={1.75} /> Add Student
           </button>
         )}
       </div>
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadStudents}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadStudents}>Retry</button>
         </div>
       )}
 
@@ -437,7 +416,7 @@ function Students() {
       <div className="students-toolbar">
 
         <div className="students-search">
-          <span>⌕</span>
+          <Search size={15} strokeWidth={1.75} />
 
           <input
             type="text"
@@ -545,7 +524,7 @@ function Students() {
                         title="View Student"
                         onClick={() => setSelectedStudent(student)}
                       >
-                        👁
+                        <Eye size={15} strokeWidth={1.75} />
                       </button>
 
                       {canManage && (
@@ -554,14 +533,14 @@ function Students() {
                             title="Edit Student"
                             onClick={() => setEditingStudent(student)}
                           >
-                            ✏
+                            <Pencil size={14} strokeWidth={1.75} />
                           </button>
 
                           <button
                             title="Delete Student"
                             onClick={() => setDeleteConfirmation(student)}
                           >
-                            🗑
+                            <Trash2 size={14} strokeWidth={1.75} className="danger" />
                           </button>
                         </>
                       )}
@@ -582,7 +561,7 @@ function Students() {
 
         {!loading && filteredStudents.length === 0 && (
           <div className="students-empty-state">
-            <div className="empty-icon">📋</div>
+            <div className="empty-icon"><Inbox size={22} strokeWidth={1.5} /></div>
             <h3>No Students Found</h3>
             <p>
               {search || courseFilter !== "All Courses" || yearFilter !== "All Years"
@@ -594,7 +573,7 @@ function Students() {
                 className="students-add-btn"
                 onClick={() => setShowForm(true)}
               >
-                ＋ Add First Student
+                <Plus size={15} strokeWidth={1.75} /> Add First Student
               </button>
             )}
           </div>
@@ -602,7 +581,7 @@ function Students() {
 
         {loading && (
           <div className="students-empty-state">
-            <div className="empty-icon">⏳</div>
+            <div className="empty-icon"><Loader2 size={22} strokeWidth={1.5} className="spin" /></div>
             <h3>Loading Students...</h3>
             <p>Fetching records from the server.</p>
           </div>
@@ -617,7 +596,7 @@ function Students() {
         className="student-modal-close"
         onClick={() => setSelectedStudent(null)}
       >
-        ×
+        <X size={16} strokeWidth={1.75} />
       </button>
 
       <div className="student-modal-avatar">
@@ -670,11 +649,11 @@ function Students() {
         className="student-modal-close"
         onClick={() => setDeleteConfirmation(null)}
       >
-        ×
+        <X size={16} strokeWidth={1.75} />
       </button>
 
       <div className="student-modal-avatar warning">
-        !
+        <TriangleAlert size={20} strokeWidth={1.75} />
       </div>
 
       <h2>Deactivate Student?</h2>
@@ -714,26 +693,14 @@ function Students() {
       {tempPasswordInfo && (
         <div className="student-modal-overlay">
           <div className="student-modal confirm-modal">
-            <div className="student-modal-avatar">🔑</div>
+            <div className="student-modal-avatar"><KeyRound size={22} strokeWidth={1.5} /></div>
             <h2>Account created</h2>
             <p className="student-modal-id">{tempPasswordInfo.email}</p>
             <p className="confirm-message">
               Share this temporary password securely. It is shown{" "}
               <strong>only once</strong> and cannot be retrieved again.
             </p>
-            <div
-              style={{
-                fontFamily: "monospace",
-                fontSize: "20px",
-                letterSpacing: "1px",
-                background: "#f1f5f9",
-                padding: "14px",
-                borderRadius: "10px",
-                textAlign: "center",
-                margin: "14px 0",
-                userSelect: "all",
-              }}
-            >
+            <div className="temp-password-box">
               {tempPasswordInfo.password}
             </div>
             <div className="student-form-actions">

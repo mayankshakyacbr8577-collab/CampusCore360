@@ -6,6 +6,7 @@ import {
   updateFaculty,
   deleteFaculty,
 } from "../../services/facultyService";
+import { Search, Eye, Pencil, Trash2, Plus, X, Users, Loader2, KeyRound } from "lucide-react";
 import "./faculty.css";
 
 const DEPARTMENT_OPTIONS = [
@@ -93,7 +94,8 @@ function Faculty() {
   }, []);
 
   useEffect(() => {
-    loadFaculty();
+    const id = setTimeout(loadFaculty, 0);
+    return () => clearTimeout(id);
   }, [loadFaculty]);
 
   const filteredFaculty = faculty.filter((facultyMember) => {
@@ -211,39 +213,16 @@ function Faculty() {
             className="faculty-add-btn"
             onClick={() => setShowForm(true)}
           >
-            ＋ Add Faculty
+            <Plus size={15} strokeWidth={1.75} /> Add Faculty
           </button>
         )}
       </div>
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadFaculty}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadFaculty}>Retry</button>
         </div>
       )}
 
@@ -511,7 +490,7 @@ function Faculty() {
       <div className="faculty-toolbar">
 
         <div className="faculty-search">
-          <span>⌕</span>
+          <Search size={15} strokeWidth={1.75} />
 
           <input
             type="text"
@@ -619,7 +598,7 @@ function Faculty() {
                         title="View Faculty"
                         onClick={() => setSelectedFaculty(facultyMember)}
                       >
-                        👁
+                        <Eye size={15} strokeWidth={1.75} />
                       </button>
 
                       {canManage && (
@@ -628,14 +607,14 @@ function Faculty() {
                             title="Edit Faculty"
                             onClick={() => setEditingFaculty(facultyMember)}
                           >
-                            ✏
+                            <Pencil size={14} strokeWidth={1.75} />
                           </button>
 
                           <button
                             title="Delete Faculty"
                             onClick={() => setDeleteConfirmation(facultyMember)}
                           >
-                            🗑
+                            <Trash2 size={14} strokeWidth={1.75} className="danger" />
                           </button>
                         </>
                       )}
@@ -656,7 +635,7 @@ function Faculty() {
 
         {!loading && filteredFaculty.length === 0 && (
           <div className="faculty-empty-state">
-            <div className="empty-icon">👨‍🏫</div>
+            <div className="empty-icon"><Users size={22} strokeWidth={1.5} /></div>
             <h3>No Faculty Found</h3>
             <p>
               {search || departmentFilter !== "All Departments" || designationFilter !== "All Designations"
@@ -668,7 +647,7 @@ function Faculty() {
                 className="faculty-add-btn"
                 onClick={() => setShowForm(true)}
               >
-                ＋ Add First Faculty
+                <Plus size={15} strokeWidth={1.75} /> Add First Faculty
               </button>
             )}
           </div>
@@ -676,7 +655,7 @@ function Faculty() {
 
         {loading && (
           <div className="faculty-empty-state">
-            <div className="empty-icon">⏳</div>
+            <div className="empty-icon"><Loader2 size={22} strokeWidth={1.5} className="spin" /></div>
             <h3>Loading Faculty...</h3>
             <p>Fetching records from the server.</p>
           </div>
@@ -692,7 +671,7 @@ function Faculty() {
               className="faculty-modal-close"
               onClick={() => setSelectedFaculty(null)}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
 
             <div className="faculty-modal-avatar">
@@ -753,7 +732,7 @@ function Faculty() {
               className="faculty-modal-close"
               onClick={() => setDeleteConfirmation(null)}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
 
             <div className="faculty-modal-avatar warning">
@@ -797,26 +776,14 @@ function Faculty() {
       {tempPasswordInfo && (
         <div className="faculty-modal-overlay">
           <div className="faculty-modal confirm-modal">
-            <div className="faculty-modal-avatar">🔑</div>
+            <div className="faculty-modal-avatar"><KeyRound size={22} strokeWidth={1.5} /></div>
             <h2>Account created</h2>
             <p className="faculty-modal-id">{tempPasswordInfo.email}</p>
             <p className="confirm-message">
               Share this temporary password securely. It is shown{" "}
               <strong>only once</strong> and cannot be retrieved again.
             </p>
-            <div
-              style={{
-                fontFamily: "monospace",
-                fontSize: "20px",
-                letterSpacing: "1px",
-                background: "#f1f5f9",
-                padding: "14px",
-                borderRadius: "10px",
-                textAlign: "center",
-                margin: "14px 0",
-                userSelect: "all",
-              }}
-            >
+            <div className="temp-password-box">
               {tempPasswordInfo.password}
             </div>
             <div className="faculty-form-actions">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getUsers, setUserActive, resetUserPassword } from "../../services/userService";
+import { RefreshCw, KeyRound } from "lucide-react";
 import "./users.css";
 
 // Admin account-management page: activate/deactivate login accounts and
@@ -26,7 +27,8 @@ function Users() {
   };
 
   useEffect(() => {
-    loadUsers();
+    const id = setTimeout(loadUsers, 0);
+    return () => clearTimeout(id);
   }, []);
 
   const handleToggleActive = async (user) => {
@@ -67,12 +69,16 @@ function Users() {
           <h1>User Accounts</h1>
           <p>Manage login accounts. Academic record status is managed separately.</p>
         </div>
-        <button className="refresh-btn" onClick={loadUsers}>↻ Refresh</button>
+        <button className="refresh-btn" onClick={loadUsers}><RefreshCw size={14} strokeWidth={1.75} /> Refresh</button>
       </div>
 
       {error && <div className="users-error">{error}</div>}
       {loading ? (
-        <div className="users-loading">Loading accounts…</div>
+        <div className="users-loading">
+          <span className="ui-skeleton ui-skeleton--title" />
+          <span className="ui-skeleton ui-skeleton--row" />
+          <span className="ui-skeleton ui-skeleton--row" />
+        </div>
       ) : (
         <div className="users-table-wrap">
           <table className="users-table">
@@ -117,7 +123,7 @@ function Users() {
                       disabled={actionLoading === u.id}
                       onClick={() => handleResetPassword(u)}
                     >
-                      Reset Password
+                      <KeyRound size={13} strokeWidth={1.75} /> Reset Password
                     </button>
                   </td>
                 </tr>

@@ -15,6 +15,7 @@ import {
 import { getCourses } from "../../services/courseService";
 import { getStudents } from "../../services/studentService";
 import { getMyFaculty } from "../../services/facultyService";
+import { Plus, Pencil, Trash2, X, TriangleAlert } from "lucide-react";
 import "./examinations.css";
 
 const EXAM_TYPES = ["Mid-term", "Final", "Assignment", "Quiz", "Practical"];
@@ -27,8 +28,6 @@ const toDateInput = (value) => {
 };
 
 const refId = (ref) => (ref && typeof ref === "object" ? ref._id : ref) || "";
-const refName = (ref) =>
-  ref && typeof ref === "object" ? ref.name || ref.courseCode || "" : ref || "";
 
 const numberToYear = (num) => {
   const map = { 1: "1st Year", 2: "2nd Year", 3: "3rd Year", 4: "4th Year" };
@@ -192,7 +191,8 @@ function Examinations() {
   }, [isFaculty]);
 
   useEffect(() => {
-    loadAll();
+    const id = setTimeout(loadAll, 0);
+    return () => clearTimeout(id);
   }, [loadAll]);
 
   // ================= EXAM SCHEDULES =================
@@ -376,32 +376,9 @@ function Examinations() {
 
       {/* ERROR */}
       {error && (
-        <div
-          style={{
-            padding: "12px 16px",
-            marginBottom: "16px",
-            borderRadius: "10px",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#b91c1c",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
+        <div className="inline-alert error">
           <span>{error}</span>
-          <button
-            onClick={loadAll}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#b91c1c",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
+          <button onClick={loadAll}>Retry</button>
         </div>
       )}
 
@@ -436,7 +413,7 @@ function Examinations() {
               className="examinations-add-btn"
               onClick={() => setShowScheduleForm(true)}
             >
-              ＋ Add Schedule
+              <Plus size={15} strokeWidth={1.75} /> Add Schedule
             </button>
           </div>
 
@@ -617,22 +594,22 @@ function Examinations() {
                     </td>
                     <td>
                       <div className="action-buttons">
-                        <button onClick={() => setEditingSchedule(exam)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(exam); setDeleteType("schedule"); }}>🗑</button>
+                        <button title="Edit" onClick={() => setEditingSchedule(exam)}><Pencil size={14} strokeWidth={1.75} /></button>
+                        <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(exam); setDeleteType("schedule"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                       </div>
                     </td>
                   </tr>
                 ))}
                 {!loading && examSchedules.length === 0 && (
                   <tr>
-                    <td colSpan="8" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="8" className="table-empty-cell">
                       No exam schedules yet. Add your first schedule.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="8" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="8" className="table-empty-cell">
                       Loading schedules...
                     </td>
                   </tr>
@@ -652,7 +629,7 @@ function Examinations() {
               className="examinations-add-btn"
               onClick={() => setShowMarksForm(true)}
             >
-              ＋ Enter Marks
+              <Plus size={15} strokeWidth={1.75} /> Enter Marks
             </button>
           </div>
 
@@ -687,7 +664,7 @@ function Examinations() {
                   value={newMarks.marksObtained}
                   onChange={(e) => setNewMarks({ ...newMarks, marksObtained: e.target.value })}
                 />
-                <div style={{ display: "flex", alignItems: "center", color: "#64748b", fontSize: "14px" }}>
+                <div className="form-hint">
                   {selectedExam
                     ? `Total: ${selectedExam.totalMarks} • Passing: ${selectedExam.passingMarks}`
                     : "Select an examination to see total marks"}
@@ -766,22 +743,22 @@ function Examinations() {
                     </td>
                     <td>
                       <div className="action-buttons">
-                        <button onClick={() => setEditingMarks(marks)}>✏</button>
-                        <button onClick={() => { setDeleteConfirmation(marks); setDeleteType("marks"); }}>🗑</button>
+                        <button title="Edit" onClick={() => setEditingMarks(marks)}><Pencil size={14} strokeWidth={1.75} /></button>
+                        <button title="Delete" className="danger" onClick={() => { setDeleteConfirmation(marks); setDeleteType("marks"); }}><Trash2 size={14} strokeWidth={1.75} /></button>
                       </div>
                     </td>
                   </tr>
                 ))}
                 {!loading && marksEntries.length === 0 && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       No marks entered yet.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="6" className="table-empty-cell">
                       Loading marks...
                     </td>
                   </tr>
@@ -841,14 +818,14 @@ function Examinations() {
                 ))}
                 {!loading && results.length === 0 && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       No results yet. Enter marks in the Marks Entry tab.
                     </td>
                   </tr>
                 )}
                 {loading && (
                   <tr>
-                    <td colSpan="7" style={{ textAlign: "center", padding: "24px", color: "#94a3b8" }}>
+                    <td colSpan="7" className="table-empty-cell">
                       Loading results...
                     </td>
                   </tr>
@@ -867,12 +844,10 @@ function Examinations() {
               className="examinations-modal-close"
               onClick={() => setDeleteConfirmation(null)}
             >
-              ×
+              <X size={16} strokeWidth={1.75} />
             </button>
 
-            <div className="examinations-modal-avatar warning">
-              !
-            </div>
+            <div className="examinations-modal-avatar warning"><TriangleAlert size={20} strokeWidth={1.75} /></div>
 
             <h2>Delete Record?</h2>
             <p className="examinations-modal-id">

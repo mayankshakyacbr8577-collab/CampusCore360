@@ -72,7 +72,7 @@ function EyeHalf({ cx }) {
     <g className="mascot-eye">
       <path
         d={`M${cx - 9} 76 Q${cx} 72.5 ${(cx + 9).toFixed(1)} 76`}
-        stroke="#94a3b8"
+        stroke="var(--muted)"
         strokeWidth="2"
         strokeLinecap="round"
         fill="none"

@@ -9,7 +9,7 @@ import "../App.css";
 // backend restricts flagged users to this flow until completion.
 function ForcePasswordChange() {
   const navigate = useNavigate();
-  const { user, setSession, logout } = useAuth();
+  const { setSession, logout } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -123,7 +123,7 @@ function ForcePasswordChange() {
             </button>
           </form>
 
-          <div className="login-footer" style={{ marginTop: "16px" }}>
+          <div className="login-footer">
             <button
               type="button"
               className="forgot-password"

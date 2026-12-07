@@ -46,7 +46,7 @@ export const changePassword = async (currentPassword, newPassword) => {
 export const logout = async () => {
   try {
     await axios.post(`${API_URL}/logout`, {}, getConfig());
-  } catch (error) {
+  } catch {
     // Token may be expired – logout locally regardless
   }
   localStorage.removeItem("token");

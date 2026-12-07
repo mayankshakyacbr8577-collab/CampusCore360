@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useLocation, Outlet, Navigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -99,12 +99,12 @@ function ERPLayout() {
     return () => { cancelled = true; };
   }, []);
 
-  const refreshUnread = async () => {
+  const refreshUnread = useCallback(async () => {
     try {
       const res = await getUnreadCount();
       setUnread(res.unread || 0);
     } catch { /* bell stays quiet on failure */ }
-  };
+  }, []);
 
   const openNotifications = async () => {
     setNotifOpen((v) => !v);
@@ -137,11 +137,10 @@ function ERPLayout() {
 
   // Initial unread count + 60s poll; refresh on dropdown interactions too.
   useEffect(() => {
-    refreshUnread();
+    const id = setTimeout(refreshUnread, 0);
     const t = setInterval(refreshUnread, 60000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { clearTimeout(id); clearInterval(t); };
+  }, [refreshUnread]);
 
   // Close notification dropdown on outside click
   useEffect(() => {

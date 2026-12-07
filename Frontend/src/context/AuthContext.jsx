@@ -22,7 +22,7 @@ export function AuthProvider({ children }) {
         const data = await getMe();
         setUser(data.user);
         localStorage.setItem("user", JSON.stringify(data.user));
-      } catch (error) {
+      } catch {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
         setUser(null);
@@ -72,6 +72,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

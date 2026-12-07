@@ -6,17 +6,8 @@ function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100vh",
-          fontFamily: "sans-serif",
-          color: "#64748b",
-        }}
-      >
-        Loading...
+      <div className="auth-loading">
+        <span className="ui-skeleton ui-skeleton--card" />
       </div>
     );
   }
