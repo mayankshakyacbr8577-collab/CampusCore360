@@ -933,3 +933,40 @@
     padding: 16px 18px;
   }
 }
+
+/* ---- Live mascot bust + speech pill (chat header) ---- */
+.ai-chat-mascot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ai-chat-mascot svg {
+  margin-top: -6px;
+}
+
+.ai-mascot-pill {
+  margin-left: auto;
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  animation: ai-pill-in var(--dur-med) var(--ease-out);
+}
+
+@keyframes ai-pill-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}

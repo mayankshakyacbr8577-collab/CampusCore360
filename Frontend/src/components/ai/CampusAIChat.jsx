@@ -9,7 +9,7 @@ import CampusMascot from "../mascot/CampusMascot";
 import "../mascot/mascot.css";
 import { SparklesIcon, BotIcon, ClearIcon, BookIcon } from "./icons";
 import { ArrowRight } from "lucide-react";
-import CamiIcon from "../mascot/CamiIcon";
+import { reactionFor } from "../mascot/reactionEngine";
 import "./ai.css";
 
 const DEFAULT_WELCOME = {
@@ -64,8 +64,10 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   const [confirmClear, setConfirmClear] = useState(false);
   const [typing, setTyping] = useState(false);
   const [mascotState, setMascotState] = useState("greeting");
+  const [pill, setPill] = useState("");
   const mascotTimers = useRef([]);
   const scrollRef = useRef(null);
+  const idleTimer = useRef(null);
 
   // Report mascot state to a parent (dedicated /ai-assistant page only).
   // Harmless no-op for the widget and Knowledge Hub.
@@ -74,7 +76,10 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   }, [mascotState, onMascotState]);
 
   useEffect(
-    () => () => mascotTimers.current.forEach(clearTimeout),
+    () => () => {
+      mascotTimers.current.forEach(clearTimeout);
+      clearTimeout(idleTimer.current);
+    },
     []
   );
 
@@ -91,11 +96,23 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     }
   }, []);
 
+  // Any interaction wakes Cami and rearms the 60s idle→sleepy timer.
+  const pokeIdle = useCallback(() => {
+    clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => {
+      setMascotState((prev) =>
+        ["idle", "listening", "greeting", "curious"].includes(prev) ? "sleepy" : prev
+      );
+      setPill("");
+    }, 60000);
+  }, []);
+
   // Greeting on mount, then settle into idle. Idempotent: mascotSequence
   // clears prior timers, so StrictMode's double-effect just reschedules.
   useEffect(() => {
     mascotSequence(["greeting", 2800], ["idle", 0]);
-  }, [mascotSequence]);
+    pokeIdle();
+  }, [mascotSequence, pokeIdle]);
 
   // Brief, non-destructive reaction while the mascot is calm — used for
   // hover/focus micro-interactions. The return-to-idle step is conditional:
@@ -128,6 +145,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   );
 
   const handleFocusChange = (focused) => {
+    pokeIdle();
     if (!typing) {
       // Focus is a real user state — cancel any pending timed steps so a
       // stale "done → idle" tail can't stomp listening/idle.
@@ -168,9 +186,16 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
 
     setMessages((prev) => [...prev, userMsg]);
     setTyping(true);
-    // Listening beat on send, then processing. If the request runs long,
-    // escalate to deepThinking so Cami feels contemplative, not stuck.
-    mascotSequence(["listening", 650], ["thinking", 0]);
+    pokeIdle();
+    // Reaction engine decides the send-time expression (wave for greetings,
+    // heartEyes for thanks, curious otherwise), then processing states.
+    const sendReact = reactionFor({ userText: text, mode });
+    setPill(sendReact.pill);
+    mascotSequence(
+      [sendReact.state, 1100],
+      ["listening", 650],
+      ["thinking", 0]
+    );
     mascotTimers.current.push(
       setTimeout(() => {
         setMascotState((prev) => (prev === "thinking" ? "deepThinking" : prev));
@@ -193,13 +218,21 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
           mode,
         },
       ]);
-      // Knowledge mode with zero document hits → gentle confusion instead of
-      // a flat "done", so Cami acknowledges it found nothing relevant.
-      if (mode === "knowledge" && sources.length === 0) {
-        mascotSequence(["speaking", 1800], ["confused", 1900], ["idle", 0]);
-      } else {
-        mascotSequence(["speaking", 1800], ["done", 1400], ["idle", 0]);
-      }
+      // Reaction engine maps the reply (good news / concerns / knowledge
+      // misses / generic ack) to an expression + speech pill.
+      const replyReact = reactionFor({
+        userText: text,
+        replyText: reply || "",
+        mode,
+        sources,
+        error: false,
+      });
+      setPill(replyReact.pill);
+      mascotSequence(
+        ["speaking", 1600],
+        [replyReact.state === "idle" ? "done" : replyReact.state, 1800],
+        ["idle", 0]
+      );
     } catch (err) {
       const status = err.response?.status;
       const serverMsg = err.response?.data?.message;
@@ -215,6 +248,8 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
               : "Couldn't reach Campus AI right now. Please check your connection and try again."),
         },
       ]);
+      const errReact = reactionFor({ error: true });
+      setPill(errReact.pill);
       mascotSequence(["error", 3000], ["idle", 0]);
     } finally {
       setTyping(false);
@@ -235,6 +270,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     setConfirmClear(false);
     sessionCache.delete(bucket);
     setMessages([{ role: "assistant", content: greeting }]);
+    setPill("Love that!");
     mascotSequence(["happy", 2200], ["idle", 0]);
   };
 
@@ -242,13 +278,24 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
     <div className={`ai-chat ${compact ? "ai-chat-compact" : ""}`}>
       <div className="ai-chat-header">
         <div className="ai-chat-title">
-          <span className="ai-chat-logo">
-            {headerIcon === "book" ? <BookIcon size={17} /> : <CamiIcon size={26} />}
-          </span>
+          {headerIcon === "book" ? (
+            <span className="ai-chat-logo">
+              <BookIcon size={17} />
+            </span>
+          ) : (
+            <span className="ai-chat-mascot" aria-hidden="true">
+              <CampusMascot state={mascotState} size={46} variant="mark" showCaption={false} />
+            </span>
+          )}
           <div>
             <strong>{headerTitle}</strong>
             <small>{headerSubtitle}</small>
           </div>
+          {headerIcon !== "book" && pill && (
+            <span key={pill} className="ai-mascot-pill" aria-hidden="true">
+              {pill}
+            </span>
+          )}
         </div>
         <div className="ai-chat-actions">
           <button
