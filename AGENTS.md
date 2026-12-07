@@ -543,6 +543,16 @@ The frontend was visually redesigned (presentation only — zero functional/API 
 - Allowed deps added: `lucide-react`, `framer-motion`, `recharts`. No Tailwind/MUI.
 - Exceptions to "no hex": `tokens.css`, `CampusMascot.jsx` SVG fills (on-palette illustration colors), Recharts palette in `Dashboard.jsx`.
 
+### Polish round 2 additions
+- `components/ui/ThemeToggle.jsx` — cycles Light → Dark → System (Sun/Moon/Monitor); placed in topbar (persists via `updatePreferences({theme})`, backend merges per-key) and top-right of Login (localStorage only). `utils/theme.js` now caches the *preference* (`cc360-theme-pref`) separately from the resolved theme and dispatches a `cc360:theme` window event on every `applyTheme()` — listen to it to re-read theme-dependent values (e.g. chart colors via `getComputedStyle`). `index.html` has a pre-paint script applying `data-theme`.
+- `document.startViewTransition` circular reveal on toggle (origin = button center via `--vt-x/--vt-y`); falls back to the 220ms body color transition; disabled under `prefers-reduced-motion`.
+- Nav config lives in `components/layout/navConfig.js` (`NAV_SECTIONS`, `navItemPath`, `filterNavByRole`) — shared by `ERPLayout` sidebar and `components/ui/CommandPalette.jsx` (Ctrl/Cmd+K or the topbar search pill; fuzzy filter, arrows+Enter, Esc, role-filtered pages only).
+- Selected-state rule (ONE style everywhere): `--accent-soft` bg + `--accent` text + `inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent)`. Applies to nav active, page tabs, segmented controls, command-palette selection. Semantic status colors (present/absent, pass/fail) unchanged.
+- Dark layering: `--bg` (page) < `--chrome` (sidebar+topbar) < `--surface` (cards) < `--raised` (popovers/modals/chat panel). `--shadow-sm/md` include an `inset 0 1px 0 rgba(255,255,255,.04)` top highlight in dark only.
+- Atmosphere (restrained): `--glow` = accent @8%, `--grain` = SVG noise data-URI @3% on `body::after` (pointer-events:none). Dark-only radial light at top of page via `body` background-image. Pointer spotlight (`--mx/--my` set by a passive `pointermove` listener in `ERPLayout`, gated on `hover:hover && pointer:fine` + no reduced-motion) on `.dash-hero`, `.dash-snapshot`, `.ai-promo`, `.kh-card`. Dark-only soft glow on `.erp-nav-item.active` (accent @10%). Login brand panel: line-grid via `currentColor` 5% + oversized "360" outline watermark. HARD LIMITS: single hue, ≤10% alpha, no backdrop-filter, no neon.
+- Dashboard hero: today's attendance % when records exist, else overall % with "No attendance marked today"; Recharts `RadialBarChart` gauge colored from CSS vars read on mount + `cc360:theme` events.
+- `/ai-assistant`: Cami appears max twice (chat-header `CamiIcon` + welcome-hero mascot); left card is the "What Campus AI can see" scope panel (`ai-scope-card`). Chat is viewport-height with internally scrolling messages.
+
 ## 19. Important Development Rules
 
 1. Work with the existing project — never rewrite from scratch.
