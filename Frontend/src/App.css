@@ -348,7 +348,7 @@
 .erp-sidebar {
   width: 256px;
   min-height: 100vh;
-  background: var(--surface);
+  background: var(--sidebar-bg, var(--surface));
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;

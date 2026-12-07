@@ -33,13 +33,13 @@ const EYE_X = [90, 130];
 function EyeOpen({ cx }) {
   return (
     <g className="mascot-eye">
-      <ellipse cx={cx} cy={79} rx={9} ry={10.5} fill="#F4F1E8" />
-      <ellipse cx={cx} cy={79} rx={9} ry={10.5} fill="none" stroke="#3E6B52" strokeWidth="1" opacity="0.7" />
+      <ellipse cx={cx} cy={79} rx={10} ry={12} fill="#F4F1E8" />
+      <ellipse cx={cx} cy={79} rx={10} ry={12} fill="none" stroke="#3E6B52" strokeWidth="1" opacity="0.7" />
       <g className="mascot-pupil">
-        <ellipse cx={cx} cy={80} rx={5.2} ry={6.4} fill="#5FB38A" />
-        <ellipse cx={cx} cy={81.2} rx={2.7} ry={3.3} fill="#0E1210" />
-        <circle cx={cx - 2.6} cy={77} r={2} fill="#ffffff" opacity="0.95" />
-        <circle cx={cx + 2.4} cy={83} r={1} fill="#ffffff" opacity="0.5" />
+        <ellipse cx={cx} cy={80} rx={5.7} ry={7.1} fill="#5FB38A" />
+        <ellipse cx={cx} cy={81.4} rx={3} ry={3.7} fill="#0E1210" />
+        <circle cx={cx - 2.7} cy={76.5} r={2.2} fill="#ffffff" opacity="0.95" />
+        <circle cx={cx + 2.5} cy={83.5} r={1.1} fill="#ffffff" opacity="0.5" />
       </g>
     </g>
   );
@@ -78,11 +78,11 @@ function EyeHalf({ cx }) {
         fill="none"
         opacity="0.85"
       />
-      <ellipse cx={cx} cy={81} rx={8.5} ry={5} fill="#E4DFD3" />
-      <ellipse cx={cx} cy={81.5} rx={8.5} ry={5} fill="none" stroke="#CFC8B8" strokeWidth="0.8" opacity="0.8" />
+      <ellipse cx={cx} cy={81} rx={9.5} ry={5.5} fill="#E4DFD3" />
+      <ellipse cx={cx} cy={81.5} rx={9.5} ry={5.5} fill="none" stroke="#CFC8B8" strokeWidth="0.8" opacity="0.8" />
       <g className="mascot-pupil">
-        <ellipse cx={cx} cy={82} rx={4.2} ry={3} fill="#5FB38A" />
-        <ellipse cx={cx} cy={82.6} rx={2.1} ry={1.5} fill="#0E1210" />
+        <ellipse cx={cx} cy={82} rx={4.6} ry={3.3} fill="#5FB38A" />
+        <ellipse cx={cx} cy={82.8} rx={2.4} ry={1.7} fill="#0E1210" />
       </g>
     </g>
   );
@@ -91,13 +91,13 @@ function EyeHalf({ cx }) {
 function EyeWide({ cx }) {
   return (
     <g className="mascot-eye">
-      <ellipse cx={cx} cy={79} rx={10} ry={11.5} fill="#F4F1E8" />
-      <ellipse cx={cx} cy={79} rx={10} ry={11.5} fill="none" stroke="#3E6B52" strokeWidth="1" opacity="0.7" />
+      <ellipse cx={cx} cy={79} rx={11} ry={13} fill="#F4F1E8" />
+      <ellipse cx={cx} cy={79} rx={11} ry={13} fill="none" stroke="#3E6B52" strokeWidth="1" opacity="0.7" />
       <g className="mascot-pupil">
-        <ellipse cx={cx} cy={80} rx={5.8} ry={7.2} fill="#5FB38A" />
-        <ellipse cx={cx} cy={81.4} rx={3} ry={3.7} fill="#0E1210" />
-        <circle cx={cx - 2.8} cy={76.5} r={2.3} fill="#ffffff" opacity="0.95" />
-        <circle cx={cx + 2.6} cy={83.5} r={1.1} fill="#ffffff" opacity="0.5" />
+        <ellipse cx={cx} cy={80} rx={6.3} ry={8} fill="#5FB38A" />
+        <ellipse cx={cx} cy={81.6} rx={3.3} ry={4.1} fill="#0E1210" />
+        <circle cx={cx - 3} cy={76} r={2.4} fill="#ffffff" opacity="0.95" />
+        <circle cx={cx + 2.8} cy={84} r={1.2} fill="#ffffff" opacity="0.5" />
       </g>
     </g>
   );
@@ -107,12 +107,12 @@ function EyeWide({ cx }) {
 
 const MOUTH = {
   smile: (
-    <path d="M99 101 Q110 110 121 101" stroke="#F4F1E8" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+    <path d="M97 100 Q110 112 123 100" stroke="#F4F1E8" strokeWidth="3.6" strokeLinecap="round" fill="none" />
   ),
   bigsmile: (
     <>
-      <path d="M95 99 Q110 115 125 99" stroke="#5FB38A" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.2" />
-      <path d="M95 99 Q110 115 125 99" stroke="#F4F1E8" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path d="M92 98 Q110 117 128 98" stroke="#5FB38A" strokeWidth="7" strokeLinecap="round" fill="none" opacity="0.2" />
+      <path d="M92 98 Q110 117 128 98" stroke="#F4F1E8" strokeWidth="4" strokeLinecap="round" fill="none" />
     </>
   ),
   open: (
@@ -208,20 +208,20 @@ function CampusMascot({
           <circle cx="170" cy="95" r="2.6" fill="#D4A85A" opacity="0.9" />
 
           {/* head shell */}
-          <rect x="56" y="28" width="108" height="94" rx="34" fill="#2E5C46" />
+          <rect x="56" y="28" width="108" height="94" rx="37" fill="#2E5C46" />
           <path d="M72 37 Q110 21 148 37" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.38" fill="none" />
-          <rect x="56" y="28" width="108" height="94" rx="34" fill="#ffffff" opacity="0.05" />
+          <rect x="56" y="28" width="108" height="94" rx="37" fill="#ffffff" opacity="0.05" />
           <path d="M84 117 Q110 123 136 117" stroke="#0E1210" strokeWidth="2" strokeLinecap="round" opacity="0.28" fill="none" />
 
           {/* visor — the face screen; eyes + mouth live inside it */}
-          <rect x="68" y="58" width="84" height="56" rx="22" fill="#14213D" />
+          <rect x="68" y="58" width="84" height="56" rx="24" fill="#14213D" />
           <rect x="72" y="62" width="76" height="12" rx="6" fill="#ffffff" opacity="0.08" />
           <rect x="72" y="94" width="76" height="18" rx="11" fill="#000000" opacity="0.1" />
-          <rect x="68" y="58" width="84" height="56" rx="22" fill="none" stroke="#2E5C46" strokeWidth="1.5" opacity="0.55" />
+          <rect x="68" y="58" width="84" height="56" rx="24" fill="none" stroke="#2E5C46" strokeWidth="1.5" opacity="0.55" />
 
           {/* subtle cheek warmth inside the visor */}
-          <circle cx="81" cy="108" r="3.4" fill="#D4A85A" opacity="0.35" />
-          <circle cx="139" cy="108" r="3.4" fill="#D4A85A" opacity="0.35" />
+          <circle cx="81" cy="107" r="4.4" fill="#D4A85A" opacity="0.45" />
+          <circle cx="139" cy="107" r="4.4" fill="#D4A85A" opacity="0.45" />
 
           {/* eyes — one variant visible per state */}
           <g className="mascot-eyes mascot-eyes-open">
