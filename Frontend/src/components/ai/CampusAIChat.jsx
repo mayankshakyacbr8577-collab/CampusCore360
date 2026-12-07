@@ -285,7 +285,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
             </span>
           ) : (
             <span className="ai-chat-mascot" aria-hidden="true">
-              <CampusMascot state={mascotState} size={46} variant="mark" showCaption={false} />
+              <CampusMascot state={mascotState} size={50} variant="mark" showCaption={false} />
             </span>
           )}
           <div>
