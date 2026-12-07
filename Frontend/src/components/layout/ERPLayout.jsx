@@ -1,5 +1,27 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Outlet, Navigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  GraduationCap,
+  Users,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  LibraryBig,
+  FileText,
+  ChartColumn,
+  UserCog,
+  ScrollText,
+  Sparkles,
+  Settings,
+  LogOut,
+  Search,
+  Bell,
+  ChevronDown,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
   getNotifications,
@@ -7,9 +29,47 @@ import {
   markNotificationRead,
   markAllNotificationsRead,
 } from "../../services/notificationService";
+import { getProfile } from "../../services/settingsService";
+import { applyTheme } from "../../utils/theme";
 import CampusAIWidget from "../ai/CampusAIWidget";
-import CamiIcon from "../mascot/CamiIcon";
 import "../../App.css";
+
+const NAV_SECTIONS = [
+  {
+    label: "Overview",
+    items: [
+      { name: "Dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: "Academics",
+    items: [
+      { name: "Students", icon: GraduationCap, roles: ["admin", "faculty"] },
+      { name: "Faculty", icon: Users, roles: ["admin", "faculty"] },
+      { name: "Academics", icon: BookOpen, roles: ["admin", "faculty"] },
+      { name: "Attendance", icon: ClipboardCheck, roles: ["admin", "faculty"] },
+      { name: "My Attendance", icon: ClipboardCheck, path: "/my-attendance", roles: ["student"] },
+      { name: "My Results", icon: ClipboardList, path: "/my-results", roles: ["student"] },
+      { name: "Courses", icon: LibraryBig },
+      { name: "Examinations", icon: FileText, roles: ["admin", "faculty"] },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { name: "Reports", icon: ChartColumn, roles: ["admin", "faculty"] },
+    ],
+  },
+  {
+    label: "Campus",
+    items: [
+      { name: "User Accounts", icon: UserCog, path: "/users", roles: ["admin"] },
+      { name: "Audit Log", icon: ScrollText, path: "/audit-log", roles: ["admin"] },
+      { name: "Knowledge Hub", icon: BookOpen, path: "/knowledge-hub" },
+      { name: "Campus AI", icon: Sparkles, path: "/ai-assistant" },
+    ],
+  },
+];
 
 function ERPLayout() {
   const navigate = useNavigate();
@@ -27,6 +87,17 @@ function ERPLayout() {
   const [unread, setUnread] = useState(0);
   const [notifLoading, setNotifLoading] = useState(false);
   const notifRef = useRef(null);
+
+  // Apply the stored UI theme preference once per session mount.
+  useEffect(() => {
+    let cancelled = false;
+    getProfile()
+      .then((res) => {
+        if (!cancelled) applyTheme(res?.data?.preferences?.theme);
+      })
+      .catch(() => { /* theme falls back to cached/system value */ });
+    return () => { cancelled = true; };
+  }, []);
 
   const refreshUnread = async () => {
     try {
@@ -107,22 +178,10 @@ function ERPLayout() {
   const role = user?.role;
 
   // role = undefined shows the item to everyone; otherwise only listed roles
-  const menuItems = [
-    { name: "Dashboard", icon: "▦" },
-    { name: "Students", icon: "♙", roles: ["admin", "faculty"] },
-    { name: "Faculty", icon: "♟", roles: ["admin", "faculty"] },
-    { name: "Academics", icon: "▤", roles: ["admin", "faculty"] },
-    { name: "Attendance", icon: "✓", roles: ["admin", "faculty"] },
-    { name: "My Attendance", icon: "✓", path: "/my-attendance", roles: ["student"] },
-    { name: "My Results", icon: "▤", path: "/my-results", roles: ["student"] },
-    { name: "Courses", icon: "▣" },
-    { name: "Examinations", icon: "▤", roles: ["admin", "faculty"] },
-    { name: "Reports", icon: "◫", roles: ["admin", "faculty"] },
-    { name: "User Accounts", icon: "♛", path: "/users", roles: ["admin"] },
-    { name: "Audit Log", icon: "☰", path: "/audit-log", roles: ["admin"] },
-    { name: "Knowledge Hub", icon: "◈", path: "/knowledge-hub" },
-    { name: "Campus AI", icon: "✦", path: "/ai-assistant" },
-  ].filter((item) => !item.roles || item.roles.includes(role));
+  const navSections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.roles || item.roles.includes(role)),
+  })).filter((section) => section.items.length > 0);
 
   const handleMenuClick = (item) => {
     setSidebarOpen(false);
@@ -147,6 +206,8 @@ function ERPLayout() {
     await logout();
     navigate("/login");
   };
+
+  const avatarInitial = user?.name ? user.name.charAt(0).toUpperCase() : "U";
 
   // Flagged accounts may only reach the forced password-change flow.
   // (Backend enforces the same restriction; this is the UX gate.)
@@ -173,43 +234,47 @@ function ERPLayout() {
         } ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
       >
         <div className="erp-brand">
-          <div className="erp-brand-logo">C</div>
-          <div className="erp-brand-text">
-            <h2>CampusCore<span>360</span></h2>
-            <p>Campus ERP</p>
-          </div>
+          <button
+            className="erp-brand-mark"
+            onClick={() => { setSidebarOpen(false); navigate("/dashboard"); }}
+            aria-label="CampusCore360 — go to dashboard"
+          >
+            Campus<span className="erp-brand-accent">Core</span>
+            <span className="erp-brand-dot">360</span>
+          </button>
           <button
             className="sidebar-toggle"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {sidebarCollapsed ? "›" : "‹"}
+            {sidebarCollapsed ? <PanelLeftOpen size={15} strokeWidth={1.75} /> : <PanelLeftClose size={15} strokeWidth={1.75} />}
           </button>
         </div>
 
-        <div className="erp-menu-title">
-          MAIN MENU
-        </div>
-
         <nav className="erp-nav">
-          {menuItems.map((item) => (
-            <button
-              key={item.name}
-              className={`erp-nav-item ${
-                activeMenu === item.name ? "active" : ""
-              }`}
-              onClick={() => handleMenuClick(item)}
-              data-tooltip={item.name}
-            >
-              <span className="erp-nav-icon">
-                {item.path === "/ai-assistant" ? (
-                  <CamiIcon size={17} />
-                ) : (
-                  item.icon
-                )}
-              </span>
-              <span>{item.name}</span>
-            </button>
+          {navSections.map((section) => (
+            <div className="erp-nav-section" key={section.label}>
+              <div className="erp-menu-title">{section.label}</div>
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.name}
+                    className={`erp-nav-item ${
+                      activeMenu === item.name ? "active" : ""
+                    }`}
+                    onClick={() => handleMenuClick(item)}
+                    data-tooltip={item.name}
+                  >
+                    <span className="erp-nav-icon">
+                      <Icon size={17} strokeWidth={1.75} />
+                    </span>
+                    <span>{item.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           ))}
         </nav>
 
@@ -224,15 +289,20 @@ function ERPLayout() {
             }}
             data-tooltip="Settings"
           >
-            <span className="erp-nav-icon">⚙</span>
+            <span className="erp-nav-icon">
+              <Settings size={17} strokeWidth={1.75} />
+            </span>
             <span>Settings</span>
           </button>
 
           <button
             className="erp-nav-item logout-item"
             onClick={handleLogout}
+            data-tooltip="Logout"
           >
-            <span className="erp-nav-icon">↪</span>
+            <span className="erp-nav-icon">
+              <LogOut size={17} strokeWidth={1.75} />
+            </span>
             <span>Logout</span>
           </button>
         </div>
@@ -245,16 +315,19 @@ function ERPLayout() {
           <button
             className="erp-menu-toggle"
             onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Toggle navigation"
           >
-            ☰
+            <Menu size={20} strokeWidth={1.75} />
           </button>
 
           <div className="erp-search">
-            <span>⌕</span>
+            <Search size={15} strokeWidth={1.75} className="erp-search-icon" />
             <input
               type="text"
               placeholder="Search students, faculty, courses..."
+              aria-label="Search"
             />
+            <kbd className="erp-search-kbd">Ctrl K</kbd>
           </div>
 
           <div className="erp-topbar-right">
@@ -262,9 +335,10 @@ function ERPLayout() {
               <button
                 className="erp-icon-btn"
                 title="Notifications"
+                aria-label="Notifications"
                 onClick={openNotifications}
               >
-                🔔
+                <Bell size={18} strokeWidth={1.75} />
                 {unread > 0 && <span className="notification-dot notification-count">{unread > 9 ? "9+" : unread}</span>}
               </button>
               {notifOpen && (
@@ -311,24 +385,23 @@ function ERPLayout() {
                   <img
                     src={`http://localhost:5000${user.avatar}`}
                     alt={user?.name || "avatar"}
-                    style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}
                   />
                 ) : (
-                  user?.name ? user.name.charAt(0).toUpperCase() : "A"
+                  avatarInitial
                 )}
               </div>
               <div className="erp-profile-info">
                 <strong>{user?.name || "User"}</strong>
                 <span>{user?.role || "User"}</span>
               </div>
-              <span className="profile-arrow">⌄</span>
+              <ChevronDown size={15} strokeWidth={1.75} className="profile-arrow" />
               {profileMenuOpen && (
                 <div className="erp-profile-menu" onClick={(e) => e.stopPropagation()}>
                   <button onClick={() => { setProfileMenuOpen(false); navigate("/settings"); }}>
-                    ⚙ Settings
+                    <Settings size={14} strokeWidth={1.75} /> Settings
                   </button>
                   <button className="menu-logout" onClick={handleLogout}>
-                    ↪ Logout
+                    <LogOut size={14} strokeWidth={1.75} /> Logout
                   </button>
                 </div>
               )}

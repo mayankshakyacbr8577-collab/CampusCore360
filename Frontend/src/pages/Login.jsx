@@ -1,7 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Check, Lock, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../App.css";
+
+const FEATURES = [
+  {
+    title: "Smart Campus Management",
+    text: "Manage your campus from one platform.",
+  },
+  {
+    title: "Secure & Reliable",
+    text: "Designed for modern educational institutions.",
+  },
+  {
+    title: "Centralized Information",
+    text: "Access important campus data easily.",
+  },
+];
 
 function Login() {
   const navigate = useNavigate();
@@ -56,14 +72,12 @@ function Login() {
 
         <div className="brand-content">
 
-          <div className="brand-logo-large">
-            C
+          <div className="brand-logo-large" aria-label="CampusCore360">
+            CampusCore<span>360</span>
           </div>
 
-          <h1>CampusCore<span>360</span></h1>
-
           <p className="brand-tagline">
-            Intelligent Campus ERP
+            One campus. Every record. Clear.
           </p>
 
           <p className="brand-description">
@@ -73,29 +87,17 @@ function Login() {
 
           <div className="feature-list">
 
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <div>
-                <strong>Smart Campus Management</strong>
-                <span>Manage your campus from one platform.</span>
+            {FEATURES.map((feature) => (
+              <div className="feature-item" key={feature.title}>
+                <div className="feature-icon">
+                  <Check size={13} strokeWidth={2} />
+                </div>
+                <div>
+                  <strong>{feature.title}</strong>
+                  <span>{feature.text}</span>
+                </div>
               </div>
-            </div>
-
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <div>
-                <strong>Secure & Reliable</strong>
-                <span>Designed for modern educational institutions.</span>
-              </div>
-            </div>
-
-            <div className="feature-item">
-              <div className="feature-icon">✓</div>
-              <div>
-                <strong>Centralized Information</strong>
-                <span>Access important campus data easily.</span>
-              </div>
-            </div>
+            ))}
 
           </div>
 
@@ -115,11 +117,7 @@ function Login() {
         <div className="login-card">
 
           <div className="mobile-brand">
-            <div className="mobile-logo">C</div>
-            <div>
-              <h2>CampusCore<span>360</span></h2>
-              <p>Intelligent Campus ERP</p>
-            </div>
+            <span className="mobile-logo">CampusCore360</span>
           </div>
 
 
@@ -245,7 +243,7 @@ function Login() {
               disabled={loading}
             >
               <span>{loading ? "Signing in..." : "Sign In"}</span>
-              <span className="arrow">→</span>
+              <ArrowRight size={17} strokeWidth={1.75} className="arrow" />
             </button>
 
           </form>
@@ -253,7 +251,7 @@ function Login() {
 
           <div className="security-note">
 
-            <span>🔒</span>
+            <Lock size={12} strokeWidth={1.75} />
 
             <span>
               Your information is protected and secure.
