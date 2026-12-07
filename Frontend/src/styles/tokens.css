@@ -1,0 +1,127 @@
+/* =========================================================
+   CAMPUSCORE360 — DESIGN TOKENS
+   "Warm Academic Premium" — light + dark themes.
+   90% neutrals, 1 accent, 0 gradients.
+   ========================================================= */
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+:root {
+  /* Surfaces */
+  --bg: #f6f3ec;
+  --surface: #ffffff;
+  --surface-2: #fbf9f4;
+  --border: #e4dfd3;
+  --border-strong: #cfc8b8;
+
+  /* Ink / text */
+  --ink: #14213d;
+  --ink-2: #4a5568;
+  --muted: #7a8194;
+
+  /* Accent — deep forest green */
+  --accent: #1f4d3a;
+  --accent-hover: #173b2c;
+  --accent-soft: #e6efea;
+  --on-accent: #ffffff;
+
+  /* Gold — tiny highlights only */
+  --gold: #b8893b;
+  --gold-soft: #f4ecdc;
+
+  /* Status — data meaning only */
+  --success: #2f7d4f;
+  --success-soft: #e3f1e8;
+  --warning: #b7791f;
+  --warning-soft: #f6ecd9;
+  --danger: #b3372f;
+  --danger-soft: #f7e6e4;
+  --info: #2b5c8a;
+  --info-soft: #e4edf5;
+
+  /* Typography */
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* Type scale */
+  --text-xs: 11px;
+  --text-sm: 12.5px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-hero: 52px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-pill: 999px;
+
+  /* Shadows — almost none */
+  --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.06);
+  --shadow-md: 0 8px 28px rgba(20, 33, 61, 0.12);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 220ms;
+
+  /* Z-index */
+  --z-dropdown: 200;
+  --z-sticky: 100;
+  --z-overlay: 300;
+  --z-modal: 400;
+
+  /* Legacy aliases (kept so unmigrated rules don't break) */
+  --navy: var(--ink);
+  --text: var(--ink);
+  --card: var(--surface);
+  --royal: var(--accent);
+  --royal-dark: var(--accent-hover);
+  --royal-light: var(--accent-soft);
+}
+
+[data-theme="dark"] {
+  --bg: #0e1210;
+  --surface: #151a17;
+  --surface-2: #1a201c;
+  --border: #252c27;
+  --border-strong: #323b35;
+
+  --ink: #ecefea;
+  --ink-2: #b5bdb6;
+  --muted: #7f8a82;
+
+  --accent: #5fb38a;
+  --accent-hover: #7cc7a2;
+  --accent-soft: #1c2b23;
+  --on-accent: #0e1210;
+
+  --gold: #d4a85a;
+  --gold-soft: #2a2419;
+
+  --success: #4caf7d;
+  --success-soft: #1c2b23;
+  --warning: #d99a3d;
+  --warning-soft: #2e2417;
+  --danger: #d96a60;
+  --danger-soft: #2e1d1b;
+  --info: #6a9cc4;
+  --info-soft: #1b2530;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
