@@ -1751,7 +1751,6 @@
   background: var(--raised);
 }
 
-/* Soft accent glow on the active nav item (dark only, <=10% alpha) */
 /* ---- Login brand panel: line grid + oversized watermark ---- */
 .login-brand-section {
   position: relative;
