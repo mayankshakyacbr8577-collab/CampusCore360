@@ -6,46 +6,97 @@
   right: 22px;
   bottom: 22px;
   z-index: var(--z-overlay);
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--accent-hover) 70%, transparent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
-  transition: background var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+  box-shadow: var(--shadow-sm);
+  overflow: visible;
+  transition: transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .ai-fab:hover {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
 }
 
 .ai-fab-open {
-  background: var(--surface-2);
-  color: var(--ink-2);
   border-color: var(--border-strong);
 }
 
-/* Light plate keeps Cami readable on the accent FAB */
-.ai-fab-cami {
+.ai-fab-icon {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  transition: opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
-.ai-fab-cami .mascot {
-  margin-top: -2px;
+.ai-fab-icon.is-hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+
+/* Cami face fills the circle; slight upward crop centers the visor */
+.ai-fab-icon-cami {
+  margin-top: -4px;
+}
+
+.ai-fab-icon-cami .mascot {
+  margin-top: -8px;
+}
+
+/* Periodic tiny wiggle + sparkle (~every 12s) */
+.ai-fab-icon-cami .mascot {
+  animation: ai-fab-wiggle 12s ease-in-out infinite;
+}
+
+@keyframes ai-fab-wiggle {
+  0%, 90%, 100% { transform: rotate(0deg) translateY(0); }
+  92% { transform: rotate(-7deg) translateY(-1px); }
+  94% { transform: rotate(6deg) translateY(-1px); }
+  96% { transform: rotate(-4deg) translateY(0); }
+  98% { transform: rotate(2deg) translateY(0); }
+}
+
+.ai-fab-sparkle {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  animation: ai-fab-sparkle 12s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ai-fab-sparkle {
+  0%, 91% { opacity: 0; transform: scale(0.4); }
+  92% { opacity: 1; transform: scale(1); }
+  97% { opacity: 0; transform: scale(0.6) translateY(-4px); }
+  100% { opacity: 0; transform: scale(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fab-icon-cami .mascot,
+  .ai-fab-sparkle {
+    animation: none !important;
+  }
+  .ai-fab-sparkle { display: none; }
 }
 
 /* ---- Chat panel (floating widget) ---- */

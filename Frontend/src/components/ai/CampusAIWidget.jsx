@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { CloseIcon } from "./icons";
-import CamiIcon from "../mascot/CamiIcon";
+import CampusMascot from "../mascot/CampusMascot";
+import "../mascot/mascot.css";
 import CampusAIChat from "./CampusAIChat";
 import "./ai.css";
 
@@ -21,15 +22,20 @@ function CampusAIWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close Campus AI" : "Ask Campus AI"}
         aria-expanded={open}
-        title={open ? "Close Campus AI" : "Ask Campus AI"}
+        data-tooltip={open ? "Close Campus AI" : "Ask Campus AI"}
       >
-        {open ? (
-          <CloseIcon size={18} />
-        ) : (
-          <span className="ai-fab-cami" aria-hidden="true">
-            <CamiIcon size={26} />
-          </span>
-        )}
+        <span className={`ai-fab-icon ai-fab-icon-cami ${open ? "is-hidden" : ""}`} aria-hidden="true">
+          <CampusMascot
+            variant="mark"
+            state="idle"
+            size={62}
+            showCaption={false}
+          />
+        </span>
+        <span className={`ai-fab-icon ai-fab-icon-close ${open ? "" : "is-hidden"}`} aria-hidden="true">
+          <CloseIcon size={20} />
+        </span>
+        <span className="ai-fab-sparkle" aria-hidden="true" />
       </button>
 
       {/* Chat panel */}
