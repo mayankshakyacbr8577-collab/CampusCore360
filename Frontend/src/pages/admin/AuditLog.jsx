@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getActivities } from "../../services/activityService";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import "../users/users.css";
 
 // FR-10 admin audit log — read-only, newest first, paginated.
@@ -84,8 +84,8 @@ function AuditLog() {
               Page {data.page} of {Math.max(1, data.pages)} · {data.total} records
             </span>
             <div className="audit-pagination__actions">
-              <button className="refresh-btn" disabled={data.page <= 1} onClick={() => load(data.page - 1)}><RefreshCw size={13} strokeWidth={1.75} style={{ transform: "scaleX(-1)" }} /> Prev</button>
-              <button className="refresh-btn" disabled={data.page >= data.pages} onClick={() => load(data.page + 1)}>Next <RefreshCw size={13} strokeWidth={1.75} /></button>
+              <button className="refresh-btn" disabled={data.page <= 1} onClick={() => load(data.page - 1)}><ChevronLeft size={13} strokeWidth={1.75} /> Prev</button>
+              <button className="refresh-btn" disabled={data.page >= data.pages} onClick={() => load(data.page + 1)}>Next <ChevronRight size={13} strokeWidth={1.75} /></button>
             </div>
           </div>
         </>

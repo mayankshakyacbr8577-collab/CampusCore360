@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { getStudentDashboard } from "../../services/dashboardService";
-import CamiIcon from "../../components/mascot/CamiIcon";
 import { useNavigate } from "react-router-dom";
 import "../../App.css";
 import "../../components/ai/ai.css";
-import { ClipboardCheck, ClipboardList, Percent, CalendarClock, Check, ArrowRight, FileText } from "lucide-react";
+import { Sparkles, ClipboardCheck, ClipboardList, Percent, CalendarClock, Check, ArrowRight, FileText } from "lucide-react";
 import "./student.css";
 
 const formatDate = (d) =>
@@ -35,7 +34,7 @@ function StudentDashboard() {
   if (loading) {
     return (
       <section className="erp-content">
-        <div className="erp-panel" style={{ padding: "40px" }}>
+        <div className="erp-panel panel-loading">
           <span className="ui-skeleton ui-skeleton--title" />
           <span className="ui-skeleton ui-skeleton--card" />
         </div>
@@ -114,7 +113,7 @@ function StudentDashboard() {
       {/* CAMPUS AI PROMO */}
       <div className="ai-promo">
         <div className="ai-promo-icon">
-          <CamiIcon size={30} />
+          <Sparkles size={20} strokeWidth={1.75} />
         </div>
         <div className="ai-promo-text">
           <strong>Campus AI Assistant</strong>

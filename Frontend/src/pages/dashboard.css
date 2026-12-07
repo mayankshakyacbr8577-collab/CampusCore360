@@ -34,6 +34,13 @@
   padding: var(--space-6);
 }
 
+.dash-error {
+  padding: var(--space-6);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
 /* ---- Bento grid ---- */
 
 .dash-bento {

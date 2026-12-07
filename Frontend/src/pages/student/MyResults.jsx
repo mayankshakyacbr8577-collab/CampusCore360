@@ -36,7 +36,7 @@ function MyResults() {
       </div>
 
       {loading ? (
-        <div className="erp-panel" style={{ padding: "40px" }}>
+        <div className="erp-panel panel-loading">
           <span className="ui-skeleton ui-skeleton--title" />
           <span className="ui-skeleton ui-skeleton--card" />
         </div>

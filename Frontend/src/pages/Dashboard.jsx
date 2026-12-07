@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
+import { Sparkles,
   GraduationCap,
   Users,
   LibraryBig,
@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardStats } from "../services/dashboardService";
-import CamiIcon from "../components/mascot/CamiIcon";
 import "../components/ai/ai.css";
 import "../App.css";
 import "./dashboard.css";
@@ -152,7 +151,7 @@ function Dashboard() {
   if (error) {
     return (
       <section className="erp-content">
-        <div className="erp-panel dash-loading" style={{ color: "var(--danger)" }}>
+        <div className="erp-panel dash-error">
           {error}
         </div>
       </section>
@@ -298,7 +297,7 @@ function Dashboard() {
         {...(reduceMotion ? {} : { variants: fadeUp, initial: "hidden", animate: "show", custom: 3 })}
       >
         <div className="ai-promo-icon">
-          <CamiIcon size={26} />
+          <Sparkles size={20} strokeWidth={1.75} />
         </div>
         <div className="ai-promo-text">
           <strong>Campus AI Assistant</strong>

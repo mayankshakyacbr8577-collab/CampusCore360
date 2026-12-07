@@ -8,6 +8,7 @@ import { PROMPTS } from "./promptPresets";
 import CampusMascot from "../mascot/CampusMascot";
 import "../mascot/mascot.css";
 import { SparklesIcon, BotIcon, ClearIcon, BookIcon } from "./icons";
+import { ArrowRight } from "lucide-react";
 import CamiIcon from "../mascot/CamiIcon";
 import "./ai.css";
 
@@ -288,7 +289,7 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
                   disabled={typing}
                 >
                   <span className="ai-prompt-card-text">{p}</span>
-                  <span className="ai-prompt-card-arrow">→</span>
+                  <span className="ai-prompt-card-arrow"><ArrowRight size={14} strokeWidth={1.75} /></span>
                 </button>
               ))}
             </div>
