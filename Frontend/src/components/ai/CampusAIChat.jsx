@@ -73,8 +73,8 @@ function CampusAIChat({ compact = false, welcome, suggestions, mode = "assistant
   // Report mascot state to a parent (dedicated /ai-assistant page only).
   // Harmless no-op for the widget and Knowledge Hub.
   useEffect(() => {
-    onMascotState?.(mascotState);
-  }, [mascotState, onMascotState]);
+    onMascotState?.(mascotState, pill);
+  }, [mascotState, pill, onMascotState]);
 
   useEffect(
     () => () => {

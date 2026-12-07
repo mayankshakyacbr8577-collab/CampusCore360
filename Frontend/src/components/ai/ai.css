@@ -810,7 +810,7 @@
 .ai-assistant-layout .ai-page {
   max-width: none;
   margin: 0;
-  height: calc(100dvh - 210px);
+  height: calc(100dvh - 220px);
   min-height: 540px;
 }
 
@@ -903,6 +903,13 @@
 
 /* ---- "What Campus AI can see" scope card (/ai-assistant) ---- */
 
+.ai-assistant-layout .ai-scope-card {
+  height: calc(100dvh - 220px);
+  min-height: 540px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 .ai-scope-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -945,8 +952,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  flex: 1;
+  gap: 12px;
 }
 
 .ai-scope-list li {
@@ -970,15 +976,15 @@
 
 .ai-scope-list strong {
   display: block;
-  font-size: var(--text-sm);
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink);
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .ai-scope-list span {
-  font-size: var(--text-xs);
-  line-height: 1.55;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--muted);
 }
 
@@ -992,8 +998,94 @@
 }
 
 @media (max-width: 768px) {
-  .ai-scope-card {
-    padding: 16px 18px;
+  .ai-assistant-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-assistant-layout .ai-page {
+    height: calc(100dvh - 300px);
+    min-height: 460px;
+  }
+
+  .ai-assistant-layout .ai-scope-card {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 14px 16px;
+  }
+
+  /* Compact Cami row: small mascot + pill beside the label */
+  .ai-mood-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .ai-mood-card__label {
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .ai-mood-card__stage {
+    height: 96px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ai-mood-card__stage svg {
+    width: 96px !important;
+    height: auto !important;
+  }
+
+  .ai-mood-card__stage .mascot {
+    margin-top: 0;
+  }
+
+  .ai-mood-card__pill {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+
+  /* Scope info collapses into a disclosure */
+  .ai-scope-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 2px;
+    border: none;
+    border-top: 1px solid var(--border);
+    background: transparent;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .ai-scope-toggle__chev {
+    color: var(--muted);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .ai-scope-toggle__chev.open {
+    transform: rotate(180deg);
+  }
+
+  .ai-scope-body {
+    display: none;
+  }
+
+  .ai-scope-body.is-open {
+    display: block;
+    padding-bottom: 8px;
+  }
+
+  .ai-scope-card__head {
+    margin-top: 10px;
   }
 }
 
@@ -1002,8 +1094,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1012,7 +1104,7 @@
 }
 
 .ai-chat-mascot svg {
-  margin-top: -6px;
+  margin-top: -7px;
 }
 
 .ai-mascot-pill {
@@ -1034,16 +1126,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---- "Cami's mood" mini card (scope panel) ---- */
+/* ---- "Cami's mood" card (top of scope panel) ---- */
 .ai-mood-card {
-  margin-top: 16px;
-  padding: 12px 14px 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  margin-bottom: 14px;
 }
 
 .ai-mood-card__label {
@@ -1052,5 +1144,41 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 2px;
+  margin-bottom: 8px;
+}
+
+.ai-mood-card__stage {
+  position: relative;
+  height: 220px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.ai-mood-card__stage .mascot {
+  margin-top: -6px;
+}
+
+.ai-mood-card__pill {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  animation: ai-pill-in var(--dur-med) var(--ease-out);
+}
+
+/* ---- Scope disclosure (mobile only) ---- */
+.ai-scope-toggle {
+  display: none;
+}
+
+.ai-scope-body {
+  display: block;
 }
