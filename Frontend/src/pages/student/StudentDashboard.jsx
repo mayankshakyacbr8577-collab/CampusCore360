@@ -10,6 +10,13 @@ import "./student.css";
 const formatDate = (d) =>
   d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+};
+
 function StudentDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -57,9 +64,9 @@ function StudentDashboard() {
       <div className="erp-page-header">
         <div>
           <span className="erp-welcome">STUDENT PORTAL</span>
-          <h1>My Dashboard</h1>
+          <h1>{greeting()}, {student?.name?.split(" ")[0] || user?.name?.split(" ")[0] || "there"}</h1>
           <p>
-            Welcome back, {student?.name || user?.name}. Here is your academic overview.
+            Here is your academic overview.
           </p>
         </div>
       </div>

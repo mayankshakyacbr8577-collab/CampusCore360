@@ -1,12 +1,17 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { CloseIcon } from "./icons";
 import CamiIcon from "../mascot/CamiIcon";
 import CampusAIChat from "./CampusAIChat";
 import "./ai.css";
 
 // Floating Campus AI button + slide-up chat panel, mounted once in ERPLayout.
+// Hidden on /ai-assistant — the full chat already lives on that page.
 function CampusAIWidget() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  if (pathname === "/ai-assistant") return null;
 
   return (
     <>
@@ -14,15 +19,15 @@ function CampusAIWidget() {
       <button
         className={`ai-fab ${open ? "ai-fab-open" : ""}`}
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Close Campus AI" : "Open Campus AI"}
+        aria-label={open ? "Close Campus AI" : "Ask Campus AI"}
         aria-expanded={open}
-        title="Campus AI Assistant"
+        title={open ? "Close Campus AI" : "Ask Campus AI"}
       >
         {open ? (
-          <CloseIcon size={20} />
+          <CloseIcon size={18} />
         ) : (
           <span className="ai-fab-cami" aria-hidden="true">
-            <CamiIcon size={30} />
+            <CamiIcon size={26} />
           </span>
         )}
       </button>

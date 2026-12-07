@@ -182,6 +182,38 @@ function ERPLayout() {
     items: section.items.filter((item) => !item.roles || item.roles.includes(role)),
   })).filter((section) => section.items.length > 0);
 
+  // Breadcrumb derived from the current route + role-filtered nav config.
+  const itemPath = (item) =>
+    item.path ||
+    {
+      Dashboard: "/dashboard",
+      Students: "/students",
+      Faculty: "/faculty",
+      Academics: "/academics",
+      Attendance: "/attendance",
+      Courses: "/courses",
+      Examinations: "/examinations",
+      Reports: "/reports",
+      "User Accounts": "/users",
+      "Audit Log": "/audit-log",
+    }[item.name];
+
+  const breadcrumb = (() => {
+    if (location.pathname === "/settings") {
+      return { section: "Account", page: "Settings" };
+    }
+    for (const section of navSections) {
+      const item = section.items.find((i) => itemPath(i) === location.pathname);
+      if (item) {
+        return {
+          section: section.label === "Overview" ? null : section.label,
+          page: item.name,
+        };
+      }
+    }
+    return null;
+  })();
+
   const handleMenuClick = (item) => {
     setSidebarOpen(false);
 
@@ -244,7 +276,7 @@ function ERPLayout() {
           <button
             className="sidebar-toggle"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            data-tooltip={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {sidebarCollapsed ? <PanelLeftOpen size={15} strokeWidth={1.75} /> : <PanelLeftClose size={15} strokeWidth={1.75} />}
@@ -318,6 +350,16 @@ function ERPLayout() {
           >
             <Menu size={20} strokeWidth={1.75} />
           </button>
+
+          {breadcrumb && (
+            <nav className="erp-breadcrumb" aria-label="Breadcrumb">
+              <span>Campus</span>
+              {breadcrumb.section && <span className="erp-breadcrumb__sep">/</span>}
+              {breadcrumb.section && <span>{breadcrumb.section}</span>}
+              <span className="erp-breadcrumb__sep">/</span>
+              <strong>{breadcrumb.page}</strong>
+            </nav>
+          )}
 
           <div className="erp-search">
             <Search size={15} strokeWidth={1.75} className="erp-search-icon" />

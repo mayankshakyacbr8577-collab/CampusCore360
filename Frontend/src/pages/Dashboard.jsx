@@ -169,7 +169,6 @@ function Dashboard() {
       {/* GREETING HEADER */}
       <MotionSection className="dash-header" {...motionProps} custom={0}>
         <div>
-          <span className="erp-welcome">Overview</span>
           <h1 className="dash-greeting">{greeting()}, {firstName}</h1>
           <p className="dash-subtitle">
             {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
