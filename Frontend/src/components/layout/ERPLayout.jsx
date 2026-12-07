@@ -165,15 +165,19 @@ function ERPLayout() {
   // Breadcrumb derived from the current route + role-filtered nav config.
   const breadcrumb = (() => {
     if (location.pathname === "/settings") {
-      return { section: "Account", page: "Settings" };
+      return { crumbs: ["Account", "Settings"] };
     }
     for (const section of navSections) {
       const item = section.items.find((i) => navItemPath(i) === location.pathname);
       if (item) {
-        return {
-          section: section.label === "Overview" ? null : section.label,
-          page: item.name,
-        };
+        const crumbs = ["Campus"];
+        if (section.label !== "Overview" && section.label !== "Campus") {
+          crumbs.push(section.label);
+        }
+        crumbs.push(item.name);
+        // De-duplicate (e.g. section "Campus" + page "Campus AI" is fine,
+        // but never show the same segment twice in a row).
+        return { crumbs: crumbs.filter((c, i) => i === 0 || c !== crumbs[i - 1]) };
       }
     }
     return null;
@@ -305,11 +309,12 @@ function ERPLayout() {
 
           {breadcrumb && (
             <nav className="erp-breadcrumb" aria-label="Breadcrumb">
-              <span>Campus</span>
-              {breadcrumb.section && <span className="erp-breadcrumb__sep">/</span>}
-              {breadcrumb.section && <span>{breadcrumb.section}</span>}
-              <span className="erp-breadcrumb__sep">/</span>
-              <strong>{breadcrumb.page}</strong>
+              {breadcrumb.crumbs.map((c, i) => (
+                <span key={i} className="erp-breadcrumb__part">
+                  {i > 0 && <span className="erp-breadcrumb__sep">/</span>}
+                  {i === breadcrumb.crumbs.length - 1 ? <strong>{c}</strong> : <span>{c}</span>}
+                </span>
+              ))}
             </nav>
           )}
 

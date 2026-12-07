@@ -458,13 +458,14 @@
 }
 
 .erp-nav {
-  padding: var(--space-2) var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-4);
   overflow-y: auto;
   flex: 1;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  mask-image: linear-gradient(to bottom, black 90%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black 90%, transparent 100%);
+  scroll-padding-top: var(--space-2);
+  mask-image: linear-gradient(to bottom, black calc(100% - 44px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 44px), transparent 100%);
 }
 
 .erp-nav::-webkit-scrollbar {
@@ -514,7 +515,6 @@
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .erp-nav-item.active::before {
@@ -1752,12 +1752,6 @@
 }
 
 /* Soft accent glow on the active nav item (dark only, <=10% alpha) */
-[data-theme="dark"] .erp-nav-item.active {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 0 14px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
 /* ---- Login brand panel: line grid + oversized watermark ---- */
 .login-brand-section {
   position: relative;
