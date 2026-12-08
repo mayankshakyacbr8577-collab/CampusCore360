@@ -1,6 +1,6 @@
 # CampusCore360 – Agent Guide & Source of Truth
 
-**Last Updated:** December 6, 2026
+**Last Updated:** December 9, 2026
 **Project:** CampusCore360 – Intelligent Campus ERP (MERN major project)
 
 This file is the single source of truth for development sessions. Update it after every completed module.
@@ -49,10 +49,10 @@ Backend/
 ├── config/db.js            # mongoose connect (connectDB)
 ├── middleware/auth.js      # protect + authorize(...roles) + optionalProtect
 ├── middleware/errorHandler.js  # registered LAST in server.js
-├── models/                 # 17 Mongoose models (see §7)
+├── models/                 # 18 Mongoose models (see §7) — incl. PasswordResetToken
 ├── controllers/            # 14 controllers (auth, student, faculty, academics, course, attendance, examination, result, reports, dashboard, settings, avatar, document + helpers)
 ├── routes/                 # one file per module + authRoutes, users, activities, notifications, documents, ai, testRoutes
-├── services/               # business services: notifications, academicAlerts, activityLog, adminAccountOps, aiContext, documentProcessor, documentMaintenance, emailSync, erpContextCache, userProvisioning
+├── services/               # business services: notifications, academicAlerts, activityLog, adminAccountOps, aiContext, documentProcessor, documentMaintenance, emailSync, erpContextCache, userProvisioning, mailer
 ├── validators/             # EMPTY – reserved
 ├── utils/roleAccess.js    # RBAC helpers: getLinkedStudent/getLinkedFaculty/getFacultyCourseIds/facultyOwnsCourse/linkUserByEmail
 ├── seed-rbac-test.js      # RBAC test seed (test users rbac.*@test.com / Test@123)
@@ -70,7 +70,9 @@ Frontend/src/
 │   └── RoleRoute.jsx           # Auth + optional role restriction (roles prop)
 ├── context/AuthContext.jsx     # Session state, login/logout, updateUser
 ├── pages/
-│   ├── Login.jsx           # Login page (API-wired, indigo/gold theme)
+│   ├── Login.jsx           # Login page (API-wired; "Forgot Password?" → /forgot-password)
+│   ├── ForgotPassword.jsx  # Public forgot-password form → POST /api/auth/forgot-password
+│   ├── ResetPassword.jsx   # Public reset form, reads ?token= → POST /api/auth/reset-password
 │   ├── Dashboard.jsx       # Staff dashboard (API-wired); students get StudentDashboard
 │   ├── student/            # Student portal: StudentDashboard.jsx, MyAttendance.jsx, MyResults.jsx (+ student.css)
 │   ├── ModulePage.jsx      # Unused generic placeholder
@@ -90,7 +92,7 @@ Frontend/src/
 **UI: 100% built. ALL modules API-wired. Audited 2026-12-04.**
 
 - Every ERP page consumes real backend data via axios services in `Frontend/src/services/` (auth, student, faculty, academics, course, attendance, examination, result, report, dashboard, settings).
-- ✅ `Login.jsx` calls real `/api/auth/login` with server error messages + loading state (navy/royal theme).
+- ✅ `Login.jsx` calls real `/api/auth/login` with server error messages + loading state; forgot-password link navigates to `/forgot-password`; reset success shows a notice on `/login` via `location.state`.
 - ✅ `services/authService.js` + `context/AuthContext.jsx` (session validation via `/me`, `updateUser`) + `components/ProtectedRoute.jsx` + `components/RoleRoute.jsx` wired in `App.jsx`.
 - ✅ `ERPLayout.jsx`: role-filtered sidebar (dark navy, collapse + tooltips), sticky topbar (search, notifications, profile dropdown → Settings/Logout), mobile overlay.
 - ✅ Dashboard: staff variant (`/api/dashboard/stats`) + student variant (`/api/dashboard/student` personal stats).
@@ -343,18 +345,63 @@ Models (all in `Backend/models/`):
 
 ## 8. Authentication Status
 
-**✅ COMPLETE (Module 1 done 2026-12-03) — verified end-to-end.**
+**✅ COMPLETE (Module 1 done 2026-12-03; password reset added 2026-12-09) — verified end-to-end.**
 
-- ✅ `POST /api/auth/register` — public for `student` role; `faculty`/`admin` roles require a valid admin token (enforced via `optionalProtect`)
-- ✅ `POST /api/auth/login` — verifies credentials, returns JWT (1d expiry) + user object
+- ✅ `POST /api/auth/register` — admin-only (`protect` + `authorize("admin")`); self-registration is disabled
+- ✅ `POST /api/auth/login` — verifies bcrypt password, returns JWT (1d expiry, payload `{id, role, tv}`) + user object
 - ✅ `GET /api/auth/me` — returns current user (protect)
 - ✅ `POST /api/auth/logout` — stateless logout ack; client discards token
-- ✅ `protect` + `authorize` + new `optionalProtect` middleware in `middleware/auth.js`
-- ✅ Frontend: `services/authService.js`, `context/AuthContext.jsx` (session validation via `/me` on load), `components/ProtectedRoute.jsx`
+- ✅ `PUT /api/auth/change-password` — forced/first-login change; bumps `tokenVersion` and returns a fresh JWT
+- ✅ `protect` + `authorize` + `optionalProtect` middleware in `middleware/auth.js`
+- ✅ Session revocation: `User.tokenVersion` is embedded in every JWT as `tv` and bumped on password change/reset and admin status changes — stale tokens are rejected by `protect`
+- ✅ RBAC roles: `admin` (full), `faculty` (own-course scope), `student` (own-data only)
+- ✅ Frontend: `services/authService.js`, `context/AuthContext.jsx` (session validation via `/me` on load), `components/ProtectedRoute.jsx`, `components/RoleRoute.jsx`
 - ✅ `Login.jsx` calls real API, shows server error messages, loading state
-- ✅ `App.jsx`: all ERP routes behind `ProtectedRoute`; logged-in users redirected away from `/login`
+- ✅ `App.jsx`: all ERP routes behind `RoleRoute`; `/login`, `/forgot-password`, `/reset-password` are public
 - ✅ `ERPLayout.jsx`: real logout (clears token+user), topbar shows actual user name/role
 - ⚠️ Register still accepts any password ≥6 chars; no email verification (fine for academic project)
+- ℹ️ CORS: `app.use(cors())` in `server.js` currently allows all origins (dev). Vite dev servers run on `localhost:5173` and `localhost:5174`; restrict origins before deployment.
+
+### Forgot / Reset Password (COMPLETE — live-verified 2026-12-09)
+
+- **Frontend routes:** `/forgot-password` (`ForgotPassword.jsx`) and `/reset-password?token=...` (`ResetPassword.jsx`); both public, outside `ERPLayout`. Login's "Forgot Password?" navigates to `/forgot-password`; successful reset redirects to `/login` with a notice via `location.state`.
+- **Backend endpoints:** `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` (`controllers/authController.js`, mounted in `routes/authRoutes.js`).
+- **Security design:**
+  - Raw token = `crypto.randomBytes(32).toString("hex")`; only its **SHA-256 hash** is stored in the `PasswordResetToken` model (`password_reset_tokens` collection).
+  - 30-minute expiry; single use (`usedAt` set on consume); requesting a new link invalidates all older unused tokens for that user.
+  - Password reset bumps `tokenVersion` → **all existing sessions/JWTs are revoked**.
+  - Generic response ("If this email exists, a reset link has been sent.") for every outcome — prevents user enumeration; mail failures are logged server-side only.
+  - Rate limiting (`middleware/authRateLimit.js`, fixed-window per IP): forgot-password 5 req / 5 min, reset-password 10 req / 5 min — overridable via `AUTH_RATE_LIMIT_FORGOT_PASSWORD` / `AUTH_RATE_LIMIT_RESET_PASSWORD` (window via `AUTH_RATE_LIMIT_WINDOW_MS`).
+- **Mailer:** `Backend/services/mailer.js` (nodemailer). HTML + plain-text email, `transporter.verify()` runs once at startup (`[mailer] SMTP ready ...` in logs). When `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` are unset, the reset link is printed to the backend console instead (dev fallback).
+
+### Environment variables (Backend/.env — never commit real values)
+
+| Variable | Purpose |
+|---|---|
+| `SMTP_HOST` | SMTP server, e.g. `smtp.gmail.com` |
+| `SMTP_PORT` | `587` = STARTTLS (`secure:false`), `465` = implicit TLS (`secure:true`) — mailer picks `secure` automatically from the port |
+| `SMTP_USER` | Sender/login address (for Gmail, the account address) |
+| `SMTP_PASS` | Gmail **App Password** (16 chars, no spaces) — NOT the account password |
+| `MAIL_FROM` | `From:` header, e.g. `"CampusCore360 <you@gmail.com>"` |
+| `FRONTEND_URL` | Public frontend URL used to build the `/reset-password?token=...` link (default `http://localhost:5173`) |
+| `AUTH_RATE_LIMIT_FORGOT_PASSWORD` / `AUTH_RATE_LIMIT_RESET_PASSWORD` / `AUTH_RATE_LIMIT_WINDOW_MS` | Optional rate-limit overrides (requests per window per IP) |
+
+**Gmail App Password setup:** enable 2-Step Verification on the Google account → https://myaccount.google.com/apppasswords → create an app password (shown as `xxxx xxxx xxxx xxxx`; paste without spaces) → use it as `SMTP_PASS`.
+
+### Setup & troubleshooting
+
+- **Restart the backend after ANY `.env` change** — a stale process keeps the old env. This exact issue caused "reset email not sending": the server was started before SMTP vars were added, so it ran with the console-fallback path. Kill the old `node` process on port 5000 first.
+- `dotenv.config()` is the FIRST require in `server.js` — keep it that way so env is loaded before any module reads `process.env`.
+- `FRONTEND_URL` must be reachable from the **device opening the email**: `localhost` only works on the same machine — use the laptop's LAN IP (e.g. `http://192.168.x.x:5173`) for phone testing, or the real domain in production.
+- Port `587` uses STARTTLS (`secure:false`); port `465` uses implicit TLS (`secure:true`) — `mailer.js` sets `secure: port === 465` automatically.
+- Check `Backend/server.log` / console for `[mailer]` lines: `SMTP ready` = good; `SMTP verification FAILED` = bad credentials/host; `Dev reset link` = SMTP not configured.
+
+### Recent changes (2026-12-09)
+
+- **Login fix + forgot/reset password flow:** new public pages `/forgot-password` + `/reset-password`, `forgotPassword`/`resetPassword` in `authService.js`, `forgotPassword`/`resetPassword` controllers, `PasswordResetToken` model, forgot/reset rate limiters, Login.jsx notice + navigation.
+- **SMTP mailer:** `services/mailer.js` (nodemailer, HTML+text, startup `verify()`, console fallback), `nodemailer` dependency added.
+- **dotenv ordering:** `require("dotenv").config()` moved to line 1 of `server.js` (was after route imports).
+- **`.env.example` sanitized:** SMTP/MAIL placeholders only — real credentials must never be committed.
 
 ### Test accounts in dev DB (created during verification)
 - `admin@campuscore360.com` (role: admin)
@@ -401,6 +448,7 @@ Models (all in `Backend/models/`):
 - Full frontend UI for all ERP pages (visual completeness per FRONTEND_CHECKLIST)
 - Responsive ERP layout: collapsible sidebar, mobile overlay, topbar
 - **Auth module: real login → JWT → protected routes → logout, verified**
+- ✅ Forgot/reset password module COMPLETE (2026-12-09): hashed single-use tokens, SMTP mailer, session revocation, rate-limited, live-verified email delivery
 
 ## 11. Partially Completed Features
 
