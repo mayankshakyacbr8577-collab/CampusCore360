@@ -6,10 +6,17 @@ const {
   getMe,
   logout,
   changePassword,
+  forgotPassword,
+  resetPassword,
 } = require("../controllers/authController");
 
 const { protect, authorize } = require("../middleware/auth");
-const { loginLimiter, registerLimiter } = require("../middleware/authRateLimit");
+const {
+  loginLimiter,
+  registerLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
+} = require("../middleware/authRateLimit");
 
 const router = express.Router();
 
@@ -20,6 +27,10 @@ router.post("/register", registerLimiter, protect, authorize("admin"), registerU
 
 // Login — IP-keyed fixed-window throttle against credential guessing.
 router.post("/login", loginLimiter, loginUser);
+
+// Password reset — public, throttled (forgot sends email; reset consumes token).
+router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
+router.post("/reset-password", resetPasswordLimiter, resetPassword);
 
 // Current user
 router.get("/me", protect, getMe);

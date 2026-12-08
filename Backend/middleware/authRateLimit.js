@@ -54,4 +54,19 @@ const registerLimiter = createAuthRateLimiter({
   max: Number(process.env.AUTH_RATE_LIMIT_REGISTER || 20),
 });
 
-module.exports = { createAuthRateLimiter, loginLimiter, registerLimiter };
+// Password-reset endpoints: stricter — they trigger outbound email and
+// token issuance, so keep them well below login limits.
+const forgotPasswordLimiter = createAuthRateLimiter({
+  max: Number(process.env.AUTH_RATE_LIMIT_FORGOT_PASSWORD || 5),
+});
+const resetPasswordLimiter = createAuthRateLimiter({
+  max: Number(process.env.AUTH_RATE_LIMIT_RESET_PASSWORD || 10),
+});
+
+module.exports = {
+  createAuthRateLimiter,
+  loginLimiter,
+  registerLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
+};

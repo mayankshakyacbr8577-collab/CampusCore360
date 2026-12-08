@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Check, Lock, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/ui/ThemeToggle";
@@ -22,6 +22,7 @@ const FEATURES = [
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -29,6 +30,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState(location.state?.notice || "");
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
@@ -45,6 +47,7 @@ function Login() {
     }
 
     setError("");
+    setNotice("");
     setLoading(true);
 
     try {
@@ -202,6 +205,15 @@ function Login() {
             </div>
 
 
+            {/* NOTICE (e.g. after password reset) */}
+
+            {notice && (
+              <div className="login-notice">
+                {notice}
+              </div>
+            )}
+
+
             {/* ERROR */}
 
             {error && (
@@ -230,7 +242,7 @@ function Login() {
               <button
                 type="button"
                 className="forgot-password"
-                onClick={() => alert("Forgot Password feature coming soon.")}
+                onClick={() => navigate("/forgot-password")}
               >
                 Forgot Password?
               </button>

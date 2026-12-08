@@ -42,6 +42,21 @@ export const changePassword = async (currentPassword, newPassword) => {
   return response.data;
 };
 
+// Forgot password – public endpoint, always returns a generic success message
+export const forgotPassword = async (email) => {
+  const response = await axios.post(`${API_URL}/forgot-password`, { email });
+  return response.data;
+};
+
+// Reset password – public endpoint, consumes a single-use token
+export const resetPassword = async (token, newPassword) => {
+  const response = await axios.post(`${API_URL}/reset-password`, {
+    token,
+    newPassword,
+  });
+  return response.data;
+};
+
 // Logout – clears stored session
 export const logout = async () => {
   try {

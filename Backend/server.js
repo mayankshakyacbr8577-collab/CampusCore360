@@ -1,7 +1,7 @@
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const studentRoutes = require("./routes/studentRoutes");
-require("dotenv").config();
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
@@ -23,6 +23,7 @@ const documentRoutes = require("./routes/documents");
 const activityRoutes = require("./routes/activities");
 const notificationRoutes = require("./routes/notifications");
 const errorHandler = require("./middleware/errorHandler");
+const { verifyTransporter } = require("./services/mailer");
 
 const app = express();
 
@@ -129,6 +130,9 @@ const startServer = async () => {
     app.listen(PORT, () => {
       console.log(`CampusCore360 Backend running on port ${PORT}`);
     });
+
+    // Check SMTP readiness once at startup (non-blocking; logs the result).
+    verifyTransporter().catch(() => {});
   } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exit(1);

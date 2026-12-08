@@ -19,6 +19,8 @@ import MyResults from "./pages/student/MyResults";
 import AIAssistant from "./pages/ai/AIAssistant";
 import KnowledgeHub from "./pages/knowledge/KnowledgeHub";
 import ForcePasswordChange from "./pages/ForcePasswordChange";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Users from "./pages/users/Users";
 import AuditLog from "./pages/admin/AuditLog";
 
@@ -52,6 +54,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<LoginRoute />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Protected Routes with ERPLayout */}
           <Route element={<RoleRoute />}>
