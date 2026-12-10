@@ -16,7 +16,9 @@ const fs = require("fs");
 const path = require("path");
 const Document = require("../models/Document");
 
-const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(__dirname, "..", "uploads");
 const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || "http://localhost:8000").replace(/\/$/, "");
 const AI_INTERNAL_SECRET = process.env.AI_INTERNAL_SECRET || "";
 const DOC_TIMEOUT_MS = Number(process.env.AI_DOC_TIMEOUT_MS || 120000);

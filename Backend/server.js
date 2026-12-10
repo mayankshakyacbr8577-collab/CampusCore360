@@ -1,4 +1,5 @@
 require("dotenv").config();
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const studentRoutes = require("./routes/studentRoutes");
@@ -27,10 +28,37 @@ const { verifyTransporter } = require("./services/mailer");
 
 const app = express();
 
+// Render (and other PaaS hosts) terminate TLS at a proxy — trust the first
+// hop so req.ip reflects the real client for rate limiting and logging.
+app.set("trust proxy", 1);
+
 // ===============================
 // Middleware
 // ===============================
-app.use(cors());
+// CORS origin allowlist: CORS_ORIGINS (comma-separated) takes precedence,
+// then FRONTEND_URL, then local dev defaults. Requests without an Origin
+// header (curl, server-to-server) are allowed; browser cross-origin calls
+// from unlisted origins are rejected. Auth is JWT Bearer (no cookies), so
+// credentials mode is not required.
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ||
+  process.env.FRONTEND_URL ||
+  "http://localhost:5173,http://localhost:5174"
+)
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+  })
+);
 app.use(express.json()); 
 
 // ===============================
@@ -101,7 +129,17 @@ app.use("/api/notifications", notificationRoutes);
 
 // Profile avatars — UUID filenames, unguessable but public-by-design
 // (avatar photos are not sensitive; path traversal impossible via static).
-app.use("/uploads/avatars", express.static(require("path").join(__dirname, "uploads", "avatars")));
+app.use(
+  "/uploads/avatars",
+  express.static(
+    path.join(
+      process.env.UPLOAD_DIR
+        ? path.resolve(process.env.UPLOAD_DIR)
+        : path.join(__dirname, "uploads"),
+      "avatars"
+    )
+  )
+);
 
 // ===============================
 // Protected Test Routes

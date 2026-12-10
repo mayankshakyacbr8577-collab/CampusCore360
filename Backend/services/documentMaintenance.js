@@ -16,7 +16,9 @@ const crypto = require("crypto");
 const Document = require("../models/Document");
 const { processDocumentSafe, PROCESSING_STALE_MS } = require("./documentProcessor");
 
-const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(__dirname, "..", "uploads");
 const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || "http://localhost:8000").replace(/\/$/, "");
 const AI_INTERNAL_SECRET = process.env.AI_INTERNAL_SECRET || "";
 

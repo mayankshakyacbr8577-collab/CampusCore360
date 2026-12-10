@@ -1,6 +1,7 @@
 import axios from "axios";
+import { apiUrl } from "../config/api";
 
-const API_URL = "http://localhost:5000/api/examinations";
+const API_URL = apiUrl("/api/examinations");
 
 const getToken = () => localStorage.getItem("token");
 

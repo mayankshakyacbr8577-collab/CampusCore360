@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { apiUrl } from "../../config/api";
 import {
   getNotifications,
   getUnreadCount,
@@ -387,7 +388,7 @@ function ERPLayout() {
               <div className="erp-avatar">
                 {user?.avatar ? (
                   <img
-                    src={`http://localhost:5000${user.avatar}`}
+                    src={apiUrl(user.avatar)}
                     alt={user?.name || "avatar"}
                   />
                 ) : (

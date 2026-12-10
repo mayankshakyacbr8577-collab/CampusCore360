@@ -1,9 +1,10 @@
 import axios from "axios";
+import { apiUrl } from "../config/api";
 
 // Campus AI goes through the Node backend (/api/ai), which proxies to the
 // separate Python AI service. The JWT is forwarded so RBAC is enforced
 // before any AI call happens.
-const API_URL = "http://localhost:5000/api/ai";
+const API_URL = apiUrl("/api/ai");
 
 const getConfig = () => ({
   headers: {

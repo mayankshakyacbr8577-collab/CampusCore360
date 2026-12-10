@@ -6,7 +6,12 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 
-const AVATAR_DIR = path.join(__dirname, "..", "uploads", "avatars");
+// Avatars live under <UPLOAD_DIR>/avatars — UPLOAD_DIR env var allows a
+// persistent disk in deployed environments; defaults to Backend/uploads.
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(__dirname, "..", "uploads");
+const AVATAR_DIR = path.join(UPLOAD_DIR, "avatars");
 fs.mkdirSync(AVATAR_DIR, { recursive: true });
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB

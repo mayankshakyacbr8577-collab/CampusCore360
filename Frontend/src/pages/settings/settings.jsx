@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { apiUrl } from "../../config/api";
 import {
   getProfile,
   updateProfile,
@@ -314,7 +315,7 @@ function Settings() {
               <div className="settings-avatar-large">
                 {profileForm.avatar ? (
                   <img
-                    src={`http://localhost:5000${profileForm.avatar}`}
+                    src={apiUrl(profileForm.avatar)}
                     alt="Avatar"
                     className="settings-avatar-img"
                   />

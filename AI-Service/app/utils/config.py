@@ -14,7 +14,10 @@ load_dotenv()
 
 @dataclass
 class Settings:
-    port: int = int(os.getenv("AI_SERVICE_PORT", "8000"))
+    # Render injects PORT; AI_SERVICE_PORT is the local-dev override.
+    port: int = int(
+        os.getenv("PORT") or os.getenv("AI_SERVICE_PORT") or "8000"
+    )
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
     cors_origins: list[str] = field(

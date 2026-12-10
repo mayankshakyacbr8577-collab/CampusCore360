@@ -1,6 +1,6 @@
 # CampusCore360 – Agent Guide & Source of Truth
 
-**Last Updated:** December 9, 2026
+**Last Updated:** December 10, 2026
 **Project:** CampusCore360 – Intelligent Campus ERP (MERN major project)
 
 This file is the single source of truth for development sessions. Update it after every completed module.
@@ -14,6 +14,7 @@ CampusCore360 is a web-based Campus ERP for managing the complete student and ac
 - **SRS:** `CampusCore360_SRS.docx`
 - **Frontend checklist:** `FRONTEND_CHECKLIST.md` (UI checklist only — does NOT mean API integration is done)
 - **Roadmap doc:** `FUTURE_WORK_PLAN.md`
+- **Deployment:** `DEPLOYMENT_GUIDE.md` (Render + Atlas; DB now on MongoDB Atlas)
 
 ## 2. Project Architecture
 
@@ -56,6 +57,8 @@ Backend/
 ├── validators/             # EMPTY – reserved
 ├── utils/roleAccess.js    # RBAC helpers: getLinkedStudent/getLinkedFaculty/getFacultyCourseIds/facultyOwnsCourse/linkUserByEmail
 ├── seed-rbac-test.js      # RBAC test seed (test users rbac.*@test.com / Test@123)
+├── scripts/create-admin.js # one-time interactive FIRST-admin bootstrap (bcrypt hash, mustChangePassword, refuses if admin exists)
+├── scripts/release-admin-lock.js # admin status-lock recovery CLI
 └── .env                    # PORT, MONGO_URI, JWT_SECRET (never commit)
 ```
 

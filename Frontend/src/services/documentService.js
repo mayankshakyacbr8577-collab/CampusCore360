@@ -1,9 +1,10 @@
 import axios from "axios";
+import { apiUrl } from "../config/api";
 
 // Knowledge Hub document API — all calls go through the authenticated
 // Node backend (/api/documents). Visibility/RBAC is enforced server-side;
 // the client only reflects what the API returns.
-const API_URL = "http://localhost:5000/api/documents";
+const API_URL = apiUrl("/api/documents");
 
 const getConfig = () => ({
   headers: {

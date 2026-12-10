@@ -11,7 +11,11 @@ const {
 const { runMaintenance } = require("../services/documentMaintenance");
 
 // Dedicated upload directory — outside any public web root.
-const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
+// UPLOAD_DIR env var allows pointing at a persistent disk in deployed
+// environments (e.g. Render); defaults to Backend/uploads locally.
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(__dirname, "..", "uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
