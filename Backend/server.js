@@ -35,31 +35,35 @@ app.set("trust proxy", 1);
 // ===============================
 // Middleware
 // ===============================
-// CORS origin allowlist: CORS_ORIGINS (comma-separated) takes precedence,
-// then FRONTEND_URL, then local dev defaults. Requests without an Origin
-// header (curl, server-to-server) are allowed; browser cross-origin calls
-// from unlisted origins are rejected. Auth is JWT Bearer (no cookies), so
-// credentials mode is not required.
-const allowedOrigins = (
-  process.env.CORS_ORIGINS ||
-  process.env.FRONTEND_URL ||
-  "http://localhost:5173,http://localhost:5174"
-)
-  .split(",")
+// CORS origin allowlist: fixed production/dev origins plus optional env
+// additions (FRONTEND_URL, CORS_ORIGINS — both comma-separated). Requests
+// without an Origin header (curl, server-to-server) are allowed; browser
+// cross-origin calls from unlisted origins are rejected.
+const corsOriginList = [
+  "https://campuscore360-1.onrender.com",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  ...(process.env.FRONTEND_URL || "").split(","),
+  ...(process.env.CORS_ORIGINS || "").split(","),
+]
   .map((o) => o.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
-  })
-);
-app.use(express.json()); 
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || corsOriginList.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
+app.use(express.json());
 
 // ===============================
 // Test Route
