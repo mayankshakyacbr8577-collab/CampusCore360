@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Sparkles,
@@ -6,6 +6,8 @@ import {
   BookOpen,
   TrendingUp,
   LayoutGrid,
+  Quote,
+  UserCheck,
   Lock,
   ArrowRight,
 } from "lucide-react";
@@ -19,24 +21,151 @@ const FEATURES = [
   {
     icon: MessagesSquare,
     title: "Campus AI Assistant",
-    text: "Get intelligent answers to your campus-related queries.",
+    text: "Instant campus answers.",
   },
   {
     icon: BookOpen,
     title: "AI Knowledge Hub",
-    text: "Upload academic PDFs and ask questions using AI-powered document intelligence.",
+    text: "Chat with your PDFs.",
   },
   {
     icon: TrendingUp,
     title: "Smart Academic Insights",
-    text: "Access meaningful academic information and performance insights.",
+    text: "Performance at a glance.",
   },
   {
     icon: LayoutGrid,
-    title: "Intelligent ERP Management",
-    text: "Manage students, faculty, academics, attendance and campus operations in one platform.",
+    title: "Intelligent ERP",
+    text: "Students, faculty, attendance.",
   },
 ];
+
+const TRUST_ITEMS = [
+  { icon: Quote, label: "Source-cited answers" },
+  { icon: UserCheck, label: "Role-based access" },
+  { icon: Lock, label: "Private by design" },
+];
+
+const DEMO_QUESTION = "What is the attendance policy?";
+const DEMO_ANSWER =
+  "According to the Student Handbook, 75% attendance is required for exam eligibility.";
+const DEMO_SOURCE = "Student Handbook · p.12";
+
+const DEMO_MASCOT_STATE = {
+  typing: "listening",
+  thinking: "thinking",
+  answering: "speaking",
+  done: "happy",
+};
+
+function DemoChatCard() {
+  const [staticMode] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const [phase, setPhase] = useState("typing");
+  const [qLen, setQLen] = useState(0);
+  const [aLen, setALen] = useState(0);
+
+  useEffect(() => {
+    if (staticMode) return undefined;
+    let alive = true;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const run = async () => {
+      while (alive) {
+        setPhase("typing");
+        for (let i = 1; i <= DEMO_QUESTION.length; i += 1) {
+          if (!alive) return;
+          setQLen(i);
+           
+          await wait(42);
+        }
+         
+        await wait(400);
+        if (!alive) return;
+        setPhase("thinking");
+         
+        await wait(1100);
+        if (!alive) return;
+        setPhase("answering");
+        for (let i = 1; i <= DEMO_ANSWER.length; i += 1) {
+          if (!alive) return;
+          setALen(i);
+           
+          await wait(13);
+        }
+        if (!alive) return;
+        setPhase("done");
+         
+        await wait(3000);
+        if (!alive) return;
+        setQLen(0);
+        setALen(0);
+      }
+    };
+
+    run();
+    return () => {
+      alive = false;
+    };
+  }, [staticMode]);
+
+  const showAnswer =
+    staticMode || phase === "answering" || phase === "done";
+  const showChip = staticMode || phase === "done";
+
+  return (
+    <>
+      <p className="visually-hidden">
+        Live demo: a user asks "{DEMO_QUESTION}" and Campus AI answers with a
+        source-cited response from the Student Handbook.
+      </p>
+      <div className="demo-card" aria-hidden="true">
+        <div className="demo-orb" />
+
+      <div className="demo-head">
+        <span className="demo-live-dot" aria-hidden="true" />
+        <span className="demo-label">Cami · Live demo</span>
+      </div>
+
+      <div className="demo-body">
+        <p className="demo-q">
+          {staticMode ? DEMO_QUESTION : DEMO_QUESTION.slice(0, qLen)}
+          {!staticMode && phase === "typing" && (
+            <span className="demo-caret" aria-hidden="true" />
+          )}
+        </p>
+
+        {!staticMode && phase === "thinking" && (
+          <p className="demo-thinking" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </p>
+        )}
+
+        {showAnswer && (
+          <p className="demo-a">
+            {staticMode ? DEMO_ANSWER : DEMO_ANSWER.slice(0, aLen)}
+          </p>
+        )}
+
+        {showChip && <span className="demo-chip">{DEMO_SOURCE}</span>}
+      </div>
+
+      <div className="demo-mascot">
+        <CampusMascot
+          state={staticMode ? "happy" : DEMO_MASCOT_STATE[phase]}
+          size={88}
+          showCaption={false}
+        />
+      </div>
+    </div>
+    </>
+  );
+}
 
 function Login() {
   const navigate = useNavigate();
@@ -94,30 +223,31 @@ function Login() {
 
       <div className="login-brand-section">
 
+        <div className="brand-glow" aria-hidden="true" />
+
         <div className="brand-content">
 
-          <div className="brand-logo-large" aria-label="CampusCore360">
-            CampusCore<span>360</span>
+          <div className="brand-head">
+            <div className="brand-logo-large" aria-label="CampusCore360">
+              CampusCore<span>360</span>
+            </div>
+
+            <span className="brand-eyebrow">
+              <Sparkles size={11} strokeWidth={2.25} aria-hidden="true" />
+              AI-Powered Campus Platform
+            </span>
+
+            <h1 className="brand-headline">
+              <span className="headline-ai">AI-Powered</span>{" "}
+              Intelligent <span className="headline-erp">Campus ERP</span>
+            </h1>
+
+            <p className="brand-tagline">
+              One Campus. Smarter Decisions. Better Management.
+            </p>
           </div>
 
-          <span className="brand-eyebrow">
-            <Sparkles size={11} strokeWidth={2.25} aria-hidden="true" />
-            AI-Powered Campus Platform
-          </span>
-
-          <h1 className="brand-headline">
-            AI-Powered Intelligent Campus ERP
-          </h1>
-
-          <p className="brand-tagline">
-            One Campus. Smarter Decisions. Better Management.
-          </p>
-
-          <p className="brand-description">
-            An intelligent campus ecosystem combining AI-powered
-            assistance, document intelligence, academic insights and
-            centralized ERP management.
-          </p>
+          <DemoChatCard />
 
           <div className="feature-grid">
 
@@ -138,20 +268,16 @@ function Login() {
 
           </div>
 
-          <div className="brand-visual">
-            <div className="brand-mascot">
-              <CampusMascot state="idle" size={104} showCaption={false} />
-            </div>
-            <div className="ai-chat-card">
-              <p className="chat-bubble chat-question">
-                What is the attendance policy?
-              </p>
-              <p className="chat-bubble chat-answer">
-                According to the Student Handbook, 75% attendance is
-                required for exam eligibility.
-                <span className="chat-cite">Student Handbook · p.12</span>
-              </p>
-            </div>
+          <div className="trust-strip">
+            {TRUST_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <span className="trust-item" key={item.label}>
+                  <Icon size={13} strokeWidth={1.9} aria-hidden="true" />
+                  {item.label}
+                </span>
+              );
+            })}
           </div>
 
         </div>
@@ -175,7 +301,8 @@ function Login() {
             </span>
             <div className="mobile-brand-text">
               <p className="mobile-headline">
-                AI-Powered Intelligent Campus ERP
+                <span className="headline-ai">AI-Powered</span> Intelligent
+                Campus ERP
               </p>
               <p className="mobile-tagline">
                 One Campus. Smarter Decisions. Better Management.
