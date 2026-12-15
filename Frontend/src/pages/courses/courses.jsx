@@ -198,10 +198,14 @@ function Courses() {
       {/* HEADER */}
       <div className="courses-header">
         <div>
-          <span className="courses-badge">COURSE MANAGEMENT</span>
+          <span className="courses-badge">
+            {role === "student" ? "MY COURSES" : "COURSE MANAGEMENT"}
+          </span>
           <h1>Courses</h1>
           <p>
-            Manage courses, subjects, faculty assignments and schedules.
+            {role === "student"
+              ? "Courses assigned to you by the administration."
+              : "Manage courses, subjects, faculty assignments and schedules."}
           </p>
         </div>
 

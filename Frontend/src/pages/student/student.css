@@ -41,6 +41,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.student-profile-strip .student-enrolled {
+  font-family: inherit;
+  color: var(--ink-2);
+}
+
 .student-status {
   margin-left: auto;
   display: inline-flex;

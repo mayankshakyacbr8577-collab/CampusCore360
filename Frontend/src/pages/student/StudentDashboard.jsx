@@ -80,6 +80,11 @@ function StudentDashboard() {
             {student?.studentId} • {student?.course} • Year {student?.year}
             {student?.department ? ` • ${student.department}` : ""}
           </p>
+          {(student?.enrolledCourses || []).length > 0 && (
+            <p className="student-enrolled">
+              Assigned: {student.enrolledCourses.map((c) => c.courseCode || c.name).join(", ")}
+            </p>
+          )}
         </div>
         <span className={`student-status ${student?.status === "Active" ? "active" : "inactive"}`}>
           {student?.status}

@@ -41,6 +41,13 @@ const studentSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Course catalog enrollment — refs to Course docs. The legacy
+    // free-text `course` field above is kept for backward compatibility.
+    enrolledCourses: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
+      default: [],
+    },
+
     year: {
       type: Number,
       required: true,

@@ -18,6 +18,7 @@ const SUITES = [
   "notificationRetention.test.js",
   "academicAlerts.test.js",
   "profileSync.test.js",
+  "courseAssignment.test.js",
   "lastAdmin.test.js",
   "recoveryCli.test.js",
 ];

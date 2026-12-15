@@ -6,7 +6,8 @@ import {
   updateStudent,
   deleteStudent,
 } from "../../services/studentService";
-import { Search, Eye, Pencil, Trash2, Plus, X, Inbox, Loader2, KeyRound, TriangleAlert } from "lucide-react";
+import { getCourses } from "../../services/courseService";
+import { Search, Eye, Pencil, Trash2, Plus, X, Inbox, Loader2, KeyRound, TriangleAlert, BookOpen } from "lucide-react";
 import "./students.css";
 
 const YEAR_OPTIONS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
@@ -22,18 +23,27 @@ const numberToYear = (num) => {
   return map[num] || "1st Year";
 };
 
-// Map API student document to the shape used by the UI
-const mapStudent = (s) => ({
-  _id: s._id,
-  id: s.studentId,
-  name: s.name,
-  email: s.email,
-  phone: s.phone || "",
-  course: s.course,
-  year: numberToYear(s.year),
-  department: s.department || "",
-  status: s.status || "Active",
-});
+// Map API student document to the shape used by the UI.
+// enrolledCourses arrives populated ({_id, courseCode, name}) but may also
+// be raw ObjectId strings — handle both.
+const mapStudent = (s) => {
+  const enrolled = (s.enrolledCourses || []).filter(Boolean);
+  return {
+    _id: s._id,
+    id: s.studentId,
+    name: s.name,
+    email: s.email,
+    phone: s.phone || "",
+    course: s.course,
+    year: numberToYear(s.year),
+    department: s.department || "",
+    status: s.status || "Active",
+    enrolledCourses: enrolled.map((c) => (typeof c === "object" ? c._id : c)),
+    enrolledCourseNames: enrolled.map((c) =>
+      typeof c === "object" ? `${c.courseCode} — ${c.name}` : String(c)
+    ),
+  };
+};
 
 const emptyForm = {
   name: "",
@@ -42,7 +52,12 @@ const emptyForm = {
   course: "MCA",
   year: "1st Year",
   status: "Active",
+  enrolledCourses: [],
 };
+
+// Toggle a course id in an enrolledCourses array (immutable)
+const toggleEnrolled = (list, id) =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
 function Students() {
   const { user } = useAuth();
@@ -53,9 +68,11 @@ function Students() {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
+  const [assignStudent, setAssignStudent] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [tempPasswordInfo, setTempPasswordInfo] = useState(null);
   const [students, setStudents] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -81,6 +98,20 @@ function Students() {
     const id = setTimeout(loadStudents, 0);
     return () => clearTimeout(id);
   }, [loadStudents]);
+
+  // Course catalog for the Assigned Courses picker — failures are
+  // non-fatal; the form simply shows an empty picker.
+  useEffect(() => {
+    let cancelled = false;
+    getCourses()
+      .then((res) => {
+        if (!cancelled) setCourses(res?.data || []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredStudents = students.filter((student) => {
     const matchesSearch =
@@ -114,6 +145,7 @@ function Students() {
         course: newStudent.course,
         year: yearToNumber(newStudent.year),
         status: newStudent.status,
+        enrolledCourses: newStudent.enrolledCourses,
       });
 
       // One-time temporary password for newly provisioned accounts.
@@ -152,6 +184,7 @@ function Students() {
         course: editingStudent.course,
         year: yearToNumber(editingStudent.year),
         status: editingStudent.status,
+        enrolledCourses: editingStudent.enrolledCourses || [],
       });
 
       setEditingStudent(null);
@@ -159,6 +192,32 @@ function Students() {
     } catch (err) {
       alert(
         err.response?.data?.message || "Failed to update student."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Open the dedicated course-assignment modal for a student.
+  const openAssignCourses = (student) => {
+    setAssignStudent({
+      ...student,
+      enrolledCourses: [...(student.enrolledCourses || [])],
+    });
+  };
+
+  const handleSaveAssign = async () => {
+    if (!assignStudent) return;
+    setSaving(true);
+    try {
+      await updateStudent(assignStudent._id, {
+        enrolledCourses: assignStudent.enrolledCourses,
+      });
+      setAssignStudent(null);
+      await loadStudents();
+    } catch (err) {
+      alert(
+        err.response?.data?.message || "Failed to update assigned courses."
       );
     } finally {
       setSaving(false);
@@ -181,6 +240,34 @@ function Students() {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Shared "Assigned Courses" checkbox picker used by both forms.
+  const renderCoursePicker = (selectedIds, onToggle) => {
+    const activeCourses = courses.filter((c) => c.status !== "Inactive");
+    return (
+      <div className="assigned-courses">
+        <span className="assigned-courses-label">Assigned Courses</span>
+        {activeCourses.length === 0 ? (
+          <p className="assigned-courses-empty">No active courses available.</p>
+        ) : (
+          <div className="assigned-courses-list">
+            {activeCourses.map((c) => (
+              <label key={c._id} className="assigned-course-option">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(c._id)}
+                  onChange={() => onToggle(c._id)}
+                />
+                <span>
+                  {c.courseCode} — {c.name}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -286,6 +373,13 @@ function Students() {
       </select>
 
     </div>
+
+    {renderCoursePicker(newStudent.enrolledCourses, (id) =>
+      setNewStudent({
+        ...newStudent,
+        enrolledCourses: toggleEnrolled(newStudent.enrolledCourses, id),
+      })
+    )}
 
     <div className="student-form-actions">
 
@@ -393,6 +487,16 @@ function Students() {
 
     </div>
 
+    {renderCoursePicker(editingStudent.enrolledCourses || [], (id) =>
+      setEditingStudent({
+        ...editingStudent,
+        enrolledCourses: toggleEnrolled(
+          editingStudent.enrolledCourses || [],
+          id
+        ),
+      })
+    )}
+
     <div className="student-form-actions">
 
       <button
@@ -472,6 +576,7 @@ function Students() {
                 <th>Student</th>
                 <th>Email</th>
                 <th>Course</th>
+                <th>Assigned Courses</th>
                 <th>Year</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -501,6 +606,16 @@ function Students() {
                   <td>{student.email}</td>
 
                   <td>{student.course}</td>
+
+                  <td>
+                    {student.enrolledCourseNames?.length ? (
+                      <span className="assigned-courses-cell">
+                        {student.enrolledCourseNames.join(", ")}
+                      </span>
+                    ) : (
+                      <span className="assigned-courses-none">—</span>
+                    )}
+                  </td>
 
                   <td>{student.year}</td>
 
@@ -534,6 +649,13 @@ function Students() {
                             onClick={() => setEditingStudent(student)}
                           >
                             <Pencil size={14} strokeWidth={1.75} />
+                          </button>
+
+                          <button
+                            title="Manage Assigned Courses"
+                            onClick={() => openAssignCourses(student)}
+                          >
+                            <BookOpen size={14} strokeWidth={1.75} />
                           </button>
 
                           <button
@@ -627,6 +749,15 @@ function Students() {
         </div>
 
         <div>
+          <span>Assigned Courses</span>
+          <strong>
+            {selectedStudent.enrolledCourseNames?.length
+              ? selectedStudent.enrolledCourseNames.join(", ")
+              : "None"}
+          </strong>
+        </div>
+
+        <div>
           <span>Year</span>
           <strong>{selectedStudent.year}</strong>
         </div>
@@ -688,6 +819,65 @@ function Students() {
     </div>
   </div>
 )}
+
+      {/* COURSE ASSIGNMENT MODAL */}
+      {assignStudent && (
+        <div className="student-modal-overlay">
+          <div className="student-modal assign-modal">
+
+            <button
+              className="student-modal-close"
+              onClick={() => setAssignStudent(null)}
+            >
+              <X size={16} strokeWidth={1.75} />
+            </button>
+
+            <div className="student-modal-avatar">
+              <BookOpen size={20} strokeWidth={1.75} />
+            </div>
+
+            <h2>Assigned Courses</h2>
+            <p className="student-modal-id">
+              {assignStudent.name} • {assignStudent.id}
+            </p>
+
+            <p className="assign-current">
+              Currently assigned:{" "}
+              <strong>
+                {assignStudent.enrolledCourseNames?.length
+                  ? assignStudent.enrolledCourseNames.join(", ")
+                  : "None"}
+              </strong>
+            </p>
+
+            {renderCoursePicker(assignStudent.enrolledCourses, (id) =>
+              setAssignStudent({
+                ...assignStudent,
+                enrolledCourses: toggleEnrolled(
+                  assignStudent.enrolledCourses,
+                  id
+                ),
+              })
+            )}
+
+            <div className="student-form-actions">
+
+              <button onClick={() => setAssignStudent(null)}>
+                Cancel
+              </button>
+
+              <button
+                onClick={handleSaveAssign}
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Courses"}
+              </button>
+
+            </div>
+
+          </div>
+        </div>
+      )}
 
       {/* ONE-TIME TEMPORARY PASSWORD */}
       {tempPasswordInfo && (

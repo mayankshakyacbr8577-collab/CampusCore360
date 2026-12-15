@@ -1,13 +1,22 @@
 const Course = require('../models/Course');
+const { getLinkedStudent } = require('../utils/roleAccess');
 
 // @desc    Get all courses
 // @route   GET /api/courses
-// @access  Private
+// @access  Private (students see only their enrolledCourses)
 const getCourses = async (req, res) => {
   try {
     const { search, department, semester } = req.query;
 
     let query = {};
+
+    // Students only see courses assigned to them via enrolledCourses.
+    // An empty enrollment list matches nothing ($in: []).
+    if (req.user && req.user.role === 'student') {
+      const student = await getLinkedStudent(req.user);
+      const ids = (student?.enrolledCourses || []).map((c) => c.toString());
+      query._id = { $in: ids };
+    }
 
     // Search functionality
     if (search) {
@@ -48,6 +57,15 @@ const getCourse = async (req, res) => {
 
     if (!course) {
       return res.status(404).json({ message: 'Course not found' });
+    }
+
+    // Students may only open courses assigned to them.
+    if (req.user && req.user.role === 'student') {
+      const student = await getLinkedStudent(req.user);
+      const enrolled = (student?.enrolledCourses || []).map((c) => c.toString());
+      if (!enrolled.includes(course._id.toString())) {
+        return res.status(403).json({ message: 'This course is not assigned to you' });
+      }
     }
 
     res.status(200).json({

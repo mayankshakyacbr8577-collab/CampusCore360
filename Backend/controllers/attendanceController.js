@@ -188,11 +188,41 @@ const markAttendance = async (req, res) => {
       return res.status(400).json({ message: 'course, date and attendanceData are required' });
     }
 
+    // Enrollment advisory (non-blocking): students who have a non-empty
+    // enrolledCourses list but are NOT enrolled in this course are flagged
+    // with enrollmentWarning. Records are still created — marking workflows
+    // are never blocked, and students without assignments are unaffected.
+    const studentRefs = [
+      ...new Set(
+        attendanceData
+          .map((i) => i.student || i.studentId)
+          .filter((v) => v && isValidObjectId(v))
+          .map((v) => v.toString())
+      ),
+    ];
+    const enrolledDocs = studentRefs.length
+      ? await Student.find({
+          _id: { $in: studentRefs },
+          "enrolledCourses.0": { $exists: true },
+        }).select("enrolledCourses")
+      : [];
+    const notEnrolled = new Set(
+      enrolledDocs
+        .filter(
+          (s) =>
+            !s.enrolledCourses.some(
+              (c) => c.toString() === course.toString()
+            )
+        )
+        .map((s) => s._id.toString())
+    );
+
     // attendanceData should be an array of objects: { studentId | student, status }
     const results = [];
 
     for (const item of attendanceData) {
       const studentRef = item.student || item.studentId;
+      const enrollmentWarning = notEnrolled.has(String(studentRef));
       try {
         const attendance = await Attendance.create({
           student: studentRef,
@@ -201,7 +231,7 @@ const markAttendance = async (req, res) => {
           status: item.status,
           markedBy
         });
-        results.push({ success: true, data: attendance });
+        results.push({ success: true, data: attendance, enrollmentWarning });
       } catch (error) {
         if (error.code === 11000) {
           // Duplicate attendance record, update it
@@ -210,7 +240,7 @@ const markAttendance = async (req, res) => {
             { status: item.status, markedBy },
             { new: true }
           );
-          results.push({ success: true, data: existing, updated: true });
+          results.push({ success: true, data: existing, updated: true, enrollmentWarning });
         } else {
           results.push({ success: false, error: error.message });
         }

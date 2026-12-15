@@ -131,6 +131,7 @@ const getStudentDashboard = async (req, res) => {
     if (!student) {
       return res.status(404).json({ success: false, message: 'No student record is linked to your account.' });
     }
+    await student.populate('enrolledCourses', 'courseCode name');
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -172,6 +173,7 @@ const getStudentDashboard = async (req, res) => {
           name: student.name,
           studentId: student.studentId,
           course: student.course,
+          enrolledCourses: student.enrolledCourses,
           year: student.year,
           department: student.department,
           status: student.status,

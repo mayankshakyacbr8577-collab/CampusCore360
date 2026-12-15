@@ -1,5 +1,6 @@
 const Student = require("../models/Student");
-const { getLinkedStudent } = require("../utils/roleAccess");
+const Course = require("../models/Course");
+const { getLinkedStudent, isValidObjectId } = require("../utils/roleAccess");
 const { provisionNewRecord, ProvisioningError } = require("../services/userProvisioning");
 const { syncAcademicIdentity } = require("../services/emailSync");
 const { audit } = require("../services/activityLog");
@@ -27,12 +28,53 @@ const sendProvisioningError = (res, err) => {
   });
 };
 
+// Validate an optional enrolledCourses payload: must be an array of
+// ObjectIds referencing existing ACTIVE Course documents. Returns
+// { provided, ids } — ids are plain strings ready for Mongoose casting.
+// Throws ProvisioningError(400) on any invalid input.
+const normalizeEnrolledCourses = async (value) => {
+  if (value === undefined) return { provided: false };
+  if (!Array.isArray(value)) {
+    throw new ProvisioningError(
+      400,
+      "invalid_enrolled_courses",
+      "enrolledCourses must be an array of course IDs"
+    );
+  }
+  const ids = [...new Set(value.map((v) => String(v).trim()))];
+  for (const id of ids) {
+    if (!id || !isValidObjectId(id)) {
+      throw new ProvisioningError(
+        400,
+        "invalid_enrolled_courses",
+        `Invalid course ID: ${id}`
+      );
+    }
+  }
+  if (ids.length) {
+    const found = await Course.find({
+      _id: { $in: ids },
+      status: "Active",
+    }).select("_id");
+    if (found.length !== ids.length) {
+      throw new ProvisioningError(
+        400,
+        "invalid_enrolled_courses",
+        "One or more selected courses do not exist or are inactive"
+      );
+    }
+  }
+  return { provided: true, ids };
+};
+
 // ===============================
 // Get all students
 // ===============================
 const getStudents = async (req, res) => {
   try {
-    const students = await Student.find().sort({ createdAt: -1 });
+    const students = await Student.find()
+      .populate("enrolledCourses", "courseCode name")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -53,7 +95,8 @@ const getStudents = async (req, res) => {
 // ===============================
 const getStudentById = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findById(req.params.id)
+      .populate("enrolledCourses", "courseCode name");
 
     if (!student) {
       return res.status(404).json({
@@ -89,6 +132,8 @@ const getMyStudent = async (req, res) => {
       });
     }
 
+    await student.populate("enrolledCourses", "courseCode name");
+
     res.status(200).json({
       success: true,
       student,
@@ -112,6 +157,10 @@ const createStudent = async (req, res) => {
     delete data.userId;
     delete data._id;
 
+    const enrolled = await normalizeEnrolledCourses(data.enrolledCourses);
+    if (enrolled.provided) data.enrolledCourses = enrolled.ids;
+    else delete data.enrolledCourses;
+
     // Auto-generate studentId when not provided
     if (!data.studentId) {
       const count = await Student.countDocuments();
@@ -122,6 +171,7 @@ const createStudent = async (req, res) => {
     // Case A returns a one-time temporaryPassword; Case B links an
     // existing same-role account and never exposes credentials.
     const result = await provisionNewRecord(Student, data, "student", "student");
+    await result.doc.populate("enrolledCourses", "courseCode name");
 
     audit({
       actor: req.user,
@@ -153,6 +203,11 @@ const createStudent = async (req, res) => {
 // ===============================
 const updateStudent = async (req, res) => {
   try {
+    const payload = { ...req.body };
+    const enrolled = await normalizeEnrolledCourses(payload.enrolledCourses);
+    if (enrolled.provided) payload.enrolledCourses = enrolled.ids;
+    else delete payload.enrolledCourses;
+
     // Resolves linked User via userId / linkedRecord / legacy email,
     // syncs User.email+name, backfills legacy links, and compensates
     // BOTH sides on failure (transaction on replica sets).
@@ -161,8 +216,9 @@ const updateStudent = async (req, res) => {
       req.params.id,
       "student",
       "student",
-      req.body
+      payload
     );
+    await doc.populate("enrolledCourses", "courseCode name");
 
     audit({
       actor: req.user,

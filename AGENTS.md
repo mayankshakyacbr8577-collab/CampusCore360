@@ -102,6 +102,7 @@ Frontend/src/
 - ✅ Student portal: `pages/student/` — StudentDashboard, MyAttendance (`/api/attendance/me`), MyResults (`/api/results/me`).
 - ✅ Settings page: profile, system (admin-only tab), preferences, password — all API-wired.
 - ✅ Role-based UI: `RoleRoute` guards, sidebar menu filtered by `user.role`, CRUD pages hide Add/Edit/Delete for non-admin, faculty course dropdowns filtered to assigned courses, Reports hides Student tab + CSV for faculty.
+- ✅ Students page (2026-12-15): "Assigned Courses" checkbox picker in Add/Edit forms + dedicated per-student assignment modal (BookOpen action); courses fetched from `/api/courses`, active only; "Assigned Courses" column in Student Records + detail row in view modal; student Courses page is enrollment-scoped via backend; StudentDashboard profile strip shows assigned course codes.
 - All pages have loading/error states; no module page relies on dummy data.
 
 ### Known frontend gaps (audit-verified)
@@ -109,7 +110,7 @@ Frontend/src/
 - No reusable component library (Button/Modal/Table are duplicated per page).
 - No pagination on any list; CSV export only (no PDF); no chart library (CSS conic chart only).
 - 2FA is a stored preference flag only (no second-factor flow).
-- Student "Courses" page shows full catalog, not enrollment-scoped (Student.course is free-text, not a Course ref).
+- Student "Courses" page is now enrollment-scoped for students (backend filters `GET /api/courses` by `enrolledCourses`); legacy free-text `Student.course` remains for backward compatibility only.
 
 **Implemented since the 2026-12-04 audit:** real notification system (bell, unread badge, dropdown, mark-read/all) with retention policy; avatar upload/remove UI in Settings; attendance % color coding; premium glassmorphism theme across all roles.
 
@@ -138,6 +139,14 @@ Frontend/src/
 - No express-validator/validation middleware — controllers do ad-hoc checks.
 
 **Implemented since the 2026-12-04 audit:** FR-10 audit log (`Activity` model + `/api/activities` admin-only + `services/activityLog.js`); notification system + retention policy (`Notification`, `services/notifications.js`); avatar upload (`controllers/avatarController.js`, `/api/settings/avatar`); academic alerts (`StudentAlert`, `services/academicAlerts.js`); login/register rate limiting; `tokenVersion` JWT revocation on password change/reset/status change.
+
+### Student Course Assignment (COMPLETE — 2026-12-15, tests in `tests/courseAssignment.test.js`)
+
+- `Student.enrolledCourses`: array of ObjectId refs to `Course` (default `[]`); legacy free-text `Student.course` preserved for backward compatibility. Duplicates are collapsed server-side (`Set` dedupe in `normalizeEnrolledCourses`).
+- `studentController` create/update accept `enrolledCourses` and validate via `normalizeEnrolledCourses()`: must be an array of valid ObjectIds referencing **existing Active** courses — otherwise 400 `invalid_enrolled_courses`. Omitting the field leaves assignments unchanged; `[]` clears them. `getStudents`/`getStudentById`/`getMyStudent` and create/update responses populate `enrolledCourses` (`courseCode name`).
+- **Student-scoped course reads (2026-12-15):** `GET /api/courses` returns only the student's `enrolledCourses` for `role=student` (empty list → empty result); `GET /api/courses/:id` returns 403 for non-enrolled courses. Admin/faculty unchanged (full catalog).
+- **Assignment UI:** Students page has a dedicated "Manage Assigned Courses" modal (BookOpen action per row) plus the picker inside Add/Edit forms; "Assigned Courses" column in Student Records and view modal. Student Courses page header shows "MY COURSES" for students; `GET /api/dashboard/student` now includes populated `enrolledCourses`, shown as "Assigned:" in the StudentDashboard profile strip.
+- Attendance `markAttendance` adds a **non-blocking** `enrollmentWarning` flag per result item when a student with a non-empty `enrolledCourses` list is marked for a course they aren't enrolled in — records are still created so existing marking workflows never break; students with no assignments are unaffected. Results/exams have no enrollment gate (same advisory could be added later).
 
 ## 6a. AI Features Status (SRS §13) — updated 2026-12-04 master audit
 
@@ -341,7 +350,7 @@ Security design: React → Node `/api/ai/*` (JWT + RBAC) → Python service rece
 **~100% — MongoDB connects and persists; all models exist and are in use.**
 
 Models (all in `Backend/models/`):
-`User` (name,email,password,role[admin|faculty|student],isActive,phone,department,avatar,preferences{theme,notifications,emailAlerts,twoFactorAuth,sessionTimeout,dateFormat,timeFormat}), `Student` (studentId,email unique; **userId→User** link; course,year:Number,department,attendance,status['Active'|'Inactive']), `Faculty` (facultyId,email unique; **userId→User** link; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course; markedBy→User; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status Scheduled|Completed|Cancelled), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique), `SystemSettings` (singleton: institution name/code/address/contact/academicYear/timezone/language).
+`User` (name,email,password,role[admin|faculty|student],isActive,phone,department,avatar,preferences{theme,notifications,emailAlerts,twoFactorAuth,sessionTimeout,dateFormat,timeFormat}), `Student` (studentId,email unique; **userId→User** link; course [legacy free-text], **enrolledCourses→[Course]**,year:Number,department,attendance,status['Active'|'Inactive']), `Faculty` (facultyId,email unique; **userId→User** link; department/designation/gender/status enums), `Department`, `Program` (→Department), `Semester` (→Program), `AcademicSession`, `Course` (courseCode unique; →Faculty ref; semester enum "Nth Semester"; credits 1-10), `Attendance` (→Student,Course; markedBy→User; status Present|Absent; compound unique student+course+date), `Examination` (→Course; examType, status Scheduled|Completed|Cancelled), `Result` (→Student,Course,Examination; grade A+..F; Pass|Fail; compound unique), `SystemSettings` (singleton: institution name/code/address/contact/academicYear/timezone/language).
 
 - Verified: documents persist and are returned correctly.
 - Convention: entity `status` fields use `'Active'/'Inactive'` (Student unified during Module 3). `Student.year` stores Number 1-4; frontend maps to "Nth Year" labels.
