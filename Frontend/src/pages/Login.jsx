@@ -1,22 +1,40 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Check, Lock, ArrowRight } from "lucide-react";
+import {
+  Sparkles,
+  MessagesSquare,
+  BookOpen,
+  TrendingUp,
+  LayoutGrid,
+  Lock,
+  ArrowRight,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/ui/ThemeToggle";
+import CampusMascot from "../components/mascot/CampusMascot";
+import "../components/mascot/mascot.css";
 import "../App.css";
 
 const FEATURES = [
   {
-    title: "Smart Campus Management",
-    text: "Manage your campus from one platform.",
+    icon: MessagesSquare,
+    title: "Campus AI Assistant",
+    text: "Get intelligent answers to your campus-related queries.",
   },
   {
-    title: "Secure & Reliable",
-    text: "Designed for modern educational institutions.",
+    icon: BookOpen,
+    title: "AI Knowledge Hub",
+    text: "Upload academic PDFs and ask questions using AI-powered document intelligence.",
   },
   {
-    title: "Centralized Information",
-    text: "Access important campus data easily.",
+    icon: TrendingUp,
+    title: "Smart Academic Insights",
+    text: "Access meaningful academic information and performance insights.",
+  },
+  {
+    icon: LayoutGrid,
+    title: "Intelligent ERP Management",
+    text: "Manage students, faculty, academics, attendance and campus operations in one platform.",
   },
 ];
 
@@ -82,29 +100,58 @@ function Login() {
             CampusCore<span>360</span>
           </div>
 
+          <span className="brand-eyebrow">
+            <Sparkles size={11} strokeWidth={2.25} aria-hidden="true" />
+            AI-Powered Campus Platform
+          </span>
+
+          <h1 className="brand-headline">
+            AI-Powered Intelligent Campus ERP
+          </h1>
+
           <p className="brand-tagline">
-            One campus. Every record. Clear.
+            One Campus. Smarter Decisions. Better Management.
           </p>
 
           <p className="brand-description">
-            A centralized platform to manage students, faculty,
-            academics and campus operations efficiently.
+            An intelligent campus ecosystem combining AI-powered
+            assistance, document intelligence, academic insights and
+            centralized ERP management.
           </p>
 
-          <div className="feature-list">
+          <div className="feature-grid">
 
-            {FEATURES.map((feature) => (
-              <div className="feature-item" key={feature.title}>
-                <div className="feature-icon">
-                  <Check size={13} strokeWidth={2} />
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div className="feature-card" key={feature.title}>
+                  <div className="feature-icon">
+                    <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <strong>{feature.title}</strong>
+                    <span>{feature.text}</span>
+                  </div>
                 </div>
-                <div>
-                  <strong>{feature.title}</strong>
-                  <span>{feature.text}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
 
+          </div>
+
+          <div className="brand-visual">
+            <div className="brand-mascot">
+              <CampusMascot state="idle" size={104} showCaption={false} />
+            </div>
+            <div className="ai-chat-card">
+              <p className="chat-bubble chat-question">
+                What is the attendance policy?
+              </p>
+              <p className="chat-bubble chat-answer">
+                According to the Student Handbook, 75% attendance is
+                required for exam eligibility.
+                <span className="chat-cite">Student Handbook · p.12</span>
+              </p>
+            </div>
           </div>
 
         </div>
@@ -123,7 +170,17 @@ function Login() {
         <div className="login-card">
 
           <div className="mobile-brand">
-            <span className="mobile-logo">CampusCore360</span>
+            <span className="mobile-logo">
+              CampusCore<span>360</span>
+            </span>
+            <div className="mobile-brand-text">
+              <p className="mobile-headline">
+                AI-Powered Intelligent Campus ERP
+              </p>
+              <p className="mobile-tagline">
+                One Campus. Smarter Decisions. Better Management.
+              </p>
+            </div>
           </div>
 
 
