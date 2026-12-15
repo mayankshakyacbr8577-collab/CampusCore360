@@ -44,47 +44,58 @@
 
 .login-brand-section {
   width: 46%;
-  min-height: 100vh;
   height: 100vh;
-  padding: clamp(16px, 3.2vh, 44px) clamp(24px, 3vw, 48px);
+  min-height: 100vh;
+  padding: clamp(28px, 5vh, 56px) clamp(32px, 4vw, 64px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(10px, 1.6vh, 20px);
-  background: var(--ink);
-  color: var(--bg);
+  gap: clamp(24px, 4vh, 48px);
+  background: #0f1b33;
+  color: #f5f1e8;
 }
 
-/* Ambient glows + grain behind the brand content */
+/* Two soft radial glows only — no grain, no panel-wide blur */
 .brand-glow {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(560px 420px at 8% -6%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 68%),
-    radial-gradient(620px 520px at 108% 106%, color-mix(in srgb, #2dd4bf 11%, transparent), transparent 70%),
-    var(--grain);
-  background-size: auto, auto, 140px 140px;
-  opacity: 0.9;
+    radial-gradient(680px 520px at 10% -8%, rgba(212, 166, 60, 0.12), transparent 66%),
+    radial-gradient(720px 560px at 106% 108%, rgba(45, 212, 191, 0.1), transparent 70%);
 }
 
-.brand-content {
+.brand-top,
+.brand-mid,
+.brand-bottom {
   position: relative;
   z-index: 1;
-  flex: 1;
-  min-height: 0;
-  max-width: 470px;
-  margin-inline: auto;
+}
+
+.brand-top {
   display: flex;
   flex-direction: column;
-  gap: clamp(10px, 1.7vh, 18px);
+  gap: 14px;
+}
+
+.brand-mid {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.2vh, 26px);
+  min-height: 0;
+}
+
+.brand-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .brand-head {
   display: flex;
   flex-direction: column;
-  gap: clamp(6px, 0.9vh, 12px);
+  gap: 10px;
 }
 
 .brand-logo-large {
@@ -93,10 +104,11 @@
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
+  color: #f5f1e8;
 }
 
 .brand-logo-large span {
-  color: var(--gold);
+  color: #d4a63c;
 }
 
 .brand-eyebrow {
@@ -106,9 +118,9 @@
   width: fit-content;
   padding: 4px 11px;
   border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  background: color-mix(in srgb, currentColor 6%, transparent);
-  color: var(--gold);
+  border: 1px solid rgba(212, 166, 60, 0.35);
+  background: rgba(212, 166, 60, 0.12);
+  color: #d4a63c;
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.09em;
@@ -117,25 +129,17 @@
 
 .brand-headline {
   font-family: var(--font-serif);
-  font-size: clamp(1.5rem, 0.85rem + 1.9vh, 2.05rem);
+  font-size: clamp(32px, 3.4vw, 48px);
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.14;
-  color: var(--bg);
+  line-height: 1.12;
+  color: #f5f1e8;
   margin: 0;
   text-wrap: balance;
 }
 
 .headline-ai {
-  background-image: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--gold) 45%, #ffffff),
-    var(--gold) 55%,
-    color-mix(in srgb, var(--gold) 78%, #3a2a10)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #d4a63c;
 }
 
 .headline-erp {
@@ -143,12 +147,12 @@
 }
 
 .brand-tagline {
-  font-family: var(--font-serif);
-  font-size: clamp(0.95rem, 0.75rem + 0.5vh, 1.15rem);
+  font-family: var(--font-sans);
+  font-size: clamp(16px, 1.4vw, 18px);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.45;
   margin: 0;
-  color: color-mix(in srgb, var(--bg) 62%, transparent);
+  color: rgba(245, 241, 232, 0.72);
 }
 
 /* ---- Live demo card (focal point) ---- */
@@ -156,35 +160,16 @@
 .demo-card {
   position: relative;
   flex-shrink: 0;
-  height: clamp(172px, 23vh, 208px);
+  height: clamp(200px, 24vh, 240px);
   display: flex;
   flex-direction: column;
-  padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.6vw, 18px);
-  border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  background: color-mix(in srgb, currentColor 5%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
   box-shadow:
-    0 14px 40px color-mix(in srgb, #000 18%, transparent),
-    0 0 34px color-mix(in srgb, var(--gold) 9%, transparent);
-}
-
-.demo-orb {
-  position: absolute;
-  right: -34px;
-  bottom: -38px;
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 60% 60%,
-    color-mix(in srgb, var(--gold) 34%, transparent),
-    color-mix(in srgb, #2dd4bf 20%, transparent) 55%,
-    transparent 72%
-  );
-  filter: blur(16px);
-  pointer-events: none;
+    0 16px 40px rgba(0, 0, 0, 0.28),
+    0 0 44px rgba(212, 166, 60, 0.1);
 }
 
 .demo-head {
@@ -198,8 +183,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--success) 70%, transparent);
+  background: #7bd88f;
+  box-shadow: 0 0 8px rgba(123, 216, 143, 0.7);
   animation: demo-pulse 1.8s ease-in-out infinite;
 }
 
@@ -213,7 +198,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--bg) 60%, transparent);
+  color: rgba(245, 241, 232, 0.55);
 }
 
 .demo-body {
@@ -223,7 +208,7 @@
   flex-direction: column;
   gap: 6px;
   padding-top: 8px;
-  padding-right: 58px; /* keep bubbles clear of the corner mascot */
+  padding-right: 78px; /* keep bubbles clear of the corner mascot */
 }
 
 .demo-q {
@@ -232,9 +217,9 @@
   margin: 0;
   padding: 5px 10px;
   border-radius: var(--r-md);
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  background: color-mix(in srgb, var(--gold) 16%, transparent);
-  color: inherit;
+  border: 1px solid rgba(212, 166, 60, 0.3);
+  background: rgba(212, 166, 60, 0.14);
+  color: #f5f1e8;
   font-size: var(--text-xs);
   line-height: 1.45;
   border-bottom-right-radius: var(--r-sm);
@@ -269,7 +254,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  background: rgba(245, 241, 232, 0.5);
   animation: demo-think 1s ease-in-out infinite;
 }
 
@@ -282,10 +267,18 @@
 }
 
 .demo-a {
+  align-self: flex-start;
+  max-width: 94%;
   margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f5f1e8;
   font-size: var(--text-xs);
   line-height: 1.5;
-  color: inherit;
+  border-bottom-left-radius: var(--r-sm);
+  min-height: 1.5em;
 }
 
 .demo-chip {
@@ -293,9 +286,9 @@
   margin-top: 2px;
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  color: var(--gold);
+  border: 1px solid rgba(212, 166, 60, 0.4);
+  background: rgba(212, 166, 60, 0.14);
+  color: #e3c57c;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -309,10 +302,10 @@
 
 .demo-mascot {
   position: absolute;
-  right: -14px;
-  bottom: -20px;
+  right: 8px;
+  bottom: 2px;
   z-index: 2;
-  filter: drop-shadow(0 8px 16px color-mix(in srgb, #000 30%, transparent));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
 }
 
 /* ---- Feature tiles: compact 2x2 glass grid ---- */
@@ -330,17 +323,15 @@
   height: 100%;
   padding: 10px 12px;
   border-radius: var(--r-lg);
-  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-  background: color-mix(in srgb, currentColor 4%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
   transition: transform var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
 
 .feature-card:hover {
   transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  border-color: rgba(212, 166, 60, 0.55);
 }
 
 .feature-icon {
@@ -351,9 +342,9 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--gold) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
-  color: var(--gold);
+  background: rgba(212, 166, 60, 0.14);
+  border: 1px solid rgba(212, 166, 60, 0.3);
+  color: #e3c57c;
 }
 
 .feature-card strong {
@@ -361,22 +352,21 @@
   margin-bottom: 1px;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--bg);
+  color: #f5f1e8;
 }
 
 .feature-card span {
   display: block;
   font-size: var(--text-xs);
   line-height: 1.45;
-  color: color-mix(in srgb, var(--bg) 62%, transparent);
+  color: rgba(245, 241, 232, 0.6);
 }
 
 /* ---- Trust strip ---- */
 
 .trust-strip {
-  margin-top: auto;
   padding-top: clamp(8px, 1.2vh, 14px);
-  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -387,23 +377,21 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-xs);
+  font-size: 12.5px;
   font-weight: 500;
-  color: color-mix(in srgb, var(--bg) 58%, transparent);
+  color: rgba(245, 241, 232, 0.65);
   white-space: nowrap;
 }
 
 .trust-item svg {
-  color: var(--gold);
+  color: #d4a63c;
   flex-shrink: 0;
 }
 
 .brand-footer {
-  position: relative;
-  z-index: 1;
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--bg) 50%, transparent);
+  color: rgba(245, 241, 232, 0.45);
 }
 
 /* Screen-reader-only text */
@@ -1923,16 +1911,20 @@
   }
 }
 
-/* ---- Tablet: condensed brand panel (no mascot orb) ---- */
+/* ---- Tablet: condensed brand panel ---- */
 @media (min-width: 768px) and (max-width: 1023px) {
   .login-brand-section {
     width: 44%;
-    padding: clamp(14px, 2.6vh, 30px) clamp(18px, 2.5vw, 34px);
+    padding: clamp(20px, 4vh, 36px) clamp(20px, 3vw, 36px);
+    gap: clamp(16px, 3vh, 30px);
   }
 
-  .brand-content {
-    max-width: 400px;
-    gap: clamp(8px, 1.4vh, 14px);
+  .brand-top {
+    gap: 10px;
+  }
+
+  .brand-mid {
+    gap: clamp(10px, 1.8vh, 18px);
   }
 
   .brand-logo-large {
@@ -1940,19 +1932,24 @@
   }
 
   .brand-headline {
-    font-size: clamp(1.3rem, 0.8rem + 1.5vh, 1.7rem);
+    font-size: clamp(26px, 3vw, 36px);
+  }
+
+  .brand-tagline {
+    font-size: 15px;
   }
 
   .demo-card {
-    height: clamp(148px, 20vh, 178px);
+    height: clamp(170px, 22vh, 200px);
+    padding: 12px 14px;
   }
 
-  .demo-orb {
-    display: none;
+  .demo-body {
+    padding-right: 64px;
   }
 
   .demo-mascot {
-    transform: scale(0.78);
+    transform: scale(0.8);
     transform-origin: bottom right;
   }
 
@@ -1974,11 +1971,11 @@
   }
 
   .demo-card {
-    height: clamp(148px, 20vh, 180px);
+    height: clamp(170px, 21vh, 200px);
   }
 }
 
-@media (min-width: 768px) and (max-height: 690px) {
+@media (min-width: 768px) and (max-height: 699px) {
   .feature-card span {
     display: none;
   }
@@ -2115,43 +2112,8 @@
   }
 }
 
-/* Dark theme: brand panel flips to a quiet surface */
-[data-theme="dark"] .login-brand-section {
-  background: var(--surface-2);
-  color: var(--ink);
-  border-right: 1px solid var(--border);
-}
-
-[data-theme="dark"] .brand-logo-large,
-[data-theme="dark"] .brand-headline,
-[data-theme="dark"] .feature-card strong {
-  color: var(--ink);
-}
-
-[data-theme="dark"] .brand-tagline {
-  color: var(--ink-2);
-}
-
-[data-theme="dark"] .demo-label,
-[data-theme="dark"] .trust-item {
-  color: var(--muted);
-}
-
-[data-theme="dark"] .demo-thinking i {
-  background: var(--muted);
-}
-
-[data-theme="dark"] .feature-card span {
-  color: var(--muted);
-}
-
-[data-theme="dark"] .feature-icon {
-  border-color: color-mix(in srgb, var(--gold) 40%, transparent);
-}
-
-[data-theme="dark"] .brand-footer {
-  color: var(--muted);
-}
+/* Brand panel keeps its fixed navy/cream/gold identity in both themes —
+   all brand colors above are explicit, so no dark overrides are needed. */
 
 /* ---- Dark theme: raised popovers sit a layer above cards ---- */
 [data-theme="dark"] .erp-profile-menu,

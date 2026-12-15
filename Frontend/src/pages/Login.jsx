@@ -123,46 +123,44 @@ function DemoChatCard() {
         source-cited response from the Student Handbook.
       </p>
       <div className="demo-card" aria-hidden="true">
-        <div className="demo-orb" />
+        <div className="demo-head">
+          <span className="demo-live-dot" aria-hidden="true" />
+          <span className="demo-label">Cami · Live demo</span>
+        </div>
 
-      <div className="demo-head">
-        <span className="demo-live-dot" aria-hidden="true" />
-        <span className="demo-label">Cami · Live demo</span>
-      </div>
+        <div className="demo-body">
+          <p className="demo-q">
+            {staticMode ? DEMO_QUESTION : DEMO_QUESTION.slice(0, qLen)}
+            {!staticMode && phase === "typing" && (
+              <span className="demo-caret" aria-hidden="true" />
+            )}
+          </p>
 
-      <div className="demo-body">
-        <p className="demo-q">
-          {staticMode ? DEMO_QUESTION : DEMO_QUESTION.slice(0, qLen)}
-          {!staticMode && phase === "typing" && (
-            <span className="demo-caret" aria-hidden="true" />
+          {!staticMode && phase === "thinking" && (
+            <p className="demo-thinking" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </p>
           )}
-        </p>
 
-        {!staticMode && phase === "thinking" && (
-          <p className="demo-thinking" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </p>
-        )}
+          {showAnswer && (
+            <p className="demo-a">
+              {staticMode ? DEMO_ANSWER : DEMO_ANSWER.slice(0, aLen)}
+            </p>
+          )}
 
-        {showAnswer && (
-          <p className="demo-a">
-            {staticMode ? DEMO_ANSWER : DEMO_ANSWER.slice(0, aLen)}
-          </p>
-        )}
+          {showChip && <span className="demo-chip">{DEMO_SOURCE}</span>}
+        </div>
 
-        {showChip && <span className="demo-chip">{DEMO_SOURCE}</span>}
+        <div className="demo-mascot">
+          <CampusMascot
+            state={staticMode ? "happy" : DEMO_MASCOT_STATE[phase]}
+            size={72}
+            showCaption={false}
+          />
+        </div>
       </div>
-
-      <div className="demo-mascot">
-        <CampusMascot
-          state={staticMode ? "happy" : DEMO_MASCOT_STATE[phase]}
-          size={88}
-          showCaption={false}
-        />
-      </div>
-    </div>
     </>
   );
 }
@@ -225,18 +223,19 @@ function Login() {
 
         <div className="brand-glow" aria-hidden="true" />
 
-        <div className="brand-content">
+        <div className="brand-top">
+          <div className="brand-logo-large" aria-label="CampusCore360">
+            CampusCore<span>360</span>
+          </div>
 
+          <span className="brand-eyebrow">
+            <Sparkles size={11} strokeWidth={2.25} aria-hidden="true" />
+            AI-Powered Campus Platform
+          </span>
+        </div>
+
+        <div className="brand-mid">
           <div className="brand-head">
-            <div className="brand-logo-large" aria-label="CampusCore360">
-              CampusCore<span>360</span>
-            </div>
-
-            <span className="brand-eyebrow">
-              <Sparkles size={11} strokeWidth={2.25} aria-hidden="true" />
-              AI-Powered Campus Platform
-            </span>
-
             <h1 className="brand-headline">
               <span className="headline-ai">AI-Powered</span>{" "}
               Intelligent <span className="headline-erp">Campus ERP</span>
@@ -267,7 +266,9 @@ function Login() {
             })}
 
           </div>
+        </div>
 
+        <div className="brand-bottom">
           <div className="trust-strip">
             {TRUST_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -280,10 +281,9 @@ function Login() {
             })}
           </div>
 
-        </div>
-
-        <div className="brand-footer">
-          © 2026 CampusCore360
+          <div className="brand-footer">
+            © 2026 CampusCore360
+          </div>
         </div>
 
       </div>
@@ -301,8 +301,7 @@ function Login() {
             </span>
             <div className="mobile-brand-text">
               <p className="mobile-headline">
-                <span className="headline-ai">AI-Powered</span> Intelligent
-                Campus ERP
+                AI-Powered Intelligent Campus ERP
               </p>
               <p className="mobile-tagline">
                 One Campus. Smarter Decisions. Better Management.
