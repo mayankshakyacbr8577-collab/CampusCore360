@@ -288,6 +288,7 @@ Open a new terminal:
 ```bash
 cd Backend
 npm install
+node server.js
 ```
 
 Configure the required backend environment variables and start the server using the scripts defined in `Backend/package.json`.
