@@ -297,8 +297,8 @@ Configure the required backend environment variables and start the server using 
 Open another terminal:
 
 ```bash
-cd AI-Service
-python -m venv venv
+cd D:\campuscore360\AI-Service    
+uvicorn app.main:app --reload --port 8000  
 ```
 
 Activate the virtual environment on Windows:
